@@ -34,7 +34,7 @@ from ...types import (
     Scalar,
     TensorWrapper,
 )
-from ..chain_rule import ChainRuleDict, SecondOrderChainRuleDict
+from ..chain_rule import ChainRuleAction, ChainRuleDict, SecondOrderChainRuleDict
 from ..model import Model
 
 
@@ -131,11 +131,32 @@ class _LinearCombination(Model):
         out = result + offset
         if v is None:
             return out
-        actions_1 = {
+        actions_1: dict[str, ChainRuleAction] = {
             fv: (lambda V, w=w: w * V) for fv, w in zip(self._from_vars, weights, strict=True)
         }
-        # Linear ⇒ no actions_2 needed; propagate_tangents handles the v/v2/vh
-        # dispatch and the right-length return tuple.
+        # A weight promoted to a runtime input (mode 3/4) makes the term w_i v_i bilinear:
+        # d out / d w_i = v_i. Weights given once and broadcast share one promoted input, so
+        # its tangent sums every term. The bilinear cross term is a second-order action this
+        # leaf does not provide, so second-order requests with a promoted weight fail loudly
+        # instead of silently dropping it.
+        promoted_weights: dict[str, list[TensorWrapper]] = {}
+        names = self.weight * n_from if len(self.weight) == 1 else self.weight
+        for wname, x in zip(names, inputs, strict=True):
+            pparam = self._promoted_params.get(wname)
+            if pparam is not None:
+                promoted_weights.setdefault(pparam.input_name, []).append(x)
+        if promoted_weights and (v2 is not None or vh is not None):
+            raise NotImplementedError(
+                f"{type(self).__name__}: second-order tangents with promoted weights "
+                f"{sorted(promoted_weights)} are not implemented"
+            )
+        for input_name, xs in promoted_weights.items():
+            total = xs[0]
+            for x in xs[1:]:
+                total = total + x
+            actions_1[input_name] = lambda V, c=total: c * V
+        # Linear in the inputs ⇒ no actions_2 needed; propagate_tangents handles the
+        # v/v2/vh dispatch and the right-length return tuple.
         return out, *self.propagate_tangents(v, self._to, actions_1, output=out, v2=v2, vh=vh)
 
 
