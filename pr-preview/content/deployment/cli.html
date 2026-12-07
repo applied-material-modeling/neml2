@@ -124,6 +124,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../modules/solid_mechanics/crystal_plasticity/index.html">Crystal plasticity</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="../modules/solid_mechanics/crystal_plasticity/formulations.html">Crystal plasticity formulations</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../modules/solid_mechanics/crystal_plasticity/polefigures.html">Plotting pole figures</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../modules/solid_mechanics/crystal_plasticity/ipfcolors.html">Coloring inverse pole figure maps</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../modules/solid_mechanics/traction_separation_law.html">Traction–separation laws</a></li>
@@ -378,6 +379,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.drivers.html">neml2.drivers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.data.html">neml2.data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.user_tensors.html">neml2.user_tensors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.texture.html">neml2.texture</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.models.export.html">neml2.models.export</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.aoti.html">neml2.aoti</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.pyzag.html">neml2.pyzag</a></li>
@@ -849,8 +851,7 @@ into a frozen graph for performance.</p>
 </div>
 <p>Derivative graphs are opt-in: with no <code class="docutils literal notranslate"><span class="pre">-d</span></code> flag only <code class="docutils literal notranslate"><span class="pre">forward</span></code> is
 compiled and <code class="docutils literal notranslate"><span class="pre">jvp</span></code> / <code class="docutils literal notranslate"><span class="pre">jacobian</span></code> raise at runtime. Request the pairs you
-need with <code class="docutils literal notranslate"><span class="pre">-d</span> <span class="pre">OUT:IN</span></code> (e.g. <code class="docutils literal notranslate"><span class="pre">-d</span> <span class="pre">stress:strain</span></code>, or <code class="docutils literal notranslate"><span class="pre">-d</span> <span class="pre">:</span></code> for all).
-An empty <code class="docutils literal notranslate"><span class="pre">IN</span></code> skips sub-batched inputs (<a class="reference internal" href="../references/sub_batch.html#sub-batch-derivatives"><span class="std std-ref">Derivatives</span></a>).</p>
+need with <code class="docutils literal notranslate"><span class="pre">-d</span> <span class="pre">OUT:IN</span></code> (e.g. <code class="docutils literal notranslate"><span class="pre">-d</span> <span class="pre">stress:strain</span></code>, or <code class="docutils literal notranslate"><span class="pre">-d</span> <span class="pre">:</span></code> for all).</p>
 <section id="boundary-renaming">
 <h3>Boundary renaming<a class="headerlink" href="#boundary-renaming" title="Link to this heading">#</a></h3>
 <p>A downstream consumer may need the compiled model’s variables to carry its own

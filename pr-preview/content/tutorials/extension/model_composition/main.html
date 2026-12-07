@@ -124,6 +124,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../../../modules/solid_mechanics/crystal_plasticity/index.html">Crystal plasticity</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../modules/solid_mechanics/crystal_plasticity/formulations.html">Crystal plasticity formulations</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../modules/solid_mechanics/crystal_plasticity/polefigures.html">Plotting pole figures</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../modules/solid_mechanics/crystal_plasticity/ipfcolors.html">Coloring inverse pole figure maps</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../modules/solid_mechanics/traction_separation_law.html">Traction–separation laws</a></li>
@@ -378,6 +379,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.drivers.html">neml2.drivers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.data.html">neml2.data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.user_tensors.html">neml2.user_tensors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.texture.html">neml2.texture</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.models.export.html">neml2.models.export</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.aoti.html">neml2.aoti</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.pyzag.html">neml2.pyzag</a></li>
@@ -447,9 +449,9 @@ wire everything up by matching variable names.</p>
 <p>A complete projectile trajectory model needs more than the
 acceleration formula. Let <span class="math notranslate nohighlight">\(\boldsymbol{x}\)</span> be the position and
 <span class="math notranslate nohighlight">\(\boldsymbol{v}\)</span> the velocity; the implicit time-integrated system is</p>
-<div class="math-wrapper amsmath docutils container" id="equation-8d30e86e-a09f-4c72-9b7c-3c6ffaf27931">
-<div class="amsmath math notranslate nohighlight" id="equation-8d30e86e-a09f-4c72-9b7c-3c6ffaf27931">
-<span class="eqno">(3)<a class="headerlink" href="#equation-8d30e86e-a09f-4c72-9b7c-3c6ffaf27931" title="Permalink to this equation">#</a></span>\[\begin{align}
+<div class="math-wrapper amsmath docutils container" id="equation-dfd4ad53-c609-41e0-909b-440269510330">
+<div class="amsmath math notranslate nohighlight" id="equation-dfd4ad53-c609-41e0-909b-440269510330">
+<span class="eqno">(3)<a class="headerlink" href="#equation-dfd4ad53-c609-41e0-909b-440269510330" title="Permalink to this equation">#</a></span>\[\begin{align}
   \dot{\boldsymbol{v}} &amp; = \boldsymbol{a}
                        = \boldsymbol{g} - \mu \boldsymbol{v}, \\
   \mathbf{r}_{\boldsymbol{x}} &amp;= \boldsymbol{x}

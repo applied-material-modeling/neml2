@@ -124,6 +124,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../modules/solid_mechanics/crystal_plasticity/index.html">Crystal plasticity</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="../modules/solid_mechanics/crystal_plasticity/formulations.html">Crystal plasticity formulations</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../modules/solid_mechanics/crystal_plasticity/polefigures.html">Plotting pole figures</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../modules/solid_mechanics/crystal_plasticity/ipfcolors.html">Coloring inverse pole figure maps</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../modules/solid_mechanics/traction_separation_law.html">Traction–separation laws</a></li>
@@ -378,6 +379,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.drivers.html">neml2.drivers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.data.html">neml2.data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.user_tensors.html">neml2.user_tensors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.texture.html">neml2.texture</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.models.export.html">neml2.models.export</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.aoti.html">neml2.aoti</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.pyzag.html">neml2.pyzag</a></li>
@@ -554,8 +556,7 @@ shape is only knowable from the example inputs.</p>
 shape — <code class="docutils literal notranslate"><span class="pre">--example-batch-shape</span></code> on the CLI, then
 <code class="docutils literal notranslate"><span class="pre">[Settings]/example_batch_shape</span></code> in the HIT file, then a small
 built-in default that’s correct for the bulk-constitutive case — and
-expands it over the model’s input spec and any produced variable declared
-by name. It then initializes every
+expands it over the model’s input spec. It then initializes every
 nested implicit equation system with zero-tensor stand-ins of the
 resolved shape, <em>without</em> running the Newton solver, so each
 system’s per-variable <code class="docutils literal notranslate"><span class="pre">sub_batch_shape</span></code> is committed before the
@@ -637,8 +638,7 @@ requested with <code class="docutils literal notranslate"><span class="pre">-d/-
 always lower a value graph and, when a requested pair runs through them, a
 per-variable-pair <code class="docutils literal notranslate"><span class="pre">jvp</span></code> graph emitting just the on-path blocks — a block
 that does not depend on the dynamic batch is traced, and returned,
-unbatched. A sub-batched input on a requested pair gets one direction per
-site; each block records its form (<a class="reference internal" href="sub_batch.html#sub-batch-derivatives"><span class="std std-ref">Derivatives</span></a>). <strong>Implicit segments</strong> lower a Newton residual plus the
+unbatched. <strong>Implicit segments</strong> lower a Newton residual plus the
 operators the linear solve needs (the solve is <strong>un-baked</strong> from the
 operator — the C++ runtime chains them per Newton iteration), and
 additionally an implicit-function-theorem sensitivity graph only when a
