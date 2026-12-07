@@ -190,6 +190,7 @@ nb_execution_excludepatterns = [
     "modules/pbm/grinding.ipynb",
     "modules/solid_mechanics/crystal_plasticity/formulations.ipynb",
     "modules/solid_mechanics/crystal_plasticity/polefigures.ipynb",
+    "modules/solid_mechanics/crystal_plasticity/ipfcolors.ipynb",
 ]
 
 # ---------------------------------------------------------------------------

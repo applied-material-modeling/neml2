@@ -141,13 +141,15 @@ or an interpolation rather than from a special case inside the model.
 
 End-to-end notebooks that drive a single-crystal model through a rolling
 history with [pyzag](https://github.com/Argonne-National-Laboratory/pyzag) and
-reconstruct the deformed texture:
+reconstruct the deformed texture, and one that colors inverse pole figure
+maps with the EDAX/TSL, MTEX and Oxford-style color keys:
 
 ```{toctree}
 :maxdepth: 1
 
 formulations
 polefigures
+ipfcolors
 ```
 
 ## See also
