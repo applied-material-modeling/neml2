@@ -653,13 +653,14 @@ MTEX HSV key to split a sector into white / black halves).</p></li>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="neml2.texture.FundamentalSector.contains">
-<span class="sig-name descname"><span class="pre">contains</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">v</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-09</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/neml2/texture/ipf.html#FundamentalSector.contains"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#neml2.texture.FundamentalSector.contains" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">contains</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">v</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/neml2/texture/ipf.html#FundamentalSector.contains"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#neml2.texture.FundamentalSector.contains" title="Link to this definition">#</a></dt>
 <dd><p>Boolean mask of the raw <code class="docutils literal notranslate"><span class="pre">(...,</span> <span class="pre">3)</span></code> directions inside the sector.</p>
+<p><code class="docutils literal notranslate"><span class="pre">tol</span></code> defaults to <code class="xref py py-func docutils literal notranslate"><span class="pre">sector_tolerance()</span></code> of <code class="docutils literal notranslate"><span class="pre">v</span></code>’s dtype.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>v</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a>)</p></li>
-<li><p><strong>tol</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a>)</p></li>
+<li><p><strong>tol</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em> | </em><em>None</em>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1244,17 +1245,19 @@ region</p></li>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>orientations</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.MRP" title="neml2.types.mrp.MRP"><em>MRP</em></a><em> | </em><a class="reference internal" href="neml2.types.html#neml2.types.R2" title="neml2.types.r2.R2"><em>R2</em></a>) – crystal -&gt; sample orientations, <code class="docutils literal notranslate"><span class="pre">MRP</span></code> or rotation-matrix
-<code class="docutils literal notranslate"><span class="pre">R2</span></code>, any batch shape.</p></li>
+<li><p><strong>orientations</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.MRP" title="neml2.types.mrp.MRP"><em>MRP</em></a><em> | </em><a class="reference internal" href="neml2.types.html#neml2.types.R2" title="neml2.types.r2.R2"><em>R2</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a>) – crystal -&gt; sample orientations, <code class="docutils literal notranslate"><span class="pre">MRP</span></code> or rotation-matrix
+<code class="docutils literal notranslate"><span class="pre">R2</span></code>, any batch shape. A raw <code class="docutils literal notranslate"><span class="pre">(...,</span> <span class="pre">3)</span></code> tensor is read as MRPs.</p></li>
 <li><p><strong>sample_direction</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.Vec" title="neml2.types.vec.Vec"><em>Vec</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em>) – the sample direction <span class="math notranslate nohighlight">\(\mathbf{d}\)</span> (e.g. <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">0,</span> <span class="pre">1]</span></code>
-for IPF-Z); normalized internally.</p></li>
+for IPF-Z); normalized internally. A batch of directions must broadcast
+with the orientations.</p></li>
 <li><p><strong>crystal_frame</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.R2" title="neml2.types.r2.R2"><em>R2</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em><em>] </em><em>| </em><em>None</em>) – optional rotation <span class="math notranslate nohighlight">\(\mathbf{F}\)</span> from the orientations’
 crystal frame to the neml2 symmetry frame; the result is
 <span class="math notranslate nohighlight">\(\mathbf{F}\mathbf{R}^T\mathbf{d}\)</span>. See <a class="reference internal" href="#neml2.texture.ipf_rgb" title="neml2.texture.ipf_rgb"><code class="xref py py-func docutils literal notranslate"><span class="pre">ipf_rgb()</span></code></a>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">Vec</span></code> of unit crystal directions with the orientations’ batch shape.</p>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">Vec</span></code> of unit crystal directions with the broadcast batch shape of the
+orientations and the sample direction, keeping their sub-batch metadata.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="neml2.types.html#neml2.types.Vec" title="neml2.types.vec.Vec"><em>Vec</em></a></p>
@@ -1272,9 +1275,10 @@ on the orientations’ device and in their dtype (use CUDA tensors for GPU).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>orientations</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.MRP" title="neml2.types.MRP"><em>MRP</em></a><em> | </em><a class="reference internal" href="neml2.types.html#neml2.types.R2" title="neml2.types.R2"><em>R2</em></a>) – crystal -&gt; sample orientations, <code class="docutils literal notranslate"><span class="pre">MRP</span></code> or <code class="docutils literal notranslate"><span class="pre">R2</span></code>, any batch
-shape.</p></li>
-<li><p><strong>sample_direction</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.Vec" title="neml2.types.Vec"><em>Vec</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em> | </em><em>Sequence</em><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em>) – sample direction of the IPF (<code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">0,</span> <span class="pre">1]</span></code> = IPF-Z).</p></li>
+<li><p><strong>orientations</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.MRP" title="neml2.types.MRP"><em>MRP</em></a><em> | </em><a class="reference internal" href="neml2.types.html#neml2.types.R2" title="neml2.types.R2"><em>R2</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – crystal -&gt; sample orientations, <code class="docutils literal notranslate"><span class="pre">MRP</span></code> or <code class="docutils literal notranslate"><span class="pre">R2</span></code>, any batch
+shape. A raw <code class="docutils literal notranslate"><span class="pre">(...,</span> <span class="pre">3)</span></code> tensor is read as MRPs.</p></li>
+<li><p><strong>sample_direction</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.Vec" title="neml2.types.Vec"><em>Vec</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em> | </em><em>Sequence</em><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em>) – sample direction of the IPF (<code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">0,</span> <span class="pre">1]</span></code> = IPF-Z); a
+batch of directions must broadcast with the orientations.</p></li>
 <li><p><strong>crystal_symmetry</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – orbifold (<code class="docutils literal notranslate"><span class="pre">&quot;432&quot;</span></code>) or Laue symbol (<code class="docutils literal notranslate"><span class="pre">&quot;m-3m&quot;</span></code>).</p></li>
 <li><p><strong>key</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><a class="reference internal" href="#neml2.texture.IPFColorKey" title="neml2.texture.IPFColorKey"><em>IPFColorKey</em></a>) – color key name (see <code class="xref py py-data docutils literal notranslate"><span class="pre">neml2.texture.ipf_color_keys</span></code>) or an
 <a class="reference internal" href="#neml2.texture.IPFColorKey" title="neml2.texture.IPFColorKey"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPFColorKey</span></code></a> instance.</p></li>
@@ -1296,8 +1300,10 @@ orthorhombic, hexagonal (6/m, 6/mmm),
 trigonal -3, b-unique monoclinic and triclinic orientations from EDAX/TSL
 <code class="docutils literal notranslate"><span class="pre">.ang</span></code> files (Bunge Euler angles) need no frame change. EDAX/TSL trigonal -3m
 puts its 2-fold axes along x while neml2’s <code class="docutils literal notranslate"><span class="pre">&quot;32&quot;</span></code> puts them at 30 / 90 / 150
-degrees: pass <code class="docutils literal notranslate"><span class="pre">crystal_frame=frame_rotation_z(-30)</span></code>. A c-unique monoclinic
-setting cannot be represented (neml2’s <code class="docutils literal notranslate"><span class="pre">&quot;2&quot;</span></code> has its 2-fold axis along y).</p>
+degrees: pass <code class="docutils literal notranslate"><span class="pre">crystal_frame=frame_rotation_z(-30)</span></code>. neml2’s <code class="docutils literal notranslate"><span class="pre">&quot;2&quot;</span></code> is the
+b-unique monoclinic setting (2-fold axis along y); c-unique data can be passed
+with a <code class="docutils literal notranslate"><span class="pre">crystal_frame</span></code> that rotates z onto y, but the colors then follow the
+b-unique sector.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1534,9 +1540,12 @@ sample symmetry to apply to the projected points, default “1”</p></li>
 <dd><p>Fold crystal directions into the IPF fundamental sector, one per input.</p>
 <p>Each direction is replaced by its Laue-group image (proper rotations and
 inversion) that lies in the sector; among several images on the sector boundary
-the one nearest the sector center is kept (MTEX <code class="docutils literal notranslate"><span class="pre">project2FundamentalRegion</span></code>).
-The batch shape, order, device and dtype of the input are preserved, so the
-result maps one-to-one back to the input.</p>
+the one nearest the sector center is kept (MTEX <code class="docutils literal notranslate"><span class="pre">project2FundamentalRegion</span></code>),
+and remaining ties are broken by a fixed direction so that every
+symmetry-equivalent input gives the same result. The batch shape, order, device
+and dtype of the input are preserved, so the result maps one-to-one back to the
+input; a <code class="docutils literal notranslate"><span class="pre">Vec</span></code> input also keeps its sub-batch and K metadata. Integer input is
+converted to the default floating-point dtype.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

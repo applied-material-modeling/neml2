@@ -585,15 +585,13 @@ by the orbifold name used elsewhere in <code class="docutils literal notranslate
 </div>
 <div class="cell_output docutils container">
 <div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">FundamentalSector('m-3m')
-</span></pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">tensor([[0.0000, 0.0000, 1.0000],
-</span><span data-line="2">        [0.7071, 0.0000, 0.7071],
-</span><span data-line="3">        [0.5774, 0.5774, 0.5774],
-</span><span data-line="4">        [0.4364, 0.2182, 0.8729]], device='cuda:0')
-</span><span data-line="5">tensor([[0.7071, 0.0000, 0.7071],
-</span><span data-line="6">        [0.7071, 0.0000, 0.7071],
-</span><span data-line="7">        [0.7071, 0.0000, 0.7071]], device='cuda:0')
+</span><span data-line="2">tensor([[0.0000, 0.0000, 1.0000],
+</span><span data-line="3">        [0.7071, 0.0000, 0.7071],
+</span><span data-line="4">        [0.5774, 0.5774, 0.5774],
+</span><span data-line="5">        [0.4364, 0.2182, 0.8729]], device='cuda:0')
+</span><span data-line="6">tensor([[0.7071, 0.0000, 0.7071],
+</span><span data-line="7">        [0.7071, 0.0000, 0.7071],
+</span><span data-line="8">        [0.7071, 0.0000, 0.7071]], device='cuda:0')
 </span></pre></div>
 </div>
 </div>
@@ -1047,17 +1045,17 @@ builds and caches a few lookup tables on the device.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">tsl            0.068 s for 1,000,000 orientations on cuda:0
-</span><span data-line="2">oim_pu         0.071 s for 1,000,000 orientations on cuda:0
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">tsl            0.067 s for 1,000,000 orientations on cuda:0
+</span><span data-line="2">oim_pu         0.084 s for 1,000,000 orientations on cuda:0
 </span></pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">mtex_hsv       0.075 s for 1,000,000 orientations on cuda:0
-</span><span data-line="2">mtex_tsl       0.086 s for 1,000,000 orientations on cuda:0
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">mtex_hsv       0.049 s for 1,000,000 orientations on cuda:0
+</span><span data-line="2">mtex_tsl       0.045 s for 1,000,000 orientations on cuda:0
+</span><span data-line="3">hkl            0.052 s for 1,000,000 orientations on cuda:0
+</span><span data-line="4">mtex_spot      0.021 s for 1,000,000 orientations on cuda:0
 </span></pre></div>
 </div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">hkl            0.087 s for 1,000,000 orientations on cuda:0
-</span><span data-line="2">mtex_spot      0.034 s for 1,000,000 orientations on cuda:0
-</span><span data-line="3">corner_cosine  0.087 s for 1,000,000 orientations on cuda:0
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">corner_cosine  0.072 s for 1,000,000 orientations on cuda:0
 </span></pre></div>
 </div>
 </div>
