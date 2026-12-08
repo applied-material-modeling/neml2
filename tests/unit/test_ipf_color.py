@@ -32,6 +32,7 @@ import torch
 
 import neml2.texture as tex
 from neml2.ops import symmetry
+from neml2.texture.ipf import laue_operators
 from neml2.types import MRP, R2, Vec, euler_rodrigues
 
 torch.manual_seed(0)
@@ -536,6 +537,83 @@ def test_crystal_frame_rotation():
     assert torch.allclose(a, b, atol=1e-12)
 
 
+def _boundary_points(orb, n=2000, dtype=torch.float64):
+    """Directions exactly on each sector edge, each with a random equivalent image."""
+    sector = tex.fundamental_sector(orb)
+    v = tex.reduce_to_fundamental_sector(torch.randn(n, 3, dtype=dtype), orb).data  # data-ok: test
+    ops = laue_operators(orb, dtype=dtype, device="cpu")
+    pts, imgs = [], []
+    for normal in sector.normals.to(dtype):
+        b = v - (v @ normal)[:, None] * normal
+        b = tex.reduce_to_fundamental_sector(b, orb).data  # data-ok: test assertion
+        idx = torch.randint(ops.shape[0], (b.shape[0],))
+        pts.append(b)
+        imgs.append((ops[idx] @ b.unsqueeze(-1)).squeeze(-1))
+    return torch.cat(pts), torch.cat(imgs)
+
+
+@pytest.mark.parametrize("orb", ORBIFOLDS)
+def test_reduce_is_independent_of_the_representative(orb):
+    """Equivalent directions on a sector edge reduce to the same direction."""
+    _f64()
+    pts, imgs = _boundary_points(orb)
+    a = tex.reduce_to_fundamental_sector(pts, orb).data  # data-ok: test assertion
+    b = tex.reduce_to_fundamental_sector(imgs, orb).data  # data-ok: test assertion
+    assert torch.allclose(a, b, atol=1e-10)
+
+
+def test_antipodal_equator_same_color():
+    """[100] and [-100] are equivalent under inversion and get one color on -1."""
+    _f64()
+    v = torch.tensor([[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, -1.0, 0.0]])
+    for key in KEYS:
+        if _key_supports(key, "1"):
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                rgb = tex.get_ipf_color_key(key)(v, "1")
+            assert torch.allclose(rgb[0], rgb[1], atol=1e-12), key
+            assert torch.allclose(rgb[2], rgb[3], atol=1e-12), key
+
+
+@pytest.mark.parametrize("orb", ORBIFOLDS)
+def test_float32_boundary_points(orb):
+    """float32 edge points reduce to the float64 direction (dtype-scaled tolerance)."""
+    _f64()
+    _, imgs = _boundary_points(orb)
+    a = tex.reduce_to_fundamental_sector(imgs, orb).data  # data-ok: test assertion
+    b = tex.reduce_to_fundamental_sector(imgs.float(), orb).data  # data-ok: test assertion
+    assert b.dtype == torch.float32
+    assert (a - b.double()).norm(dim=-1).max() < 1e-4
+
+
+def test_integer_and_raw_inputs():
+    """Integer directions, raw MRP tensors and batched sample directions are accepted."""
+    _f64()
+    r = tex.reduce_to_fundamental_sector(torch.tensor([1, 2, 3]), "432").data  # data-ok: test
+    assert torch.allclose(r, torch.tensor([2.0, 1.0, 3.0]) / math.sqrt(14.0))
+    o = MRP.rand(20)
+    raw = o.data  # data-ok: test assertion
+    expected = tex.ipf_rgb(o, [0, 0, 1], "432")
+    assert torch.allclose(tex.ipf_rgb(raw, [0, 0, 1], "432"), expected, atol=1e-12)
+    d = torch.tensor([[0.0, 0.0, 1.0]]).expand(20, 3)
+    assert torch.allclose(tex.ipf_rgb(o, d, "432"), expected, atol=1e-12)
+    # one sample direction per orientation
+    d2 = torch.tensor([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0]]).repeat(10, 1)
+    rgb = tex.ipf_rgb(o, d2, "432")
+    assert torch.allclose(rgb[1::2], tex.ipf_rgb(o, [1, 0, 0], "432")[1::2], atol=1e-12)
+
+
+def test_sub_batch_metadata_is_kept():
+    """Vec / MRP sub-batch metadata survives the direction and reduction functions."""
+    _f64()
+    o = MRP(torch.rand(4, 5, 3) * 0.3, sub_batch_ndim=1)
+    c = tex.ipf_crystal_directions(o, [0, 0, 1])
+    assert c.sub_batch_ndim == 1
+    r = tex.reduce_to_fundamental_sector(c, "432")
+    assert r.sub_batch_ndim == 1
+    assert r.data.shape == (4, 5, 3)  # data-ok: test assertion
+
+
 @pytest.mark.parametrize("key", KEYS)
 def test_float32(key):
     """float32 inputs give float32 outputs close to float64."""
@@ -578,6 +656,11 @@ def test_plots_render():
                     tex.pretty_plot_ipf_color_key(key, orb, ngrid=40)
         tex.pretty_plot_inverse_pole_figure(
             MRP.rand(50), torch.tensor([0.0, 0, 1]), crystal_symmetry="432", color_key="tsl"
+        )
+        # raw MRP tensor and batched sample direction on the colored path
+        raw = MRP.rand(50).data  # data-ok: test assertion
+        tex.pretty_plot_inverse_pole_figure(
+            raw, torch.tensor([[0.0, 0, 1]] * 50), crystal_symmetry="432", color_key="tsl"
         )
     plt.close("all")
 
