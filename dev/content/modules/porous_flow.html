@@ -126,6 +126,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="solid_mechanics/crystal_plasticity/formulations.html">Crystal plasticity formulations</a></li>
 <li class="toctree-l4"><a class="reference internal" href="solid_mechanics/crystal_plasticity/polefigures.html">Plotting pole figures</a></li>
 <li class="toctree-l4"><a class="reference internal" href="solid_mechanics/crystal_plasticity/slip_anisotropy.html">Slip anisotropy: specifying the interaction matrix three ways</a></li>
+<li class="toctree-l4"><a class="reference internal" href="solid_mechanics/crystal_plasticity/ipfcolors.html">Coloring inverse pole figure maps</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="solid_mechanics/traction_separation_law.html">Traction–separation laws</a></li>
@@ -381,6 +382,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.drivers.html">neml2.drivers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.data.html">neml2.data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.user_tensors.html">neml2.user_tensors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.texture.html">neml2.texture</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.models.export.html">neml2.models.export</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.aoti.html">neml2.aoti</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python_api/neml2.pyzag.html">neml2.pyzag</a></li>
@@ -487,9 +489,9 @@ log-linear extension below a transition saturation <span class="math notranslate
 <p>Permeability <span class="math notranslate nohighlight">\(K\)</span> is a function of porosity <span class="math notranslate nohighlight">\(\varphi\)</span> (not
 saturation), and three closures are provided. With reference values
 <span class="math notranslate nohighlight">\((\varphi_0, K_0)\)</span> they are</p>
-<div class="math-wrapper amsmath docutils container" id="equation-3a568aa4-1db4-4f1d-b50a-e3e6e907d495">
-<div class="amsmath math notranslate nohighlight" id="equation-3a568aa4-1db4-4f1d-b50a-e3e6e907d495">
-<span class="eqno">(10)<a class="headerlink" href="#equation-3a568aa4-1db4-4f1d-b50a-e3e6e907d495" title="Permalink to this equation">#</a></span>\[\begin{align}
+<div class="math-wrapper amsmath docutils container" id="equation-ef4a10ee-fd35-421d-b27b-3cf9bbd7ae9e">
+<div class="amsmath math notranslate nohighlight" id="equation-ef4a10ee-fd35-421d-b27b-3cf9bbd7ae9e">
+<span class="eqno">(10)<a class="headerlink" href="#equation-ef4a10ee-fd35-421d-b27b-3cf9bbd7ae9e" title="Permalink to this equation">#</a></span>\[\begin{align}
 K^{\mathrm{pow}}(\varphi) &amp;= K_0 \left( \frac{\varphi}{\varphi_0} \right)^p, \\
 K^{\mathrm{exp}}(\varphi) &amp;= K_0 \exp\!\left[ -a\,(\varphi - \varphi_0) \right], \\
 K^{\mathrm{KC}}(\varphi)  &amp;= K_0 \, \frac{(\varphi / (1 - \varphi))^n}{(\varphi_0 / (1 - \varphi_0))^m}.

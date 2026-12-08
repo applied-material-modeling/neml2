@@ -126,6 +126,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="crystal_plasticity/formulations.html">Crystal plasticity formulations</a></li>
 <li class="toctree-l4"><a class="reference internal" href="crystal_plasticity/polefigures.html">Plotting pole figures</a></li>
 <li class="toctree-l4"><a class="reference internal" href="crystal_plasticity/slip_anisotropy.html">Slip anisotropy: specifying the interaction matrix three ways</a></li>
+<li class="toctree-l4"><a class="reference internal" href="crystal_plasticity/ipfcolors.html">Coloring inverse pole figure maps</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="traction_separation_law.html">Traction–separation laws</a></li>
@@ -381,6 +382,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../python_api/neml2.drivers.html">neml2.drivers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../python_api/neml2.data.html">neml2.data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../python_api/neml2.user_tensors.html">neml2.user_tensors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python_api/neml2.texture.html">neml2.texture</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../python_api/neml2.models.export.html">neml2.models.export</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../python_api/neml2.aoti.html">neml2.aoti</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../python_api/neml2.pyzag.html">neml2.pyzag</a></li>
@@ -512,9 +514,9 @@ and deviatoric projectors:</p>
 <p>Any pair drawn from <span class="math notranslate nohighlight">\(\{E,\,\nu,\,K,\,G,\,\lambda,\,M\}\)</span> converts to
 <span class="math notranslate nohighlight">\((K,\,G)\)</span> via the standard textbook relations; e.g. with
 <span class="math notranslate nohighlight">\(E,\,\nu\)</span> as inputs,</p>
-<div class="math-wrapper amsmath docutils container" id="equation-d59bfef0-c5ce-4870-a9e5-65d1c74837b8">
-<div class="amsmath math notranslate nohighlight" id="equation-d59bfef0-c5ce-4870-a9e5-65d1c74837b8">
-<span class="eqno">(11)<a class="headerlink" href="#equation-d59bfef0-c5ce-4870-a9e5-65d1c74837b8" title="Permalink to this equation">#</a></span>\[\begin{align}
+<div class="math-wrapper amsmath docutils container" id="equation-22da4fe5-2df4-4af7-98e4-fe00d45fa53e">
+<div class="amsmath math notranslate nohighlight" id="equation-22da4fe5-2df4-4af7-98e4-fe00d45fa53e">
+<span class="eqno">(11)<a class="headerlink" href="#equation-22da4fe5-2df4-4af7-98e4-fe00d45fa53e" title="Permalink to this equation">#</a></span>\[\begin{align}
   K &amp;= \dfrac{E}{3(1 - 2\nu)}, \\
   G &amp;= \dfrac{E}{2(1 + \nu)}.
 \end{align}\]</div>
@@ -530,9 +532,9 @@ fourth-order stiffness onto three cubic-symmetry projectors
 \]</div>
 </div>
 <p>With <span class="math notranslate nohighlight">\((G,\,E,\,\nu)\)</span> as inputs, the canonical triple is</p>
-<div class="math-wrapper amsmath docutils container" id="equation-617cf31c-45cf-4209-a409-7309e72ac8af">
-<div class="amsmath math notranslate nohighlight" id="equation-617cf31c-45cf-4209-a409-7309e72ac8af">
-<span class="eqno">(12)<a class="headerlink" href="#equation-617cf31c-45cf-4209-a409-7309e72ac8af" title="Permalink to this equation">#</a></span>\[\begin{align}
+<div class="math-wrapper amsmath docutils container" id="equation-bb7042cf-dfcb-45be-b59c-b710b7f2ed66">
+<div class="amsmath math notranslate nohighlight" id="equation-bb7042cf-dfcb-45be-b59c-b710b7f2ed66">
+<span class="eqno">(12)<a class="headerlink" href="#equation-bb7042cf-dfcb-45be-b59c-b710b7f2ed66" title="Permalink to this equation">#</a></span>\[\begin{align}
   C_1 &amp;= \dfrac{E\,(1 - \nu)}{(1 + \nu)(1 - 2\nu)}, \\
   C_2 &amp;= \dfrac{E\,\nu}{(1 + \nu)(1 - 2\nu)}, \\
   C_3 &amp;= 2G.

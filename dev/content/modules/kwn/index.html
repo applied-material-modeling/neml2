@@ -126,6 +126,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../solid_mechanics/crystal_plasticity/formulations.html">Crystal plasticity formulations</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../solid_mechanics/crystal_plasticity/polefigures.html">Plotting pole figures</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../solid_mechanics/crystal_plasticity/slip_anisotropy.html">Slip anisotropy: specifying the interaction matrix three ways</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../solid_mechanics/crystal_plasticity/ipfcolors.html">Coloring inverse pole figure maps</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../solid_mechanics/traction_separation_law.html">Traction–separation laws</a></li>
@@ -381,6 +382,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../python_api/neml2.drivers.html">neml2.drivers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../python_api/neml2.data.html">neml2.data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../python_api/neml2.user_tensors.html">neml2.user_tensors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python_api/neml2.texture.html">neml2.texture</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../python_api/neml2.models.export.html">neml2.models.export</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../python_api/neml2.aoti.html">neml2.aoti</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../python_api/neml2.pyzag.html">neml2.pyzag</a></li>
@@ -544,9 +546,9 @@ growth rate vanishes as <span class="math notranslate nohighlight">\(x^\infty_\s
 <p>The more general <strong>SFFK</strong> form (Svoboda–Fischer–Fratzl–Kozeschnik)
 handles multi-component diffusion in the dilute, diffusion-limited
 regime,</p>
-<div class="math-wrapper amsmath docutils container" id="equation-820fbbbb-d3e6-4538-8e30-86eb3430e98d">
-<div class="amsmath math notranslate nohighlight" id="equation-820fbbbb-d3e6-4538-8e30-86eb3430e98d">
-<span class="eqno">(6)<a class="headerlink" href="#equation-820fbbbb-d3e6-4538-8e30-86eb3430e98d" title="Permalink to this equation">#</a></span>\[\begin{align}
+<div class="math-wrapper amsmath docutils container" id="equation-f666538c-3f69-4a91-8cca-11c5d27a0d25">
+<div class="amsmath math notranslate nohighlight" id="equation-f666538c-3f69-4a91-8cca-11c5d27a0d25">
+<span class="eqno">(6)<a class="headerlink" href="#equation-f666538c-3f69-4a91-8cca-11c5d27a0d25" title="Permalink to this equation">#</a></span>\[\begin{align}
 \dot{R}^{(j)} &amp;= \frac{1}{R^{(j)}} \,
   \frac{\Delta G^{(j)}_{\text{chem}}
       + \Delta G^{(j)}_{\text{surf}}
@@ -559,9 +561,9 @@ S^{(j)} &amp;= \sum_{k \in \mathcal{S}_j}
 <p>with <span class="math notranslate nohighlight">\(\Delta x^{(j)}_k = x^{(j)}_k - x^{*,(j)}_k\)</span> and <span class="math notranslate nohighlight">\(D_k\)</span> the matrix
 diffusivity of species <span class="math notranslate nohighlight">\(k\)</span>. The driving force is split into chemical,
 surface, and elastic contributions:</p>
-<div class="math-wrapper amsmath docutils container" id="equation-f7e7a6f2-8082-41da-a8c5-3bdcab993eca">
-<div class="amsmath math notranslate nohighlight" id="equation-f7e7a6f2-8082-41da-a8c5-3bdcab993eca">
-<span class="eqno">(7)<a class="headerlink" href="#equation-f7e7a6f2-8082-41da-a8c5-3bdcab993eca" title="Permalink to this equation">#</a></span>\[\begin{align}
+<div class="math-wrapper amsmath docutils container" id="equation-673a0f28-e263-4f0d-95b6-c2786bb08b89">
+<div class="amsmath math notranslate nohighlight" id="equation-673a0f28-e263-4f0d-95b6-c2786bb08b89">
+<span class="eqno">(7)<a class="headerlink" href="#equation-673a0f28-e263-4f0d-95b6-c2786bb08b89" title="Permalink to this equation">#</a></span>\[\begin{align}
 \Delta G^{(j)}_{\text{chem}} &amp;=
   \sum_{k \in \mathcal{S}_j} \Delta x^{(j)}_k
   \bigl[\mu^{\text{matrix}}_k(x^\infty) - \mu^{\text{equil},(j)}_k\bigr],
@@ -593,9 +595,9 @@ J^{(j)}_{\text{nuc}} =
 \]</div>
 </div>
 <p>with the classical-nucleation-theory expressions</p>
-<div class="math-wrapper amsmath docutils container" id="equation-b5b5f886-2e3b-4b21-98db-c21c1190a5d9">
-<div class="amsmath math notranslate nohighlight" id="equation-b5b5f886-2e3b-4b21-98db-c21c1190a5d9">
-<span class="eqno">(8)<a class="headerlink" href="#equation-b5b5f886-2e3b-4b21-98db-c21c1190a5d9" title="Permalink to this equation">#</a></span>\[\begin{align}
+<div class="math-wrapper amsmath docutils container" id="equation-a93bb09c-d878-46f5-a856-bab810b9b9bc">
+<div class="amsmath math notranslate nohighlight" id="equation-a93bb09c-d878-46f5-a856-bab810b9b9bc">
+<span class="eqno">(8)<a class="headerlink" href="#equation-a93bb09c-d878-46f5-a856-bab810b9b9bc" title="Permalink to this equation">#</a></span>\[\begin{align}
 R^{(j)}_{\text{crit}} &amp;=
   \frac{2 \gamma^{(j)} V_m^{(j)}}{\Delta g^{(j)}_v}, \\
 \Delta G^{*,(j)} &amp;=

@@ -372,7 +372,8 @@ load-path change that activates the families in sequence.
 
 End-to-end notebooks that drive a single-crystal model through a rolling
 history with [pyzag](https://github.com/Argonne-National-Laboratory/pyzag) and
-reconstruct the deformed texture:
+reconstruct the deformed texture, and one that colors inverse pole figure
+maps with the EDAX/TSL, MTEX and Oxford-style color keys:
 
 ```{toctree}
 :maxdepth: 1
@@ -380,6 +381,7 @@ reconstruct the deformed texture:
 formulations
 polefigures
 slip_anisotropy
+ipfcolors
 ```
 
 ## See also

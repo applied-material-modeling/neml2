@@ -126,6 +126,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../../../modules/solid_mechanics/crystal_plasticity/formulations.html">Crystal plasticity formulations</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../modules/solid_mechanics/crystal_plasticity/polefigures.html">Plotting pole figures</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../modules/solid_mechanics/crystal_plasticity/slip_anisotropy.html">Slip anisotropy: specifying the interaction matrix three ways</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../modules/solid_mechanics/crystal_plasticity/ipfcolors.html">Coloring inverse pole figure maps</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../modules/solid_mechanics/traction_separation_law.html">Traction–separation laws</a></li>
@@ -381,6 +382,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.drivers.html">neml2.drivers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.data.html">neml2.data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.user_tensors.html">neml2.user_tensors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.texture.html">neml2.texture</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.models.export.html">neml2.models.export</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.aoti.html">neml2.aoti</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.pyzag.html">neml2.pyzag</a></li>
@@ -454,9 +456,9 @@ assembled from leaves already in NEML2’s catalog.</p>
 <section id="the-physics">
 <h2>The physics<a class="headerlink" href="#the-physics" title="Link to this heading">#</a></h2>
 <p>The Perzyna viscoplastic update we will solve is, in continuous form,</p>
-<div class="math-wrapper amsmath docutils container" id="equation-ce73abab-0d7f-4872-8ef7-0c1f27963d07">
-<div class="amsmath math notranslate nohighlight" id="equation-ce73abab-0d7f-4872-8ef7-0c1f27963d07">
-<span class="eqno">(2)<a class="headerlink" href="#equation-ce73abab-0d7f-4872-8ef7-0c1f27963d07" title="Permalink to this equation">#</a></span>\[\begin{align}
+<div class="math-wrapper amsmath docutils container" id="equation-eff37cc9-488e-4292-a62a-bfc04d510ac1">
+<div class="amsmath math notranslate nohighlight" id="equation-eff37cc9-488e-4292-a62a-bfc04d510ac1">
+<span class="eqno">(2)<a class="headerlink" href="#equation-eff37cc9-488e-4292-a62a-bfc04d510ac1" title="Permalink to this equation">#</a></span>\[\begin{align}
   \boldsymbol{\varepsilon}^e &amp;= \boldsymbol{\varepsilon} - \boldsymbol{\varepsilon}^p, \\
   \boldsymbol{\sigma} &amp;= 3K\,\operatorname{vol}\boldsymbol{\varepsilon}^e
                        + 2G\,\operatorname{dev}\boldsymbol{\varepsilon}^e, \\

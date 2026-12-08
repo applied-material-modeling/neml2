@@ -377,6 +377,16 @@
     "plt.title(\"Continuous {111} pole figure\")\n",
     "plt.show()"
    ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## See also\n",
+    "\n",
+    "[Coloring inverse pole figure maps](ipfcolors.ipynb) colors IPF maps with the\n",
+    "EDAX/TSL, MTEX and Oxford-style color keys in `neml2.texture`."
+   ]
   }
  ],
  "metadata": {
