@@ -39,6 +39,7 @@ and ``matplotlib`` plotting.
 
 from __future__ import annotations
 
+import math
 from functools import reduce
 from math import sqrt
 
@@ -618,6 +619,7 @@ def pretty_plot_inverse_pole_figure(
     axis_labels=None,
     nline=100,
     lw=2.0,
+    color_key=None,
 ):
     """Project and then make a pretty plot for an inverse pole figure
 
@@ -637,9 +639,18 @@ def pretty_plot_inverse_pole_figure(
         axis_labels (list of str): labels for the three corners
         nline (int): resolution for drawing lines
         lw (float): line width for lines
+        color_key (str or IPFColorKey): if given, color each orientation by this IPF
+            color key (see :data:`neml2.texture.ipf_color_keys`) and draw the
+            fundamental sector of ``crystal_symmetry`` (one point per orientation,
+            via :func:`neml2.texture.reduce_to_fundamental_sector`); ``reduction``,
+            ``sample_symmetry`` and ``axis_labels`` are then unused.
     """
     import matplotlib.pyplot as plt  # noqa: PLC0415
 
+    if color_key is not None:
+        return _plot_colored_inverse_pole_figure(
+            orientations, direction, projection, crystal_symmetry, color_key, point_size, nline, lw
+        )
     if reduction is None:
         reduction = IPFReduction()
     if axis_labels is None:
@@ -671,3 +682,201 @@ def pretty_plot_inverse_pole_figure(
         pts /= torch.linalg.norm(pts, dim=-1).unsqueeze(-1)
         pts = projection(pts)
         plt.plot(pts[:, 0], pts[:, 1], "k-", lw=lw)
+
+
+def _sector_outline(sector, projection, nline=200):
+    """Projected boundary segments ``[(m, 2), ...]`` of an IPF fundamental sector."""
+    segments = []
+    n = sector.normals
+    for i in range(n.shape[0]):
+        a = torch.linalg.cross(n[i], torch.tensor([0.0, 0.0, 1.0], dtype=n.dtype))
+        if torch.linalg.vector_norm(a) < 1e-8:
+            a = torch.tensor([1.0, 0.0, 0.0], dtype=n.dtype)
+        a = a / torch.linalg.vector_norm(a)
+        b = torch.linalg.cross(n[i], a)
+        t = torch.linspace(0.0, 2 * math.pi, 4 * nline, dtype=n.dtype)
+        pts = torch.cos(t).unsqueeze(-1) * a + torch.sin(t).unsqueeze(-1) * b
+        inside = (pts @ n.T >= -1e-9).all(dim=-1)
+        if not inside.any():
+            continue
+        # split the in-sector part of the great circle into contiguous runs
+        idx = torch.nonzero(inside).flatten().tolist()
+        run = [idx[0]]
+        for k in idx[1:]:
+            if k == run[-1] + 1:
+                run.append(k)
+            else:
+                segments.append(projection(pts[run]))
+                run = [k]
+        segments.append(projection(pts[run]))
+    return segments
+
+
+def _sector_grid(sector, projection, ngrid):
+    """Directions on a regular grid in the projection plane, and the in-sector mask."""
+    edge = torch.cat(_sector_outline(sector, projection))
+    lo = edge.min(dim=0).values
+    hi = edge.max(dim=0).values
+    pad = 0.02 * (hi - lo).max()
+    xs = torch.linspace(float(lo[0] - pad), float(hi[0] + pad), ngrid, dtype=torch.float64)
+    ys = torch.linspace(float(lo[1] - pad), float(hi[1] + pad), ngrid, dtype=torch.float64)
+    X, Y = torch.meshgrid(xs, ys, indexing="xy")
+    dirs = projection.inverse(torch.stack([X, Y], dim=-1))
+    dirs[..., 2] = -dirs[..., 2]  # the projections map from the south pole
+    inside = (dirs @ sector.normals.T >= -1e-9).all(dim=-1)
+    if projection.limit < math.inf:
+        inside = inside & (X**2 + Y**2 <= projection.limit**2 + 1e-12)
+    return dirs, inside, (xs[0].item(), xs[-1].item(), ys[0].item(), ys[-1].item())
+
+
+def pretty_plot_ipf_color_key(
+    color_key="tsl",
+    crystal_symmetry="432",
+    projection="stereographic",
+    ngrid=300,
+    ax=None,
+    labels="auto",
+    lw=1.5,
+    fontsize=None,
+    **key_kwargs,
+):
+    """Draw the IPF color legend: the fundamental sector filled with the key's colors.
+
+    Args:
+        color_key (str or IPFColorKey): key name (see
+            :data:`neml2.texture.ipf_color_keys`) or instance.
+        crystal_symmetry (str): orbifold (``"432"``) or Laue symbol (``"m-3m"``).
+        projection (str): ``"stereographic"`` or ``"lambert"``.
+        ngrid (int): pixels per side of the color image.
+        ax: matplotlib axes to draw into (a new figure if ``None``).
+        labels: ``"auto"`` labels the sector vertices with their Miller indices
+            (cubic: ``[001]``, ``[101]``, ``[111]``; hexagonal and trigonal: four-index
+            ``[uvtw]`` with :math:`a_1` along x); vertices without small indices are
+            left blank, as is the vertex-free -1 sector. Otherwise a
+            list of strings, one per vertex in :attr:`FundamentalSector.vertices`
+            order, or ``None``.
+        lw (float): outline width.
+        fontsize: label font size.
+        **key_kwargs: options for the key constructor when ``color_key`` is a name.
+
+    Returns:
+        The matplotlib axes.
+    """
+    import matplotlib.pyplot as plt  # noqa: PLC0415
+
+    from neml2.texture.ipf import fundamental_sector  # noqa: PLC0415
+    from neml2.texture.ipf_color import get_ipf_color_key  # noqa: PLC0415
+
+    key = get_ipf_color_key(color_key, **key_kwargs)
+    sector = fundamental_sector(crystal_symmetry)
+    proj = available_projections[projection]
+    dirs, inside, extent = _sector_grid(sector, proj, ngrid)
+    rgb = torch.ones(dirs.shape[:-1] + (4,), dtype=torch.float64)
+    rgb[..., 3] = 0.0
+    rgb[inside, :3] = key(dirs[inside], sector.orbifold)
+    rgb[inside, 3] = 1.0
+    if ax is None:
+        plt.figure()
+        ax = plt.subplot(111)
+    ax.imshow(rgb.numpy(), extent=extent, origin="lower", interpolation="bilinear")
+    for seg in _sector_outline(sector, proj):
+        ax.plot(seg[:, 0], seg[:, 1], "k-", lw=lw)
+    if labels is not None and sector.vertices.shape[0] > 0:
+        verts = sector.vertices
+        if isinstance(labels, str) and labels == "auto":
+            labels = [_direction_label(v, sector.orbifold) for v in verts]
+        pts = proj(verts)
+        cen = proj(sector.center.unsqueeze(0))[0]
+        for p, text in zip(pts, labels, strict=False):
+            off = p - cen
+            norm = float(torch.linalg.vector_norm(off))
+            off = off / norm if norm > 1e-9 else torch.tensor([0.0, -1.0], dtype=off.dtype)
+            ox, oy = float(off[0]), float(off[1])
+            ax.annotate(
+                text,
+                (float(p[0]), float(p[1])),
+                xytext=(6.0 * ox, 6.0 * oy),
+                textcoords="offset points",
+                ha="left" if ox > 0.35 else ("right" if ox < -0.35 else "center"),
+                va="bottom" if oy > 0.35 else ("top" if oy < -0.35 else "center"),
+                fontsize=fontsize,
+                annotation_clip=False,
+            )
+    ax.set_aspect("equal")
+    ax.axis("off")
+    return ax
+
+
+_HEXAGONAL_ORBIFOLDS = ("622", "6", "32", "3")
+
+
+def _integer_ratio(a, max_scale=6):
+    """Smallest integers proportional to ``a`` (up to ``max_scale``), or ``None``."""
+    a = a / a.abs().max()
+    for scale in range(1, max_scale + 1):
+        b = a * scale
+        if torch.allclose(b, b.round(), atol=1e-6):
+            return [int(x) for x in b.round().tolist()]
+    return None
+
+
+def _miller_text(digits):
+    """Mathtext ``[uvw]`` with overbars on negative indices."""
+    body = "".join(str(d) if d >= 0 else rf"\bar{{{-d}}}" for d in digits)
+    return rf"$\mathregular{{[{body}]}}$"
+
+
+def _direction_label(v, orbifold=None):
+    """A Miller-index label for a sector vertex, or ``""`` if it has no small indices.
+
+    Cubic and lower symmetries use the three-index direction of the Cartesian
+    crystal frame. Hexagonal and trigonal groups use the four-index
+    (Miller-Bravais) direction ``[uvtw]`` with the :math:`a_1` axis along x and the
+    c axis along z; only the c axis and directions in the basal plane are labelled,
+    since other directions depend on the c/a ratio.
+    """
+    v = v.to(torch.float64)
+    v = v / torch.linalg.vector_norm(v)
+    if orbifold in _HEXAGONAL_ORBIFOLDS:
+        if abs(float(v[2])) > 1.0 - 1e-9:
+            return _miller_text([0, 0, 0, 1 if float(v[2]) > 0 else -1])
+        if abs(float(v[2])) > 1e-9:
+            return ""
+        s3 = math.sqrt(3.0) / 2.0
+        a = torch.tensor([[1.0, 0.0], [-0.5, s3], [-0.5, -s3]], dtype=torch.float64)
+        digits = _integer_ratio((a @ v[:2]) * (2.0 / 3.0))
+        return _miller_text([*digits, 0]) if digits else ""
+    digits = _integer_ratio(v)
+    return _miller_text(digits) if digits else ""
+
+
+def _plot_colored_inverse_pole_figure(
+    orientations, direction, projection, crystal_symmetry, color_key, point_size, nline, lw
+):
+    """IPF scatter with one point per orientation, colored by an IPF color key."""
+    import matplotlib.pyplot as plt  # noqa: PLC0415
+
+    from neml2.texture.ipf import (  # noqa: PLC0415
+        fundamental_sector,
+        ipf_crystal_directions,
+        reduce_to_fundamental_sector,
+    )
+    from neml2.texture.ipf_color import get_ipf_color_key  # noqa: PLC0415
+
+    key = get_ipf_color_key(color_key)
+    sector = fundamental_sector(crystal_symmetry)
+    proj = available_projections[projection]
+    dirs = reduce_to_fundamental_sector(
+        ipf_crystal_directions(orientations, direction), crystal_symmetry
+    ).data  # data-ok texture
+    dirs = dirs.reshape(-1, 3)
+    colors = key(dirs, crystal_symmetry).cpu()
+    pts = proj(dirs).cpu()
+    plt.figure()
+    ax = plt.subplot(111)
+    ax.scatter(pts[:, 0], pts[:, 1], c=colors.numpy(), s=point_size, edgecolors="none")
+    for seg in _sector_outline(sector, proj, nline):
+        ax.plot(seg[:, 0], seg[:, 1], "k-", lw=lw)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    return ax

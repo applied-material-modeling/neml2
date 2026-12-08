@@ -192,6 +192,7 @@ nb_execution_excludepatterns = [
     "modules/solid_mechanics/crystal_plasticity/formulations.ipynb",
     "modules/solid_mechanics/crystal_plasticity/polefigures.ipynb",
     "modules/solid_mechanics/crystal_plasticity/slip_anisotropy.ipynb",
+    "modules/solid_mechanics/crystal_plasticity/ipfcolors.ipynb",
 ]
 
 # ---------------------------------------------------------------------------
