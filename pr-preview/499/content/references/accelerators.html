@@ -509,15 +509,18 @@ was built against: it builds the artifact against its HIP headers and runtime.
 It finds the installation through <code class="docutils literal notranslate"><span class="pre">ROCM_HOME</span></code> or <code class="docutils literal notranslate"><span class="pre">ROCM_PATH</span></code>, else through the
 <code class="docutils literal notranslate"><span class="pre">hipcc</span></code> on <code class="docutils literal notranslate"><span class="pre">PATH</span></code>; on a cluster, loading the ROCm module is usually enough.
 <code class="docutils literal notranslate"><span class="pre">nvcc</span></code> is not needed.</p>
-<p>HIP refuses a kernel launch with <span class="math notranslate nohighlight">\(2^{32}\)</span> or more threads in a grid dimension,
-and Inductor does not check that limit against the batch a kernel is run on, so
-a large enough batch fails with “CUDA driver error: invalid configuration
-argument”. <code class="docutils literal notranslate"><span class="pre">neml2-compile</span></code> therefore bounds the dynamic batch of an AMD GPU
-artifact more tightly by default (<code class="docutils literal notranslate"><span class="pre">--batch-max</span></code>; see
-<code class="docutils literal notranslate"><span class="pre">neml2._accelerator.default_batch_max</span></code> for the measurements), and the runtimes
-reject a larger batch, which <code class="docutils literal notranslate"><span class="pre">DispatchedModel</span></code> splits into chunks. Raise the
-bound with <code class="docutils literal notranslate"><span class="pre">--batch-max</span></code> once you have checked the largest batch your artifact
-runs.</p>
+<p><strong>Batch range on AMD and Apple GPUs.</strong> HIP refuses a kernel launch with
+<span class="math notranslate nohighlight">\(2^{32}\)</span> or more threads in a grid dimension. Metal allows at most <span class="math notranslate nohighlight">\(2^{32} - 1\)</span>
+threads per grid axis: newer PyTorch rejects a larger grid, and older releases
+let Metal truncate it silently. Inductor does not check either limit against the
+batch a kernel is run on, so on HIP a large enough batch fails with “CUDA driver
+error: invalid configuration argument”. NVIDIA CUDA and XPU cap work-groups
+rather than threads, which no batch that fits in memory reaches. <code class="docutils literal notranslate"><span class="pre">neml2-compile</span></code>
+therefore bounds the dynamic batch of an AMD or Apple GPU artifact more tightly
+by default (<code class="docutils literal notranslate"><span class="pre">--batch-max</span></code>; see <code class="docutils literal notranslate"><span class="pre">neml2._accelerator.default_batch_max</span></code> for the
+measurements). The runtimes reject a larger batch, and <code class="docutils literal notranslate"><span class="pre">DispatchedModel</span></code> splits
+it into chunks. Raise the bound with <code class="docutils literal notranslate"><span class="pre">--batch-max</span></code> once you have checked the
+largest batch your artifact runs.</p>
 <p><strong>XPU.</strong> Install the XPU-enabled torch build:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="go">pip install torch --index-url https://download.pytorch.org/whl/xpu</span>
 </span></pre></div>

@@ -157,9 +157,10 @@ folder path. It records, at a high level:
   storage size, base shape, and sub-batch shape.
 - **Batch range** (`batch_max`) — the largest dynamic batch the graphs were
   compiled for (`neml2-compile --batch-max`; default $2^{20}$, or $2^{18}$ for
-  AMD GPUs), or `null` for a static-batch artifact. Inductor specializes the
-  kernels to this range (it picks 32-bit indexing when every tensor fits), so
-  the runtimes reject a larger batch and `DispatchedModel` chunks to it.
+  AMD and Apple GPUs), or `null` for a static-batch artifact. Inductor
+  specializes the kernels to this range (it picks 32-bit indexing when every
+  tensor fits), so the runtimes reject a larger batch and `DispatchedModel`
+  chunks to it.
 - **Promoted parameters** — the `-p` set, with initial values and each
   parameter's natural base shape (`param_base_shape`; e.g. `[]` for a
   `Scalar`, `[6]` for an `SR2`). Floating parameters inherit the leaf

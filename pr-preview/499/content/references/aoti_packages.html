@@ -634,9 +634,10 @@ folder path. It records, at a high level:</p>
 storage size, base shape, and sub-batch shape.</p></li>
 <li><p><strong>Batch range</strong> (<code class="docutils literal notranslate"><span class="pre">batch_max</span></code>) — the largest dynamic batch the graphs were
 compiled for (<code class="docutils literal notranslate"><span class="pre">neml2-compile</span> <span class="pre">--batch-max</span></code>; default <span class="math notranslate nohighlight">\(2^{20}\)</span>, or <span class="math notranslate nohighlight">\(2^{18}\)</span> for
-AMD GPUs), or <code class="docutils literal notranslate"><span class="pre">null</span></code> for a static-batch artifact. Inductor specializes the
-kernels to this range (it picks 32-bit indexing when every tensor fits), so
-the runtimes reject a larger batch and <code class="docutils literal notranslate"><span class="pre">DispatchedModel</span></code> chunks to it.</p></li>
+AMD and Apple GPUs), or <code class="docutils literal notranslate"><span class="pre">null</span></code> for a static-batch artifact. Inductor
+specializes the kernels to this range (it picks 32-bit indexing when every
+tensor fits), so the runtimes reject a larger batch and <code class="docutils literal notranslate"><span class="pre">DispatchedModel</span></code>
+chunks to it.</p></li>
 <li><p><strong>Promoted parameters</strong> — the <code class="docutils literal notranslate"><span class="pre">-p</span></code> set, with initial values and each
 parameter’s natural base shape (<code class="docutils literal notranslate"><span class="pre">param_base_shape</span></code>; e.g. <code class="docutils literal notranslate"><span class="pre">[]</span></code> for a
 <code class="docutils literal notranslate"><span class="pre">Scalar</span></code>, <code class="docutils literal notranslate"><span class="pre">[6]</span></code> for an <code class="docutils literal notranslate"><span class="pre">SR2</span></code>). Floating parameters inherit the leaf

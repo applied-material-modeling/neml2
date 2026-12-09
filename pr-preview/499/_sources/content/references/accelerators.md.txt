@@ -59,15 +59,18 @@ It finds the installation through `ROCM_HOME` or `ROCM_PATH`, else through the
 `hipcc` on `PATH`; on a cluster, loading the ROCm module is usually enough.
 `nvcc` is not needed.
 
-HIP refuses a kernel launch with $2^{32}$ or more threads in a grid dimension,
-and Inductor does not check that limit against the batch a kernel is run on, so
-a large enough batch fails with "CUDA driver error: invalid configuration
-argument". `neml2-compile` therefore bounds the dynamic batch of an AMD GPU
-artifact more tightly by default (`--batch-max`; see
-`neml2._accelerator.default_batch_max` for the measurements), and the runtimes
-reject a larger batch, which `DispatchedModel` splits into chunks. Raise the
-bound with `--batch-max` once you have checked the largest batch your artifact
-runs.
+**Batch range on AMD and Apple GPUs.** HIP refuses a kernel launch with
+$2^{32}$ or more threads in a grid dimension. Metal allows at most $2^{32} - 1$
+threads per grid axis: newer PyTorch rejects a larger grid, and older releases
+let Metal truncate it silently. Inductor does not check either limit against the
+batch a kernel is run on, so on HIP a large enough batch fails with "CUDA driver
+error: invalid configuration argument". NVIDIA CUDA and XPU cap work-groups
+rather than threads, which no batch that fits in memory reaches. `neml2-compile`
+therefore bounds the dynamic batch of an AMD or Apple GPU artifact more tightly
+by default (`--batch-max`; see `neml2._accelerator.default_batch_max` for the
+measurements). The runtimes reject a larger batch, and `DispatchedModel` splits
+it into chunks. Raise the bound with `--batch-max` once you have checked the
+largest batch your artifact runs.
 
 **XPU.** Install the XPU-enabled torch build:
 

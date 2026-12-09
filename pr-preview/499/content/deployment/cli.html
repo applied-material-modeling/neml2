@@ -828,11 +828,11 @@ into a frozen graph for performance.</p>
 </span><span data-line="93">                        a baked parameter has rank&gt;=1 and would specialize the
 </span><span data-line="94">                        dynamic dim.
 </span><span data-line="95">  --batch-max N         Largest dynamic batch the artifact accepts (default:
-</span><span data-line="96">                        1048576, or 262144 for AMD GPUs on a ROCm build of
-</span><span data-line="97">                        torch). Inductor specializes the kernels to this
-</span><span data-line="98">                        range, so it is recorded in metadata.json and the
-</span><span data-line="99">                        runtimes reject a larger batch; DispatchedModel splits
-</span><span data-line="100">                        a larger batch into chunks of at most N.
+</span><span data-line="96">                        1048576, or 262144 for AMD and Apple GPUs). Inductor
+</span><span data-line="97">                        specializes the kernels to this range, so it is
+</span><span data-line="98">                        recorded in metadata.json and the runtimes reject a
+</span><span data-line="99">                        larger batch; DispatchedModel splits a larger batch
+</span><span data-line="100">                        into chunks of at most N.
 </span><span data-line="101">  --rename-input ORIG:NEW
 </span><span data-line="102">                        Rename an input variable at the compiled artifact's
 </span><span data-line="103">                        boundary: a downstream consumer sees NEW while the
