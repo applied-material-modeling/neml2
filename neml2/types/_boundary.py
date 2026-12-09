@@ -705,7 +705,7 @@ def assemble_jacobian_typed(
             if block is None:
                 # Constant (out, in) pair: a structural zero block at the
                 # value output's batch + sub-batch, with (out_base, in_base).
-                data = torch.zeros(*batch, *sub, *o_base, *i_base, **opts)
+                data = torch.zeros((*batch, *sub, *o_base, *i_base), **opts)
             else:
                 # block: output type, k_ndim=1, data (K, *batch, *sub, *out_base);
                 # the contribution was retagged to the output's sub-batch, so it

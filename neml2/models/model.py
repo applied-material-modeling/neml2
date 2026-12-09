@@ -155,10 +155,10 @@ class PromotedParam:
     in ``ParameterStore.cxx::resolve_tensor_name``).
 
     ``tail_index`` is the zero-based slot of this parameter inside the
-    ``*promoted_params`` pack passed to :meth:`Model._get_param`. Promoted parameters
-    are appended to ``input_spec`` in declaration order, immediately after the
-    fixed structural inputs, so this index is simply the number of parameters
-    already promoted when this one was declared.
+    ``*promoted_params`` pack passed to :meth:`Model._get_param`. The pack carries one
+    entry per distinct promoted *input name*, appended to ``input_spec`` in
+    declaration order immediately after the fixed structural inputs; parameters
+    promoted to the same input name share its slot (see :meth:`Model._promoted_slot`).
 
     For mode 4 (no provider — pure input promotion), ``provider`` is ``None``.
     """
@@ -813,13 +813,35 @@ class Model(nn.Module, ABC):
                 f"{type_cls.__name__} but an input of the same name already exists with type "
                 f"{self.input_spec[input_name].__name__}."
             )
+        tail_index = self._promoted_slot(input_name, f"declare_typed_parameter({name!r})")
         self.input_spec[input_name] = type_cls
         self._promoted_params[name] = PromotedParam(
             input_name=input_name,
-            tail_index=len(self._promoted_params),
+            tail_index=tail_index,
             provider=provider,
             provider_output=provider_output,
         )
+
+    def _promoted_slot(self, input_name: str, context: str) -> int:
+        """Slot of promoted input *input_name* inside ``forward``'s ``*promoted_params`` pack.
+
+        The pack carries one entry per distinct promoted input name, in
+        declaration order, so a parameter promoted to a name another parameter
+        already promoted reuses that slot (e.g. one runtime variable feeding two
+        weights, or a weight and an offset). A name that is already a structural
+        input of this model is rejected: its value is passed among the structural
+        arguments, never in the pack, so ``_get_param`` could not reach it.
+        """
+        slots = {p.input_name: p.tail_index for p in self._promoted_params.values()}
+        if input_name in slots:
+            return slots[input_name]
+        if input_name in self.input_spec:
+            raise ValueError(
+                f"{context}: cannot promote to input {input_name!r}, which is already a "
+                f"structural input of {type(self).__name__}. A promoted parameter needs its "
+                "own input variable."
+            )
+        return len(slots)
 
     def declare_typed_buffer(
         self,

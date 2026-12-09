@@ -874,16 +874,18 @@ def _promote_parameters(
                 f"Cannot promote {qname!r}: input_spec already has an entry of a "
                 f"different type ({spec[qname].__name__})."
             )
-        spec[qname] = type_cls
-
         # Add the PromotedParam entry. tail_index is the slot in the holder's
-        # *promoted_params pack -- count current entries so concurrent promotions
-        # on the same holder get distinct indices. Same type:ignore reason
+        # *promoted_params pack, one per distinct promoted input name (parameters
+        # already promoted to a shared name share a slot). Same type:ignore reason
         # as above (pyright sees nn.Module here).
+        tail_index = holder._promoted_slot(  # type: ignore[attr-defined]
+            qname, f"Cannot promote {qname!r}"
+        )
+        spec[qname] = type_cls
         promoted_params: dict = holder._promoted_params  # type: ignore[attr-defined,assignment]
         promoted_params[local] = PromotedParam(
             input_name=qname,
-            tail_index=len(promoted_params),
+            tail_index=tail_index,
         )
 
         info[qname] = (type_cls, holder, local)
