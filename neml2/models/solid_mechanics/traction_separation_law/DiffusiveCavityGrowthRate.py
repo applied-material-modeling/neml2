@@ -29,7 +29,7 @@ from __future__ import annotations
 import math
 
 from ....factory import register_neml2_object
-from ....schema import HitSchema, input, output, parameter
+from ....schema import HitSchema, input, option, output, parameter
 from ....types import Scalar, gt, log, macaulay, where
 from ...chain_rule import ChainRuleAction, ChainRuleDict
 from ...model import Model
@@ -73,6 +73,16 @@ class DiffusiveCavityGrowthRate(Model):
 
     The Macaulay bracket on $T_n$ disables sintering under compression, which
     also keeps $f$ away from the $f \to 0$ singularity in the damage law.
+
+    With ``traction_smoothing`` $\delta > 0$ the bracket is replaced by a ramp
+    with a continuous slope: $T_n^2 / (2\delta)$ for $0 < T_n < \delta$ and
+    $T_n - \delta/2$ above (still exactly zero for $T_n \le 0$, so a separated or
+    compressed interface does not grow).  Near coalescence $q(f^*) \to 0$ makes
+    the growth prefactor so large that the implicit solution sits within
+    round-off of the $T_n = 0$ kink, where Newton cycles between the zero-slope
+    and the steep branch; with a continuous slope the residual in $f$ is
+    concave and monotone, and Newton converges.  The default $\delta = 0$ keeps
+    the exact bracket.
     """
 
     hit = HitSchema(
@@ -90,9 +100,18 @@ class DiffusiveCavityGrowthRate(Model):
             attr="D",
             allow_promotion=True,
         ),
+        option(
+            "traction_smoothing",
+            float,
+            "Width delta (stress units) of the quadratic ramp that replaces the Macaulay bracket "
+            "on the normal traction; 0 keeps the exact bracket",
+            default=0.0,
+            attr="_delta",
+        ),
     )
 
     D: Scalar
+    _delta: float
 
     def forward(  # type: ignore[override]
         self,
@@ -106,7 +125,16 @@ class DiffusiveCavityGrowthRate(Model):
         # Detached tension mask: the Macaulay kink is not differentiable, and
         # the compression branch must contribute nothing through Tn.
         tensile = gt(Tn, 0.0)
-        Tn_pos = macaulay(Tn)
+        if self._delta > 0.0:
+            d = self._delta
+            zero_ = Scalar.from_value(0.0, like=Tn)
+            one_ = Scalar.from_value(1.0, like=Tn)
+            full = gt(Tn, d)
+            Tn_pos = where(full, Tn - 0.5 * d, where(tensile, Tn * Tn / (2.0 * d), zero_))
+            dpos_dTn = where(full, one_, where(tensile, Tn / d, zero_))
+        else:
+            Tn_pos = macaulay(Tn)
+            dpos_dTn = None
         q, dq = cavity_softening(f_star)
 
         pref = 8.0 * math.pi * D
@@ -116,7 +144,7 @@ class DiffusiveCavityGrowthRate(Model):
             return Vdot
 
         zero = Scalar.from_value(0.0, like=Tn)
-        dV_dTn = where(tensile, pref / q, zero)
+        dV_dTn = where(tensile, pref / q, zero) if dpos_dTn is None else pref * dpos_dTn / q
         dV_dfs = -pref * Tn_pos * dq / (q * q)
 
         actions: dict[str, ChainRuleAction] = {
