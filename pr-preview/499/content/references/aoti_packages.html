@@ -264,7 +264,6 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../../generated/syntax/Models/common/VecBilinearInterpolation.html">VecBilinearInterpolation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../generated/syntax/Models/common/VecComponents.html">VecComponents</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../generated/syntax/Models/common/VecConstantParameter.html">VecConstantParameter</a></li>
-<li class="toctree-l4"><a class="reference internal" href="../../generated/syntax/Models/common/VecFromComponents.html">VecFromComponents</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../generated/syntax/Models/common/VecInputParameter.html">VecInputParameter</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../generated/syntax/Models/common/VecParameterToVariable.html">VecParameterToVariable</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../generated/syntax/Models/common/VecVariableRate.html">VecVariableRate</a></li>
@@ -633,6 +632,11 @@ folder path. It records, at a high level:</p>
 <ul class="simple">
 <li><p><strong>Inputs and outputs</strong> — master input/output order with per-variable
 storage size, base shape, and sub-batch shape.</p></li>
+<li><p><strong>Batch range</strong> (<code class="docutils literal notranslate"><span class="pre">batch_max</span></code>) — the largest dynamic batch the graphs were
+compiled for (<code class="docutils literal notranslate"><span class="pre">neml2-compile</span> <span class="pre">--batch-max</span></code>; default <span class="math notranslate nohighlight">\(2^{20}\)</span>, or <span class="math notranslate nohighlight">\(2^{18}\)</span> for
+AMD GPUs), or <code class="docutils literal notranslate"><span class="pre">null</span></code> for a static-batch artifact. Inductor specializes the
+kernels to this range (it picks 32-bit indexing when every tensor fits), so
+the runtimes reject a larger batch and <code class="docutils literal notranslate"><span class="pre">DispatchedModel</span></code> chunks to it.</p></li>
 <li><p><strong>Promoted parameters</strong> — the <code class="docutils literal notranslate"><span class="pre">-p</span></code> set, with initial values and each
 parameter’s natural base shape (<code class="docutils literal notranslate"><span class="pre">param_base_shape</span></code>; e.g. <code class="docutils literal notranslate"><span class="pre">[]</span></code> for a
 <code class="docutils literal notranslate"><span class="pre">Scalar</span></code>, <code class="docutils literal notranslate"><span class="pre">[6]</span></code> for an <code class="docutils literal notranslate"><span class="pre">SR2</span></code>). Floating parameters inherit the leaf
@@ -683,7 +687,7 @@ not mirrored field-by-field here. The metadata carries an integer
 refuses any non-matching version with a clear “regenerate via
 <code class="docutils literal notranslate"><span class="pre">neml2-compile</span></code>” message; the only remediation is a re-compile.</p>
 <!-- dependencies: aoti.schema_version -->
-<p>The current schema version is <code class="docutils literal notranslate"><span class="pre">16</span></code>.</p>
+<p>The current schema version is <code class="docutils literal notranslate"><span class="pre">17</span></code>.</p>
 </section>
 <section id="segment-kinds">
 <h3>Segment kinds<a class="headerlink" href="#segment-kinds" title="Link to this heading">#</a></h3>
@@ -988,6 +992,8 @@ wheel.</p></li>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
       <script src="../../_static/copybutton.js?v=7abfc884"></script>
       <script src="../../_static/shibuya.js?v=50760d75"></script>
+      <script>window.MathJax = {"tex": {"tags": "all", "tagSide": "right"}, "options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
       <script src="../../_static/components/scheduler-demos.js?v=7d35ecce"></script>
       <script src="../../_static/components/version-banner.js?v=62c7e18e"></script></body>
 </html>

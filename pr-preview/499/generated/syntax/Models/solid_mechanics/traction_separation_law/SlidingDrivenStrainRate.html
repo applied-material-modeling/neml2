@@ -264,7 +264,6 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../../common/VecBilinearInterpolation.html">VecBilinearInterpolation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../common/VecComponents.html">VecComponents</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../common/VecConstantParameter.html">VecConstantParameter</a></li>
-<li class="toctree-l4"><a class="reference internal" href="../../common/VecFromComponents.html">VecFromComponents</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../common/VecInputParameter.html">VecInputParameter</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../common/VecParameterToVariable.html">VecParameterToVariable</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../common/VecVariableRate.html">VecVariableRate</a></li>
@@ -462,13 +461,6 @@ data-aria-dark="Switch to auto color mode">
 \]</div>
 </div>
 <p>with <span class="math notranslate nohighlight">\(d\)</span> a characteristic grain or grain boundary length scale.</p>
-<p>On a 3D interface the sliding has two tangential components; list both
-(<code class="docutils literal notranslate"><span class="pre">viscous_sliding_rate</span> <span class="pre">=</span> <span class="pre">'rate_1</span> <span class="pre">rate_2'</span></code>) and the magnitude is their
-Euclidean norm, <span class="math notranslate nohighlight">\(\left| \dot{[\![u]\!]}_t^v \right| = \sqrt{\sum_i
-(\dot{[\![u]\!]}_{t,i}^v)^2}\)</span>. The norm is exact (no regularization), so it
-stays meaningful for the very slow sliding of long creep tests; its
-gradient at zero sliding is taken as zero, the symmetric subgradient, as
-for the single component.</p>
 <p>The bulk strain rate is the only non-local quantity in the original
 Sham-Needleman model. Assuming nucleation is driven by sliding stress
 concentrations replaces it with this purely local expression, which is
@@ -481,7 +473,7 @@ leave this model out of the composition entirely.</p>
 <section id="inputs">
 <h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">#</a></h2>
 <dl class="simple myst">
-<dt><code class="docutils literal notranslate"><span class="pre">viscous_sliding_rate</span></code> — <code class="docutils literal notranslate"><span class="pre">input</span></code> · <code class="docutils literal notranslate"><span class="pre">Scalar</span></code> · default <code class="docutils literal notranslate"><span class="pre">viscous_sliding_rate</span></code></dt><dd><p>Rate(s) of the viscous part of the sliding jump: one name for a 2D interface, or the two tangential components on a 3D interface</p>
+<dt><code class="docutils literal notranslate"><span class="pre">viscous_sliding_rate</span></code> — <code class="docutils literal notranslate"><span class="pre">input</span></code> · <code class="docutils literal notranslate"><span class="pre">Scalar</span></code> · <strong>required</strong></dt><dd><p>Rate of the viscous part of the sliding jump</p>
 </dd>
 </dl>
 </section>

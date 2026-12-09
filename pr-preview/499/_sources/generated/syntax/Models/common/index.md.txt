@@ -84,7 +84,6 @@ VecBackwardEulerTimeIntegration
 VecBilinearInterpolation
 VecComponents
 VecConstantParameter
-VecFromComponents
 VecInputParameter
 VecParameterToVariable
 VecVariableRate

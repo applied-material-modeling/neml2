@@ -264,7 +264,6 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecBilinearInterpolation.html">VecBilinearInterpolation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecComponents.html">VecComponents</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecConstantParameter.html">VecConstantParameter</a></li>
-<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecFromComponents.html">VecFromComponents</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecInputParameter.html">VecInputParameter</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecParameterToVariable.html">VecParameterToVariable</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecVariableRate.html">VecVariableRate</a></li>
@@ -680,7 +679,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="241">    <span class="n">package_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span>
 </span><span data-line="242">    <span class="o">*</span><span class="p">,</span>
 </span><span data-line="243">    <span class="n">dynamic_batch_dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-</span><span data-line="244">    <span class="n">batch_max</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="mi">20</span><span class="p">,</span>
+</span><span data-line="244">    <span class="n">batch_max</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span data-line="245">    <span class="n">strict</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 </span><span data-line="246">    <span class="n">inductor_configs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span data-line="247"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
@@ -705,194 +704,191 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="266"><span class="sd">    batch_max</span>
 </span><span data-line="267"><span class="sd">        Upper bound for the dynamic batch dim. PyTorch ``Dim`` requires explicit</span>
 </span><span data-line="268"><span class="sd">        ``min``/``max``; an unbounded ``max`` falls back to constant shape on</span>
-</span><span data-line="269"><span class="sd">        some kernels. See RISK.md R-004.</span>
-</span><span data-line="270"><span class="sd">    strict</span>
-</span><span data-line="271"><span class="sd">        Passed to :func:`torch.export.export`. The default remains ``False`` for</span>
-</span><span data-line="272"><span class="sd">        some models that rely on the more permissive tracer. Dense</span>
-</span><span data-line="273"><span class="sd">        equation-system wrappers can use ``strict=True`` to avoid non-strict</span>
-</span><span data-line="274"><span class="sd">        fake-tensor constant lifting around internally seeded tangent blocks.</span>
-</span><span data-line="275"><span class="sd">    inductor_configs</span>
-</span><span data-line="276"><span class="sd">        Optional dict forwarded to ``aoti_compile_and_package`` as</span>
-</span><span data-line="277"><span class="sd">        ``inductor_configs=...``. Use this to enable knobs like</span>
-</span><span data-line="278"><span class="sd">        ``{"triton.cudagraphs": True}`` for CUDA-graph capture on graphs whose</span>
-</span><span data-line="279"><span class="sd">        per-call kernel-launch overhead matters (e.g. ``DenseNewtonStep``).</span>
-</span><span data-line="280"><span class="sd">        Entries override the settings the target device family needs</span>
-</span><span data-line="281"><span class="sd">        (:func:`neml2._accelerator.default_inductor_configs`, e.g. 1D tiling</span>
-</span><span data-line="282"><span class="sd">        for AMD GPUs); otherwise Inductor keeps its compile-time defaults.</span>
-</span><span data-line="283">
-</span><span data-line="284"><span class="sd">    Returns</span>
-</span><span data-line="285"><span class="sd">    -------</span>
-</span><span data-line="286"><span class="sd">    Path</span>
-</span><span data-line="287"><span class="sd">        The absolute path to the produced ``.pt2`` artifact.</span>
-</span><span data-line="288"><span class="sd">    """</span>
-</span><span data-line="289">    <span class="kn">from</span><span class="w"> </span><span class="nn">.._accelerator</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-</span><span data-line="290">        <span class="n">check_toolchain</span><span class="p">,</span>
-</span><span data-line="291">        <span class="n">default_inductor_configs</span><span class="p">,</span>
-</span><span data-line="292">        <span class="n">target_accelerator_family</span><span class="p">,</span>
-</span><span data-line="293">    <span class="p">)</span>
-</span><span data-line="294">
-</span><span data-line="295">    <span class="c1"># Preflight: if any example input lives on an accelerator, the Inductor</span>
-</span><span data-line="296">    <span class="c1"># backend will JIT/AOT-compile device kernels and may need a per-family</span>
-</span><span data-line="297">    <span class="c1"># toolchain (e.g. `nvcc` for CUDA). Detect early and emit a recipe</span>
-</span><span data-line="298">    <span class="c1"># instead of letting the user hit a cryptic error deep inside Inductor.</span>
-</span><span data-line="299">    <span class="n">_target_family</span> <span class="o">=</span> <span class="n">target_accelerator_family</span><span class="p">(</span><span class="n">t</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">example_inputs</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">_walk_tensors</span><span class="p">(</span><span class="n">a</span><span class="p">))</span>
-</span><span data-line="300">    <span class="k">if</span> <span class="n">_target_family</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="301">        <span class="n">check_toolchain</span><span class="p">(</span><span class="n">_target_family</span><span class="p">)</span>
-</span><span data-line="302">    <span class="n">inductor_configs</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="303">        <span class="o">**</span><span class="p">(</span><span class="n">default_inductor_configs</span><span class="p">(</span><span class="n">_target_family</span><span class="p">)</span> <span class="k">if</span> <span class="n">_target_family</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">{}),</span>
-</span><span data-line="304">        <span class="o">**</span><span class="p">(</span><span class="n">inductor_configs</span> <span class="ow">or</span> <span class="p">{}),</span>
-</span><span data-line="305">    <span class="p">}</span>
-</span><span data-line="306">
-</span><span data-line="307">    <span class="c1"># Restore the typed-wrapper metadata the export pytree round-trip drops</span>
-</span><span data-line="308">    <span class="c1"># before anything reads the forward signature -- the wrapper's pure</span>
-</span><span data-line="309">    <span class="c1"># ``*inputs`` signature is what the dynamic_shapes split below must mirror.</span>
-</span><span data-line="310">    <span class="n">model</span> <span class="o">=</span> <span class="n">_reattach_metadata_if_needed</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">example_inputs</span><span class="p">)</span>
-</span><span data-line="311">
-</span><span data-line="312">    <span class="c1"># Mirror the model's forward signature in the dynamic_shapes structure.</span>
-</span><span data-line="313">    <span class="c1"># `torch.export` collapses a ``*args`` (VAR_POSITIONAL) pack into a single</span>
-</span><span data-line="314">    <span class="c1"># nested tuple "argument", while each named positional parameter stays a</span>
-</span><span data-line="315">    <span class="c1"># top-level entry. Forward signatures come in three shapes:</span>
-</span><span data-line="316">    <span class="c1">#   * pure ``*inputs``                     → every example feeds the pack</span>
-</span><span data-line="317">    <span class="c1">#   * named positionals + ``*promoted_params``   → first N examples are named,</span>
-</span><span data-line="318">    <span class="c1">#                                            the remainder feed the pack</span>
-</span><span data-line="319">    <span class="c1">#   * named positionals only               → flat 1:1 with the examples</span>
-</span><span data-line="320">    <span class="c1"># so we split the example inputs at the number of named positional params.</span>
-</span><span data-line="321">    <span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
-</span><span data-line="322">
-</span><span data-line="323">    <span class="kn">from</span><span class="w"> </span><span class="nn">torch._inductor</span><span class="w"> </span><span class="kn">import</span> <span class="n">aoti_compile_and_package</span>
-</span><span data-line="324">
-</span><span data-line="325">    <span class="n">_fwd_params</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">forward</span><span class="p">)</span><span class="o">.</span><span class="n">parameters</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
-</span><span data-line="326">    <span class="n">_has_varargs</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="o">.</span><span class="n">VAR_POSITIONAL</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">_fwd_params</span><span class="p">)</span>
-</span><span data-line="327">    <span class="n">_n_named_positional</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span>
-</span><span data-line="328">        <span class="n">p</span><span class="o">.</span><span class="n">kind</span> <span class="ow">in</span> <span class="p">(</span><span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="o">.</span><span class="n">POSITIONAL_ONLY</span><span class="p">,</span> <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="o">.</span><span class="n">POSITIONAL_OR_KEYWORD</span><span class="p">)</span>
-</span><span data-line="329">        <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">_fwd_params</span>
-</span><span data-line="330">    <span class="p">)</span>
-</span><span data-line="331">
-</span><span data-line="332">    <span class="k">if</span> <span class="n">dynamic_batch_dim</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="333">        <span class="n">dynamic_shapes</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="334">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="335">        <span class="n">batch</span> <span class="o">=</span> <span class="n">Dim</span><span class="p">(</span><span class="s2">"batch"</span><span class="p">,</span> <span class="nb">min</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="nb">max</span><span class="o">=</span><span class="n">batch_max</span><span class="p">)</span>
-</span><span data-line="336">        <span class="n">leaf_spec</span> <span class="o">=</span> <span class="p">{</span><span class="n">dynamic_batch_dim</span><span class="p">:</span> <span class="n">batch</span><span class="p">}</span>
-</span><span data-line="337">
-</span><span data-line="338">        <span class="c1"># Mirror the typed-tensor pytree drop list in `neml2/types/_pytree.py`:</span>
-</span><span data-line="339">        <span class="c1"># every field listed here is registered as ``drop_field_names`` on</span>
-</span><span data-line="340">        <span class="c1"># the dataclass, so torch.export's flatten does not surface it as a</span>
-</span><span data-line="341">        <span class="c1"># subtree. ``_dyn_spec`` must skip the same names — otherwise an</span>
-</span><span data-line="342">        <span class="c1"># empty ``sub_batch_state = ()`` field is treated as a pytree</span>
-</span><span data-line="343">        <span class="c1"># subtree and the resulting spec has more entries than torch</span>
-</span><span data-line="344">        <span class="c1"># expects ("Node arity mismatch; expected 1, but got 3").</span>
-</span><span data-line="345">        <span class="n">_DROPPED_PYTREE_FIELDS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
-</span><span data-line="346">            <span class="p">(</span>
-</span><span data-line="347">                <span class="s2">"sub_batch_ndim"</span><span class="p">,</span>
-</span><span data-line="348">                <span class="s2">"sub_batch_state"</span><span class="p">,</span>
-</span><span data-line="349">                <span class="s2">"sub_batch_meta"</span><span class="p">,</span>
-</span><span data-line="350">                <span class="s2">"sub_batch_labels"</span><span class="p">,</span>
-</span><span data-line="351">                <span class="s2">"k_ndim"</span><span class="p">,</span>
-</span><span data-line="352">                <span class="s2">"k_state"</span><span class="p">,</span>
-</span><span data-line="353">                <span class="s2">"k_pairing"</span><span class="p">,</span>
-</span><span data-line="354">            <span class="p">)</span>
-</span><span data-line="355">        <span class="p">)</span>
-</span><span data-line="356">
-</span><span data-line="357">        <span class="k">def</span><span class="w"> </span><span class="nf">_dyn_spec</span><span class="p">(</span><span class="n">arg</span><span class="p">):</span>
-</span><span data-line="358">            <span class="c1"># Mirror the input pytree structure. `torch.export` expects every</span>
-</span><span data-line="359">            <span class="c1"># registered dataclass (typed tensor wrappers like SR2 / Scalar)</span>
-</span><span data-line="360">            <span class="c1"># to surface as a list of its non-dropped fields — pytree</span>
-</span><span data-line="361">            <span class="c1"># registration excludes ``sub_batch_ndim`` and the sub-batch</span>
-</span><span data-line="362">            <span class="c1"># metadata tuples via ``drop_field_names``, so we skip those</span>
-</span><span data-line="363">            <span class="c1"># here too.</span>
-</span><span data-line="364">            <span class="k">if</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">is_dataclass</span><span class="p">(</span><span class="n">arg</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">arg</span><span class="p">,</span> <span class="nb">type</span><span class="p">):</span>
-</span><span data-line="365">                <span class="n">fields</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="366">                <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">fields</span><span class="p">(</span><span class="n">arg</span><span class="p">):</span>
-</span><span data-line="367">                    <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">_DROPPED_PYTREE_FIELDS</span><span class="p">:</span>
-</span><span data-line="368">                        <span class="k">continue</span>
-</span><span data-line="369">                    <span class="n">val</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">arg</span><span class="p">,</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
-</span><span data-line="370">                    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">,</span> <span class="nb">list</span><span class="p">))</span> <span class="ow">or</span> <span class="p">(</span>
-</span><span data-line="371">                        <span class="n">dataclasses</span><span class="o">.</span><span class="n">is_dataclass</span><span class="p">(</span><span class="n">val</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="nb">type</span><span class="p">)</span>
-</span><span data-line="372">                    <span class="p">):</span>
-</span><span data-line="373">                        <span class="n">fields</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_dyn_spec</span><span class="p">(</span><span class="n">val</span><span class="p">))</span>
-</span><span data-line="374">                <span class="k">return</span> <span class="n">fields</span>
-</span><span data-line="375">            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">arg</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">):</span>
-</span><span data-line="376">                <span class="c1"># Skip dynamic-batch marking for tensors with no axis to mark</span>
-</span><span data-line="377">                <span class="c1"># (0-d scalars). This covers promoted-parameter inputs whose</span>
-</span><span data-line="378">                <span class="c1"># shape was scalar in the source model -- they're size-pinned</span>
-</span><span data-line="379">                <span class="c1"># at compile time and never get a batch axis.</span>
-</span><span data-line="380">                <span class="k">if</span> <span class="n">arg</span><span class="o">.</span><span class="n">dim</span><span class="p">()</span> <span class="o">&lt;=</span> <span class="n">dynamic_batch_dim</span><span class="p">:</span>
-</span><span data-line="381">                    <span class="k">return</span> <span class="p">{}</span>
-</span><span data-line="382">                <span class="k">return</span> <span class="n">leaf_spec</span>
-</span><span data-line="383">            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">arg</span><span class="p">,</span> <span class="p">(</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">list</span><span class="p">)):</span>
-</span><span data-line="384">                <span class="k">return</span> <span class="nb">type</span><span class="p">(</span><span class="n">arg</span><span class="p">)(</span><span class="n">_dyn_spec</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">arg</span><span class="p">)</span>
-</span><span data-line="385">            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
-</span><span data-line="386">                <span class="sa">f</span><span class="s2">"compile_model: unsupported input type </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">arg</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">; "</span>
-</span><span data-line="387">                <span class="s2">"expected torch.Tensor, registered dataclass, or tuple/list thereof"</span>
-</span><span data-line="388">            <span class="p">)</span>
-</span><span data-line="389">
-</span><span data-line="390">        <span class="n">specs</span> <span class="o">=</span> <span class="p">[</span><span class="n">_dyn_spec</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">example_inputs</span><span class="p">]</span>
-</span><span data-line="391">        <span class="k">if</span> <span class="n">_has_varargs</span><span class="p">:</span>
-</span><span data-line="392">            <span class="c1"># Named positionals stay top-level; the rest collapse into the</span>
-</span><span data-line="393">            <span class="c1"># single VAR_POSITIONAL tuple entry. `torch.export` drops a</span>
-</span><span data-line="394">            <span class="c1"># zero-length ``*args`` from the call structure entirely, so only</span>
-</span><span data-line="395">            <span class="c1"># emit the pack entry when some inputs actually land in it.</span>
-</span><span data-line="396">            <span class="n">named</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">specs</span><span class="p">[:</span><span class="n">_n_named_positional</span><span class="p">])</span>
-</span><span data-line="397">            <span class="n">pack</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">specs</span><span class="p">[</span><span class="n">_n_named_positional</span><span class="p">:])</span>
-</span><span data-line="398">            <span class="n">dynamic_shapes</span> <span class="o">=</span> <span class="p">(</span><span class="o">*</span><span class="n">named</span><span class="p">,</span> <span class="n">pack</span><span class="p">)</span> <span class="k">if</span> <span class="n">pack</span> <span class="k">else</span> <span class="n">named</span>
-</span><span data-line="399">        <span class="k">else</span><span class="p">:</span>
-</span><span data-line="400">            <span class="n">dynamic_shapes</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">specs</span><span class="p">)</span>
-</span><span data-line="401">
-</span><span data-line="402">        <span class="c1"># Opt out of torch's 0/1 specialization on the dynamic batch dim.</span>
-</span><span data-line="403">        <span class="c1"># ``Dim("batch", min=1, ...)`` still adds an internal ``&gt; 1`` assertion</span>
-</span><span data-line="404">        <span class="c1"># (torch ``symbolic_shapes._add_assertion``) that bakes a static</span>
-</span><span data-line="405">        <span class="c1"># ``batch_max &gt;= 2`` precondition into the wrapper's xnumel math --</span>
-</span><span data-line="406">        <span class="c1"># downstream Triton kernels then issue out-of-bounds pointer arithmetic</span>
-</span><span data-line="407">        <span class="c1"># when called at batch=1. Marking the dim as unbacked tells torch to</span>
-</span><span data-line="408">        <span class="c1"># treat its value as data-dependent and emit a true dynamic kernel.</span>
-</span><span data-line="409">        <span class="c1">#</span>
-</span><span data-line="410">        <span class="c1"># ``min`` / ``max`` constraint kwargs landed in a torch 2.12 point</span>
-</span><span data-line="411">        <span class="c1"># release; older 2.12 wheels (some CI runners pick those up via</span>
-</span><span data-line="412">        <span class="c1"># cache or constraint ordering) reject them. Detect the signature</span>
-</span><span data-line="413">        <span class="c1"># and pass them only when supported -- losing the range</span>
-</span><span data-line="414">        <span class="c1"># constraints is a soft degradation: the dim stays unbacked, so</span>
-</span><span data-line="415">        <span class="c1"># Triton still emits a dynamic kernel.</span>
-</span><span data-line="416">        <span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">_inspect</span>  <span class="c1"># noqa: PLC0415</span>
-</span><span data-line="417">
-</span><span data-line="418">        <span class="n">_mark_unbacked</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">_dynamo</span><span class="o">.</span><span class="n">decorators</span><span class="o">.</span><span class="n">mark_unbacked</span>
-</span><span data-line="419">        <span class="n">_has_min_max</span> <span class="o">=</span> <span class="s2">"min"</span> <span class="ow">in</span> <span class="n">_inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">_mark_unbacked</span><span class="p">)</span><span class="o">.</span><span class="n">parameters</span>
-</span><span data-line="420">        <span class="n">_bound_kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"min"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"max"</span><span class="p">:</span> <span class="n">batch_max</span><span class="p">}</span> <span class="k">if</span> <span class="n">_has_min_max</span> <span class="k">else</span> <span class="p">{}</span>
-</span><span data-line="421">        <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">example_inputs</span><span class="p">:</span>
-</span><span data-line="422">            <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">_walk_tensors</span><span class="p">(</span><span class="n">a</span><span class="p">):</span>
-</span><span data-line="423">                <span class="k">if</span> <span class="n">t</span><span class="o">.</span><span class="n">dim</span><span class="p">()</span> <span class="o">&gt;</span> <span class="n">dynamic_batch_dim</span><span class="p">:</span>
-</span><span data-line="424">                    <span class="n">_mark_unbacked</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">dynamic_batch_dim</span><span class="p">,</span> <span class="o">**</span><span class="n">_bound_kwargs</span><span class="p">)</span>
-</span><span data-line="425">
-</span><span data-line="426">    <span class="n">package_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">package_path</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
-</span><span data-line="427">    <span class="n">package_path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="428">    <span class="c1"># The export + inductor compile trip two torch-internal deprecations the caller</span>
-</span><span data-line="429">    <span class="c1"># cannot act on (torch calling its own deprecated APIs): the LeafSpec pytree</span>
-</span><span data-line="430">    <span class="c1"># call during ``export()``'s deepcopy, and ``torch.jit.script_method`` while</span>
-</span><span data-line="431">    <span class="c1"># inductor imports ``torch.utils.mkldnn``. Silence them only for the lowering;</span>
-</span><span data-line="432">    <span class="c1"># the specs live in ``neml2/_warnings.py`` (shared with the tests).</span>
-</span><span data-line="433">    <span class="k">with</span> <span class="n">ignore_warnings</span><span class="p">(</span><span class="n">TORCH_TREESPEC_LEAFSPEC</span><span class="p">,</span> <span class="n">TORCH_JIT_PY314</span><span class="p">):</span>
-</span><span data-line="434">        <span class="n">ep</span> <span class="o">=</span> <span class="n">export</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">example_inputs</span><span class="p">,</span> <span class="n">dynamic_shapes</span><span class="o">=</span><span class="n">dynamic_shapes</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="n">strict</span><span class="p">)</span>
-</span><span data-line="435">        <span class="n">aoti_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"package_path"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">package_path</span><span class="p">)}</span>
-</span><span data-line="436">        <span class="k">if</span> <span class="n">inductor_configs</span><span class="p">:</span>
-</span><span data-line="437">            <span class="n">aoti_kwargs</span><span class="p">[</span><span class="s2">"inductor_configs"</span><span class="p">]</span> <span class="o">=</span> <span class="n">inductor_configs</span>
-</span><span data-line="438">        <span class="n">aoti_compile_and_package</span><span class="p">(</span><span class="n">ep</span><span class="p">,</span> <span class="o">**</span><span class="n">aoti_kwargs</span><span class="p">)</span>
-</span><span data-line="439">    <span class="c1"># Clear GNU_STACK executable bit from compiled SOs (PyTorch 2.12 assembles</span>
-</span><span data-line="440">    <span class="c1"># constants without .note.GNU-stack, causing linker to mark SO as RWE).</span>
-</span><span data-line="441">    <span class="n">_patch_pt2_noexecstack</span><span class="p">(</span><span class="n">package_path</span><span class="p">)</span>
-</span><span data-line="442">    <span class="k">return</span> <span class="n">package_path</span></div>
+</span><span data-line="269"><span class="sd">        some kernels. See RISK.md R-004. Inductor specializes the kernels to</span>
+</span><span data-line="270"><span class="sd">        this range (it picks 32-bit indexing when every tensor fits), so the</span>
+</span><span data-line="271"><span class="sd">        artifact is only valid for batches up to it: ``neml2-compile`` records</span>
+</span><span data-line="272"><span class="sd">        it in ``metadata.json`` and the runtimes enforce it. ``None`` (the</span>
+</span><span data-line="273"><span class="sd">        default) takes :func:`neml2._accelerator.default_batch_max` for the</span>
+</span><span data-line="274"><span class="sd">        device the example inputs are on.</span>
+</span><span data-line="275"><span class="sd">    strict</span>
+</span><span data-line="276"><span class="sd">        Passed to :func:`torch.export.export`. The default remains ``False`` for</span>
+</span><span data-line="277"><span class="sd">        some models that rely on the more permissive tracer. Dense</span>
+</span><span data-line="278"><span class="sd">        equation-system wrappers can use ``strict=True`` to avoid non-strict</span>
+</span><span data-line="279"><span class="sd">        fake-tensor constant lifting around internally seeded tangent blocks.</span>
+</span><span data-line="280"><span class="sd">    inductor_configs</span>
+</span><span data-line="281"><span class="sd">        Optional dict forwarded to ``aoti_compile_and_package`` as</span>
+</span><span data-line="282"><span class="sd">        ``inductor_configs=...``. Use this to enable knobs like</span>
+</span><span data-line="283"><span class="sd">        ``{"triton.cudagraphs": True}`` for CUDA-graph capture on graphs whose</span>
+</span><span data-line="284"><span class="sd">        per-call kernel-launch overhead matters (e.g. ``DenseNewtonStep``).</span>
+</span><span data-line="285"><span class="sd">        ``None`` (the default) leaves Inductor at its compile-time defaults.</span>
+</span><span data-line="286">
+</span><span data-line="287"><span class="sd">    Returns</span>
+</span><span data-line="288"><span class="sd">    -------</span>
+</span><span data-line="289"><span class="sd">    Path</span>
+</span><span data-line="290"><span class="sd">        The absolute path to the produced ``.pt2`` artifact.</span>
+</span><span data-line="291"><span class="sd">    """</span>
+</span><span data-line="292">    <span class="kn">from</span><span class="w"> </span><span class="nn">.._accelerator</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_toolchain</span><span class="p">,</span> <span class="n">default_batch_max</span><span class="p">,</span> <span class="n">target_accelerator_family</span>
+</span><span data-line="293">
+</span><span data-line="294">    <span class="c1"># Preflight: if any example input lives on an accelerator, the Inductor</span>
+</span><span data-line="295">    <span class="c1"># backend will JIT/AOT-compile device kernels and may need a per-family</span>
+</span><span data-line="296">    <span class="c1"># toolchain (e.g. `nvcc` for CUDA). Detect early and emit a recipe</span>
+</span><span data-line="297">    <span class="c1"># instead of letting the user hit a cryptic error deep inside Inductor.</span>
+</span><span data-line="298">    <span class="n">_target_family</span> <span class="o">=</span> <span class="n">target_accelerator_family</span><span class="p">(</span><span class="n">t</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">example_inputs</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">_walk_tensors</span><span class="p">(</span><span class="n">a</span><span class="p">))</span>
+</span><span data-line="299">    <span class="k">if</span> <span class="n">_target_family</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="300">        <span class="n">check_toolchain</span><span class="p">(</span><span class="n">_target_family</span><span class="p">)</span>
+</span><span data-line="301">    <span class="k">if</span> <span class="n">batch_max</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="302">        <span class="n">batch_max</span> <span class="o">=</span> <span class="n">default_batch_max</span><span class="p">([</span><span class="n">_target_family</span> <span class="ow">or</span> <span class="s2">"cpu"</span><span class="p">])</span>
+</span><span data-line="303">
+</span><span data-line="304">    <span class="c1"># Restore the typed-wrapper metadata the export pytree round-trip drops</span>
+</span><span data-line="305">    <span class="c1"># before anything reads the forward signature -- the wrapper's pure</span>
+</span><span data-line="306">    <span class="c1"># ``*inputs`` signature is what the dynamic_shapes split below must mirror.</span>
+</span><span data-line="307">    <span class="n">model</span> <span class="o">=</span> <span class="n">_reattach_metadata_if_needed</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">example_inputs</span><span class="p">)</span>
+</span><span data-line="308">
+</span><span data-line="309">    <span class="c1"># Mirror the model's forward signature in the dynamic_shapes structure.</span>
+</span><span data-line="310">    <span class="c1"># `torch.export` collapses a ``*args`` (VAR_POSITIONAL) pack into a single</span>
+</span><span data-line="311">    <span class="c1"># nested tuple "argument", while each named positional parameter stays a</span>
+</span><span data-line="312">    <span class="c1"># top-level entry. Forward signatures come in three shapes:</span>
+</span><span data-line="313">    <span class="c1">#   * pure ``*inputs``                     → every example feeds the pack</span>
+</span><span data-line="314">    <span class="c1">#   * named positionals + ``*promoted_params``   → first N examples are named,</span>
+</span><span data-line="315">    <span class="c1">#                                            the remainder feed the pack</span>
+</span><span data-line="316">    <span class="c1">#   * named positionals only               → flat 1:1 with the examples</span>
+</span><span data-line="317">    <span class="c1"># so we split the example inputs at the number of named positional params.</span>
+</span><span data-line="318">    <span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
+</span><span data-line="319">
+</span><span data-line="320">    <span class="kn">from</span><span class="w"> </span><span class="nn">torch._inductor</span><span class="w"> </span><span class="kn">import</span> <span class="n">aoti_compile_and_package</span>
+</span><span data-line="321">
+</span><span data-line="322">    <span class="n">_fwd_params</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">forward</span><span class="p">)</span><span class="o">.</span><span class="n">parameters</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+</span><span data-line="323">    <span class="n">_has_varargs</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="o">.</span><span class="n">VAR_POSITIONAL</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">_fwd_params</span><span class="p">)</span>
+</span><span data-line="324">    <span class="n">_n_named_positional</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span>
+</span><span data-line="325">        <span class="n">p</span><span class="o">.</span><span class="n">kind</span> <span class="ow">in</span> <span class="p">(</span><span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="o">.</span><span class="n">POSITIONAL_ONLY</span><span class="p">,</span> <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="o">.</span><span class="n">POSITIONAL_OR_KEYWORD</span><span class="p">)</span>
+</span><span data-line="326">        <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">_fwd_params</span>
+</span><span data-line="327">    <span class="p">)</span>
+</span><span data-line="328">
+</span><span data-line="329">    <span class="k">if</span> <span class="n">dynamic_batch_dim</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="330">        <span class="n">dynamic_shapes</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="331">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="332">        <span class="n">batch</span> <span class="o">=</span> <span class="n">Dim</span><span class="p">(</span><span class="s2">"batch"</span><span class="p">,</span> <span class="nb">min</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="nb">max</span><span class="o">=</span><span class="n">batch_max</span><span class="p">)</span>
+</span><span data-line="333">        <span class="n">leaf_spec</span> <span class="o">=</span> <span class="p">{</span><span class="n">dynamic_batch_dim</span><span class="p">:</span> <span class="n">batch</span><span class="p">}</span>
+</span><span data-line="334">
+</span><span data-line="335">        <span class="c1"># Mirror the typed-tensor pytree drop list in `neml2/types/_pytree.py`:</span>
+</span><span data-line="336">        <span class="c1"># every field listed here is registered as ``drop_field_names`` on</span>
+</span><span data-line="337">        <span class="c1"># the dataclass, so torch.export's flatten does not surface it as a</span>
+</span><span data-line="338">        <span class="c1"># subtree. ``_dyn_spec`` must skip the same names — otherwise an</span>
+</span><span data-line="339">        <span class="c1"># empty ``sub_batch_state = ()`` field is treated as a pytree</span>
+</span><span data-line="340">        <span class="c1"># subtree and the resulting spec has more entries than torch</span>
+</span><span data-line="341">        <span class="c1"># expects ("Node arity mismatch; expected 1, but got 3").</span>
+</span><span data-line="342">        <span class="n">_DROPPED_PYTREE_FIELDS</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span>
+</span><span data-line="343">            <span class="p">(</span>
+</span><span data-line="344">                <span class="s2">"sub_batch_ndim"</span><span class="p">,</span>
+</span><span data-line="345">                <span class="s2">"sub_batch_state"</span><span class="p">,</span>
+</span><span data-line="346">                <span class="s2">"sub_batch_meta"</span><span class="p">,</span>
+</span><span data-line="347">                <span class="s2">"sub_batch_labels"</span><span class="p">,</span>
+</span><span data-line="348">                <span class="s2">"k_ndim"</span><span class="p">,</span>
+</span><span data-line="349">                <span class="s2">"k_state"</span><span class="p">,</span>
+</span><span data-line="350">                <span class="s2">"k_pairing"</span><span class="p">,</span>
+</span><span data-line="351">            <span class="p">)</span>
+</span><span data-line="352">        <span class="p">)</span>
+</span><span data-line="353">
+</span><span data-line="354">        <span class="k">def</span><span class="w"> </span><span class="nf">_dyn_spec</span><span class="p">(</span><span class="n">arg</span><span class="p">):</span>
+</span><span data-line="355">            <span class="c1"># Mirror the input pytree structure. `torch.export` expects every</span>
+</span><span data-line="356">            <span class="c1"># registered dataclass (typed tensor wrappers like SR2 / Scalar)</span>
+</span><span data-line="357">            <span class="c1"># to surface as a list of its non-dropped fields — pytree</span>
+</span><span data-line="358">            <span class="c1"># registration excludes ``sub_batch_ndim`` and the sub-batch</span>
+</span><span data-line="359">            <span class="c1"># metadata tuples via ``drop_field_names``, so we skip those</span>
+</span><span data-line="360">            <span class="c1"># here too.</span>
+</span><span data-line="361">            <span class="k">if</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">is_dataclass</span><span class="p">(</span><span class="n">arg</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">arg</span><span class="p">,</span> <span class="nb">type</span><span class="p">):</span>
+</span><span data-line="362">                <span class="n">fields</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="363">                <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">fields</span><span class="p">(</span><span class="n">arg</span><span class="p">):</span>
+</span><span data-line="364">                    <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">_DROPPED_PYTREE_FIELDS</span><span class="p">:</span>
+</span><span data-line="365">                        <span class="k">continue</span>
+</span><span data-line="366">                    <span class="n">val</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">arg</span><span class="p">,</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+</span><span data-line="367">                    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">,</span> <span class="nb">list</span><span class="p">))</span> <span class="ow">or</span> <span class="p">(</span>
+</span><span data-line="368">                        <span class="n">dataclasses</span><span class="o">.</span><span class="n">is_dataclass</span><span class="p">(</span><span class="n">val</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="nb">type</span><span class="p">)</span>
+</span><span data-line="369">                    <span class="p">):</span>
+</span><span data-line="370">                        <span class="n">fields</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_dyn_spec</span><span class="p">(</span><span class="n">val</span><span class="p">))</span>
+</span><span data-line="371">                <span class="k">return</span> <span class="n">fields</span>
+</span><span data-line="372">            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">arg</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">):</span>
+</span><span data-line="373">                <span class="c1"># Skip dynamic-batch marking for tensors with no axis to mark</span>
+</span><span data-line="374">                <span class="c1"># (0-d scalars). This covers promoted-parameter inputs whose</span>
+</span><span data-line="375">                <span class="c1"># shape was scalar in the source model -- they're size-pinned</span>
+</span><span data-line="376">                <span class="c1"># at compile time and never get a batch axis.</span>
+</span><span data-line="377">                <span class="k">if</span> <span class="n">arg</span><span class="o">.</span><span class="n">dim</span><span class="p">()</span> <span class="o">&lt;=</span> <span class="n">dynamic_batch_dim</span><span class="p">:</span>
+</span><span data-line="378">                    <span class="k">return</span> <span class="p">{}</span>
+</span><span data-line="379">                <span class="k">return</span> <span class="n">leaf_spec</span>
+</span><span data-line="380">            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">arg</span><span class="p">,</span> <span class="p">(</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">list</span><span class="p">)):</span>
+</span><span data-line="381">                <span class="k">return</span> <span class="nb">type</span><span class="p">(</span><span class="n">arg</span><span class="p">)(</span><span class="n">_dyn_spec</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">arg</span><span class="p">)</span>
+</span><span data-line="382">            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+</span><span data-line="383">                <span class="sa">f</span><span class="s2">"compile_model: unsupported input type </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">arg</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">; "</span>
+</span><span data-line="384">                <span class="s2">"expected torch.Tensor, registered dataclass, or tuple/list thereof"</span>
+</span><span data-line="385">            <span class="p">)</span>
+</span><span data-line="386">
+</span><span data-line="387">        <span class="n">specs</span> <span class="o">=</span> <span class="p">[</span><span class="n">_dyn_spec</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">example_inputs</span><span class="p">]</span>
+</span><span data-line="388">        <span class="k">if</span> <span class="n">_has_varargs</span><span class="p">:</span>
+</span><span data-line="389">            <span class="c1"># Named positionals stay top-level; the rest collapse into the</span>
+</span><span data-line="390">            <span class="c1"># single VAR_POSITIONAL tuple entry. `torch.export` drops a</span>
+</span><span data-line="391">            <span class="c1"># zero-length ``*args`` from the call structure entirely, so only</span>
+</span><span data-line="392">            <span class="c1"># emit the pack entry when some inputs actually land in it.</span>
+</span><span data-line="393">            <span class="n">named</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">specs</span><span class="p">[:</span><span class="n">_n_named_positional</span><span class="p">])</span>
+</span><span data-line="394">            <span class="n">pack</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">specs</span><span class="p">[</span><span class="n">_n_named_positional</span><span class="p">:])</span>
+</span><span data-line="395">            <span class="n">dynamic_shapes</span> <span class="o">=</span> <span class="p">(</span><span class="o">*</span><span class="n">named</span><span class="p">,</span> <span class="n">pack</span><span class="p">)</span> <span class="k">if</span> <span class="n">pack</span> <span class="k">else</span> <span class="n">named</span>
+</span><span data-line="396">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="397">            <span class="n">dynamic_shapes</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">specs</span><span class="p">)</span>
+</span><span data-line="398">
+</span><span data-line="399">        <span class="c1"># Opt out of torch's 0/1 specialization on the dynamic batch dim.</span>
+</span><span data-line="400">        <span class="c1"># ``Dim("batch", min=1, ...)`` still adds an internal ``&gt; 1`` assertion</span>
+</span><span data-line="401">        <span class="c1"># (torch ``symbolic_shapes._add_assertion``) that bakes a static</span>
+</span><span data-line="402">        <span class="c1"># ``batch_max &gt;= 2`` precondition into the wrapper's xnumel math --</span>
+</span><span data-line="403">        <span class="c1"># downstream Triton kernels then issue out-of-bounds pointer arithmetic</span>
+</span><span data-line="404">        <span class="c1"># when called at batch=1. Marking the dim as unbacked tells torch to</span>
+</span><span data-line="405">        <span class="c1"># treat its value as data-dependent and emit a true dynamic kernel.</span>
+</span><span data-line="406">        <span class="c1">#</span>
+</span><span data-line="407">        <span class="c1"># ``min`` / ``max`` constraint kwargs landed in a torch 2.12 point</span>
+</span><span data-line="408">        <span class="c1"># release; older 2.12 wheels (some CI runners pick those up via</span>
+</span><span data-line="409">        <span class="c1"># cache or constraint ordering) reject them. Detect the signature</span>
+</span><span data-line="410">        <span class="c1"># and pass them only when supported -- losing the range</span>
+</span><span data-line="411">        <span class="c1"># constraints is a soft degradation: the dim stays unbacked, so</span>
+</span><span data-line="412">        <span class="c1"># Triton still emits a dynamic kernel.</span>
+</span><span data-line="413">        <span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">_inspect</span>  <span class="c1"># noqa: PLC0415</span>
+</span><span data-line="414">
+</span><span data-line="415">        <span class="n">_mark_unbacked</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">_dynamo</span><span class="o">.</span><span class="n">decorators</span><span class="o">.</span><span class="n">mark_unbacked</span>
+</span><span data-line="416">        <span class="n">_has_min_max</span> <span class="o">=</span> <span class="s2">"min"</span> <span class="ow">in</span> <span class="n">_inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">_mark_unbacked</span><span class="p">)</span><span class="o">.</span><span class="n">parameters</span>
+</span><span data-line="417">        <span class="n">_bound_kwargs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"min"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"max"</span><span class="p">:</span> <span class="n">batch_max</span><span class="p">}</span> <span class="k">if</span> <span class="n">_has_min_max</span> <span class="k">else</span> <span class="p">{}</span>
+</span><span data-line="418">        <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">example_inputs</span><span class="p">:</span>
+</span><span data-line="419">            <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">_walk_tensors</span><span class="p">(</span><span class="n">a</span><span class="p">):</span>
+</span><span data-line="420">                <span class="k">if</span> <span class="n">t</span><span class="o">.</span><span class="n">dim</span><span class="p">()</span> <span class="o">&gt;</span> <span class="n">dynamic_batch_dim</span><span class="p">:</span>
+</span><span data-line="421">                    <span class="n">_mark_unbacked</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">dynamic_batch_dim</span><span class="p">,</span> <span class="o">**</span><span class="n">_bound_kwargs</span><span class="p">)</span>
+</span><span data-line="422">
+</span><span data-line="423">    <span class="n">package_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">package_path</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+</span><span data-line="424">    <span class="n">package_path</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="425">    <span class="c1"># The export + inductor compile trip two torch-internal deprecations the caller</span>
+</span><span data-line="426">    <span class="c1"># cannot act on (torch calling its own deprecated APIs): the LeafSpec pytree</span>
+</span><span data-line="427">    <span class="c1"># call during ``export()``'s deepcopy, and ``torch.jit.script_method`` while</span>
+</span><span data-line="428">    <span class="c1"># inductor imports ``torch.utils.mkldnn``. Silence them only for the lowering;</span>
+</span><span data-line="429">    <span class="c1"># the specs live in ``neml2/_warnings.py`` (shared with the tests).</span>
+</span><span data-line="430">    <span class="k">with</span> <span class="n">ignore_warnings</span><span class="p">(</span><span class="n">TORCH_TREESPEC_LEAFSPEC</span><span class="p">,</span> <span class="n">TORCH_JIT_PY314</span><span class="p">):</span>
+</span><span data-line="431">        <span class="n">ep</span> <span class="o">=</span> <span class="n">export</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">example_inputs</span><span class="p">,</span> <span class="n">dynamic_shapes</span><span class="o">=</span><span class="n">dynamic_shapes</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="n">strict</span><span class="p">)</span>
+</span><span data-line="432">        <span class="n">aoti_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"package_path"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">package_path</span><span class="p">)}</span>
+</span><span data-line="433">        <span class="k">if</span> <span class="n">inductor_configs</span><span class="p">:</span>
+</span><span data-line="434">            <span class="n">aoti_kwargs</span><span class="p">[</span><span class="s2">"inductor_configs"</span><span class="p">]</span> <span class="o">=</span> <span class="n">inductor_configs</span>
+</span><span data-line="435">        <span class="n">aoti_compile_and_package</span><span class="p">(</span><span class="n">ep</span><span class="p">,</span> <span class="o">**</span><span class="n">aoti_kwargs</span><span class="p">)</span>
+</span><span data-line="436">    <span class="c1"># Clear GNU_STACK executable bit from compiled SOs (PyTorch 2.12 assembles</span>
+</span><span data-line="437">    <span class="c1"># constants without .note.GNU-stack, causing linker to mark SO as RWE).</span>
+</span><span data-line="438">    <span class="n">_patch_pt2_noexecstack</span><span class="p">(</span><span class="n">package_path</span><span class="p">)</span>
+</span><span data-line="439">    <span class="k">return</span> <span class="n">package_path</span></div>
 
-</span><span data-line="443">
-</span><span data-line="444">
+</span><span data-line="440">
+</span><span data-line="441">
 <div class="viewcode-block" id="load_package">
 <a class="viewcode-back" href="../../../content/python_api/neml2.models.export.html#neml2.models.export.load_package">[docs]</a>
-</span><span data-line="445"><span class="k">def</span><span class="w"> </span><span class="nf">load_package</span><span class="p">(</span><span class="n">package_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span data-line="446"><span class="w">    </span><span class="sd">"""Load a ``.pt2`` package produced by :func:`compile_model` for in-Python use.</span>
-</span><span data-line="447">
-</span><span data-line="448"><span class="sd">    This is the round-trip companion to :func:`compile_model`; the C++ side</span>
-</span><span data-line="449"><span class="sd">    loads the same artifact via ``neml2::aoti::Model`` (``include/neml2/aoti/Model.h``).</span>
-</span><span data-line="450"><span class="sd">    """</span>
-</span><span data-line="451">    <span class="kn">from</span><span class="w"> </span><span class="nn">torch._inductor</span><span class="w"> </span><span class="kn">import</span> <span class="n">aoti_load_package</span>
-</span><span data-line="452">
-</span><span data-line="453">    <span class="k">return</span> <span class="n">aoti_load_package</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">package_path</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()))</span></div>
+</span><span data-line="442"><span class="k">def</span><span class="w"> </span><span class="nf">load_package</span><span class="p">(</span><span class="n">package_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span data-line="443"><span class="w">    </span><span class="sd">"""Load a ``.pt2`` package produced by :func:`compile_model` for in-Python use.</span>
+</span><span data-line="444">
+</span><span data-line="445"><span class="sd">    This is the round-trip companion to :func:`compile_model`; the C++ side</span>
+</span><span data-line="446"><span class="sd">    loads the same artifact via ``neml2::aoti::Model`` (``include/neml2/aoti/Model.h``).</span>
+</span><span data-line="447"><span class="sd">    """</span>
+</span><span data-line="448">    <span class="kn">from</span><span class="w"> </span><span class="nn">torch._inductor</span><span class="w"> </span><span class="kn">import</span> <span class="n">aoti_load_package</span>
+</span><span data-line="449">
+</span><span data-line="450">    <span class="k">return</span> <span class="n">aoti_load_package</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">package_path</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()))</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
