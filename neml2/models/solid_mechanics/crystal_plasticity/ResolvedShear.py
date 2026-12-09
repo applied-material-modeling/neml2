@@ -83,11 +83,12 @@ class ResolvedShear(Model):
         # a singleton at axis -2 so the multiply broadcasts (1 vs nslip → nslip).
         M = self._cg.M  # SR2 sub_batch=1
         R_sb = R.sub_batch.unsqueeze(-1)
-        M_rot = rotate(M, R_sb)  # SR2 (..., nslip, 6)
         stress_sb = stress.sub_batch.unsqueeze(-1)
-        rss = inner(M_rot, stress_sb)
         if v is None:
-            return rss
+            # (R M R^T) : S = M : (R^T S R) rotates stress once per crystal.
+            return inner(M, rotate(stress_sb, R_sb.base.transpose(-2, -1)))
+        M_rot = rotate(M, R_sb)  # SR2 (..., nslip, 6)
+        rss = inner(M_rot, stress_sb)
 
         # Differential pushforwards, pure typed-wrapper algebra:
         #   stress: dτ = M_rot : dσ

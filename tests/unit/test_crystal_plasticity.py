@@ -423,6 +423,26 @@ def test_resolved_shear_forward_matches_direct_formula(fcc_geometry):
     assert torch.allclose(rss.data, direct, atol=1e-12)
 
 
+@pytest.mark.parametrize("sub_batch_ndim", (0, 1))
+def test_resolved_shear_broadcast_values_match_differentiated_path(fcc_geometry, sub_batch_ndim):
+    from neml2 import ResolvedShear
+
+    leaf = ResolvedShear(crystal_geometry=fcc_geometry)
+    rng = torch.Generator().manual_seed(41)
+    sigma = SR2(
+        torch.randn(2, 1, 6, dtype=torch.float64, generator=rng),
+        sub_batch_ndim=sub_batch_ndim,
+    )
+    rotation = R2(
+        torch.randn(1, 3, 3, 3, dtype=torch.float64, generator=rng),
+        sub_batch_ndim=sub_batch_ndim,
+    )
+    value = leaf(sigma, rotation)
+    differentiated, _ = leaf(sigma, rotation, v={})
+    assert value.sub_batch_ndim == differentiated.sub_batch_ndim
+    torch.testing.assert_close(value.data, differentiated.data, atol=1e-11, rtol=1e-10)
+
+
 def test_resolved_shear_chain_rule_matches_autograd(fcc_geometry):
     from neml2 import ResolvedShear
 
