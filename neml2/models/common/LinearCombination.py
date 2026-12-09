@@ -31,6 +31,7 @@ from ...schema import HitSchema, output, parameter, parameters, var_inputs
 from ...types import (
     R2,
     SR2,
+    PrimitiveTensor,
     Scalar,
     TensorWrapper,
 )
@@ -59,7 +60,7 @@ class _LinearCombination(Model):
     # tangents through ``actions_1`` with no g'' contribution.
     SUPPORTS_SECOND_ORDER = True
 
-    _value_type: type[TensorWrapper]
+    _value_type: type[PrimitiveTensor]
 
     _from_vars: list[str]
     _to: str
