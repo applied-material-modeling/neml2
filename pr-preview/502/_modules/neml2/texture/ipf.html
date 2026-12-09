@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="iris" data-content_root="../../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>neml2.texture.ipf - NEML2 3.1.0</title><link rel="index" title="Index" href="../../../genindex.html" /><link rel="search" title="Search" href="../../../search.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/css/custom.css?v=8ed54ede" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="neml2.texture.ipf"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../../index.html">
+      <img class="light-logo" src="../../../_static/logo_light.png" alt="NEML2" height="28" loading="lazy" />
+      <img class="dark-logo" src="../../../_static/logo_dark.png" alt="NEML2" height="28" loading="lazy" />
+      <strong>NEML2</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/applied-material-modeling/neml2" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">User guide</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/installation/index.html">Installation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/installation/install.html">Basic installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/installation/compatibility.html">Torch compatibility</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/installation/deps.html">Dependencies</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/tutorials/index.html">Tutorials</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/models/input_file.html">Input files</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/models/running_your_first_model/main.html">Running your first model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/models/model_parameters/main.html">Model parameters</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/models/evaluation_device/main.html">Evaluation device</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/models/vectorization/main.html">Vectorization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/models/cross_referencing/main.html">Cross-referencing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/models/model_composition/main.html">Model composition</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/models/model_parameters_revisited/main.html">Model parameters revisited</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/models/implicit_model/main.html">Implicit models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/models/transient_driver/main.html">Transient driver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/models/compiled_models/main.html">Compiled models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/models/compilation_internals/main.html">How compilation works</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/extension/argument_declaration/main.html">Declaring inputs, outputs, and parameters</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/extension/connection_to_input_files/main.html">Connecting to input files</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/extension/the_forward_operator/main.html">The forward operator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/extension/request_ad/main.html">Auto-deriving the chain rule with <code class="docutils literal notranslate"><span class="pre">request_AD</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/extension/model_composition/main.html">Composing with existing models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/optimization/automatic_differentiation/main.html">Automatic differentiation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/optimization/parameter_calibration/main.html">Parameter calibration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/optimization/pyzag.html">Recurrent calibration with pyzag</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/optimization/deterministic/main.html">Deterministic material model calibration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/optimization/statistical/main.html">Statistical material model learning</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/optimization/crystal_plasticity_calibration/main.html">Calibrating a crystal-plasticity model with pyzag</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/optimization/taylor_polycrystal/main.html">A Taylor polycrystal: calibrating slip anisotropy with reorientation</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/tensor_types/index.html">Tensor types</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tensor_types/primitive_types.html">Primitive (fixed-base-shape) tensor types</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tensor_types/regions.html">Tensor shape regions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tensor_types/batching.html">Batching and broadcasting</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tensor_types/region_views.html">Region views</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tensor_types/indexing.html">Indexing</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/modules/index.html">Physics modules</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/modules/chemical_reactions.html">Chemical reactions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/modules/finite_volume.html">Finite volume</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/modules/kwn/index.html">KWN (precipitation kinetics)</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../content/modules/kwn/precipitation_316h.html">316H two-phase precipitation (carbide + Laves)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../content/modules/kwn/al_cu_ttp.html">Al–Cu TTP diagram</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/modules/pbm/index.html">Population balance (fragmentation)</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../content/modules/pbm/grinding.html">Grinding example</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/modules/phase_field_fracture.html">Phase-field fracture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/modules/porous_flow.html">Porous flow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/modules/solid_mechanics/index.html">Solid mechanics</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../content/modules/solid_mechanics/elasticity.html">Elasticity</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../content/modules/solid_mechanics/viscoelasticity.html">Viscoelasticity</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../content/modules/solid_mechanics/plasticity.html">Plasticity</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../content/modules/solid_mechanics/crystal_plasticity/index.html">Crystal plasticity</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../content/modules/solid_mechanics/crystal_plasticity/formulations.html">Crystal plasticity formulations</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../content/modules/solid_mechanics/crystal_plasticity/polefigures.html">Plotting pole figures</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../content/modules/solid_mechanics/crystal_plasticity/slip_anisotropy.html">Slip anisotropy: specifying the interaction matrix three ways</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../content/modules/solid_mechanics/crystal_plasticity/ipfcolors.html">Coloring inverse pole figure maps</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../../content/modules/solid_mechanics/traction_separation_law.html">Traction–separation laws</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../content/modules/solid_mechanics/kinematics.html">Kinematics</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/migration/index.html">Migration guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/migration/212_300.html">Migrating from v2.x to v3.0</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/migration/211_212.html">Migrating from v2.1.1 to v2.1.2</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/migration/200_210.html">Migrating from v2.0.0 to v2.1.0</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Deployment &amp; integration</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/deployment/overview.html">Ways to evaluate a model</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/deployment/python.html">Python integration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/deployment/cpp.html">C++ integration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/deployment/cli.html">CLI utilities</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/deployment/verbosity.html">Controlling verbosity</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Contributing &amp; development</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/development/building.html">Building from source</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/development/testing.html">Testing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/development/quality.html">Code quality</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/development/dependencies.html">Dependency pinning</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/development/documentation.html">Documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/development/notebooks.html">Jupyter notebooks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/development/submitting.html">Submitting a pull request</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/development/benchmarking.html">Benchmarking</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/references/py_eager.html"><code class="docutils literal notranslate"><span class="pre">py-eager</span></code> — eager Python</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/references/py_jit.html"><code class="docutils literal notranslate"><span class="pre">py-jit</span></code> — in-process <code class="docutils literal notranslate"><span class="pre">torch.compile</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/references/py_aoti.html"><code class="docutils literal notranslate"><span class="pre">py-aoti</span></code> — compiled model from Python</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/references/cpp_aoti.html"><code class="docutils literal notranslate"><span class="pre">cpp-aoti</span></code> — compiled model from C++</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/references/cpp_dispatch.html"><code class="docutils literal notranslate"><span class="pre">cpp-dispatch</span></code> — dispatching across devices</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/references/cpp_eager.html"><code class="docutils literal notranslate"><span class="pre">cpp-eager</span></code> — eager evaluation from C++</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/references/solvers.html">Solvers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/references/sub_batch.html">Sub-batch axes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/references/aoti_packages.html">AOTI packages</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/references/accelerators.html">Accelerators (device families)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/references/pipeline.html">Compilation pipeline</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../generated/syntax/index.html">Syntax catalog</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../generated/syntax/Models/index.html">Models</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Models/chemical_reactions/index.html">chemical_reactions</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/chemical_reactions/AvramiErofeevNucleation.html">AvramiErofeevNucleation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/chemical_reactions/ContractingGeometry.html">ContractingGeometry</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/chemical_reactions/CylindricalChannelGeometry.html">CylindricalChannelGeometry</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/chemical_reactions/DiffusionLimitedReaction.html">DiffusionLimitedReaction</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/chemical_reactions/EffectiveVolume.html">EffectiveVolume</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Models/common/index.html">common</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ArrheniusParameter.html">ArrheniusParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ComposedModel.html">ComposedModel</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ConstantExtrapolationPredictor.html">ConstantExtrapolationPredictor</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/CoordinateDescentPredictor.html">CoordinateDescentPredictor</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/CopyMRP.html">CopyMRP</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/CopyMillerIndex.html">CopyMillerIndex</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/CopyR2.html">CopyR2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/CopySR2.html">CopySR2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/CopySSR4.html">CopySSR4</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/CopyScalar.html">CopyScalar</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/CopyVec.html">CopyVec</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/CopyWR2.html">CopyWR2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/FBComplementarity.html">FBComplementarity</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/HermiteSmoothStep.html">HermiteSmoothStep</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ImplicitUpdate.html">ImplicitUpdate</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/IntermediateLinearContraction.html">IntermediateLinearContraction</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/IrreversibleScalar.html">IrreversibleScalar</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/LinearExtrapolationPredictor.html">LinearExtrapolationPredictor</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/MRPConstantParameter.html">MRPConstantParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/MRPInputParameter.html">MRPInputParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/MRPParameterToVariable.html">MRPParameterToVariable</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/MacaulaySplit.html">MacaulaySplit</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/MillerIndexConstantParameter.html">MillerIndexConstantParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/MillerIndexInputParameter.html">MillerIndexInputParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/MillerIndexParameterToVariable.html">MillerIndexParameterToVariable</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/MinMapComplementarity.html">MinMapComplementarity</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/MixedControlSetup.html">MixedControlSetup</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/R2BackwardEulerTimeIntegration.html">R2BackwardEulerTimeIntegration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/R2ConstantParameter.html">R2ConstantParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/R2Determinant.html">R2Determinant</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/R2ForwardEulerTimeIntegration.html">R2ForwardEulerTimeIntegration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/R2InputParameter.html">R2InputParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/R2LinearCombination.html">R2LinearCombination</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/R2Multiplication.html">R2Multiplication</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/R2ParameterToVariable.html">R2ParameterToVariable</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/R2ToSR2.html">R2ToSR2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/R2ToWR2.html">R2ToWR2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/R2VariableRate.html">R2VariableRate</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/RateCondensation.html">RateCondensation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/RotationMatrix.html">RotationMatrix</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SR2BackwardEulerTimeIntegration.html">SR2BackwardEulerTimeIntegration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SR2BilinearInterpolation.html">SR2BilinearInterpolation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SR2ConstantParameter.html">SR2ConstantParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SR2Determinant.html">SR2Determinant</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SR2DynamicMean.html">SR2DynamicMean</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SR2DynamicSum.html">SR2DynamicSum</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SR2ForwardEulerTimeIntegration.html">SR2ForwardEulerTimeIntegration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SR2InputParameter.html">SR2InputParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SR2IntermediateDiff.html">SR2IntermediateDiff</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SR2IntermediateMean.html">SR2IntermediateMean</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SR2IntermediateSum.html">SR2IntermediateSum</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SR2Invariant.html">SR2Invariant</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SR2LinearCombination.html">SR2LinearCombination</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SR2ParameterToVariable.html">SR2ParameterToVariable</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SR2ToR2.html">SR2ToR2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SR2VariableRate.html">SR2VariableRate</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SSR4ConstantParameter.html">SSR4ConstantParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SSR4InputParameter.html">SSR4InputParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SSR4ParameterToVariable.html">SSR4ParameterToVariable</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarBackwardEulerTimeIntegration.html">ScalarBackwardEulerTimeIntegration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarBilinearInterpolation.html">ScalarBilinearInterpolation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarConstantParameter.html">ScalarConstantParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarForwardEulerTimeIntegration.html">ScalarForwardEulerTimeIntegration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarInputParameter.html">ScalarInputParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarIntermediateMean.html">ScalarIntermediateMean</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarIntermediateSum.html">ScalarIntermediateSum</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarLinearCombination.html">ScalarLinearCombination</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarLinearInterpolation.html">ScalarLinearInterpolation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarMultiplication.html">ScalarMultiplication</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarPNorm.html">ScalarPNorm</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarParameterToVariable.html">ScalarParameterToVariable</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarToDiagonalSR2.html">ScalarToDiagonalSR2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarVariableRate.html">ScalarVariableRate</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SmoothCap.html">SmoothCap</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SymmetricHermiteInterpolation.html">SymmetricHermiteInterpolation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecBackwardEulerTimeIntegration.html">VecBackwardEulerTimeIntegration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecBilinearInterpolation.html">VecBilinearInterpolation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecComponents.html">VecComponents</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecConstantParameter.html">VecConstantParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecFromComponents.html">VecFromComponents</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecInputParameter.html">VecInputParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecParameterToVariable.html">VecParameterToVariable</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecVariableRate.html">VecVariableRate</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/WR2ConstantParameter.html">WR2ConstantParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/WR2ExplicitExponentialTimeIntegration.html">WR2ExplicitExponentialTimeIntegration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/WR2ImplicitExponentialTimeIntegration.html">WR2ImplicitExponentialTimeIntegration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/WR2InputParameter.html">WR2InputParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/WR2ParameterToVariable.html">WR2ParameterToVariable</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Models/finite_volume/index.html">finite_volume</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/finite_volume/DumpInSmallestBin.html">DumpInSmallestBin</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/finite_volume/FiniteVolumeAppendBoundaryCondition.html">FiniteVolumeAppendBoundaryCondition</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/finite_volume/FiniteVolumeFragmentationFlux.html">FiniteVolumeFragmentationFlux</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/finite_volume/FiniteVolumeGradient.html">FiniteVolumeGradient</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/finite_volume/FiniteVolumeUpwindedAdvectiveFlux.html">FiniteVolumeUpwindedAdvectiveFlux</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/finite_volume/LinearlyInterpolateToCellEdges.html">LinearlyInterpolateToCellEdges</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/finite_volume/SemiInfiniteCoordinateTransform.html">SemiInfiniteCoordinateTransform</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/finite_volume/SmearedDeltaSource.html">SmearedDeltaSource</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Models/kwn/index.html">kwn</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/kwn/ChemicalGibbsFreeEnergyDifference.html">ChemicalGibbsFreeEnergyDifference</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/kwn/CurrentConcentration.html">CurrentConcentration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/kwn/IdealSolutionVolumetricDrivingForce.html">IdealSolutionVolumetricDrivingForce</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/kwn/KineticFactor.html">KineticFactor</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/kwn/NucleationBarrierAndCriticalRadius.html">NucleationBarrierAndCriticalRadius</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/kwn/NucleationFluxMagnitude.html">NucleationFluxMagnitude</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/kwn/PrecipitateVolumeFraction.html">PrecipitateVolumeFraction</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/kwn/ProjectedDiffusivitySum.html">ProjectedDiffusivitySum</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/kwn/RateLimitedPrecipitateGrowthRate.html">RateLimitedPrecipitateGrowthRate</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/kwn/SFFKPrecipitationGrowthRate.html">SFFKPrecipitationGrowthRate</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/kwn/ZeldovichFactor.html">ZeldovichFactor</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Models/phase_field_fracture/index.html">phase_field_fracture</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/phase_field_fracture/CrackGeometricFunctionAT1.html">CrackGeometricFunctionAT1</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/phase_field_fracture/CrackGeometricFunctionAT2.html">CrackGeometricFunctionAT2</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/phase_field_fracture/LinearIsotropicStrainEnergyDensity.html">LinearIsotropicStrainEnergyDensity</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/phase_field_fracture/PowerDegradationFunction.html">PowerDegradationFunction</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/phase_field_fracture/RationalDegradationFunction.html">RationalDegradationFunction</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Models/porous_flow/index.html">porous_flow</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/porous_flow/AdvectiveStress.html">AdvectiveStress</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/porous_flow/BrooksCoreyCapillaryPressure.html">BrooksCoreyCapillaryPressure</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/porous_flow/EffectiveSaturation.html">EffectiveSaturation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/porous_flow/ExponentialLawPermeability.html">ExponentialLawPermeability</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/porous_flow/KozenyCarmanPermeability.html">KozenyCarmanPermeability</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/porous_flow/PowerLawPermeability.html">PowerLawPermeability</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/porous_flow/VanGenuchtenCapillaryPressure.html">VanGenuchtenCapillaryPressure</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Models/solid_mechanics/index.html">solid_mechanics</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/solid_mechanics/crystal_plasticity/index.html">crystal_plasticity</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/solid_mechanics/elasticity/index.html">elasticity</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/solid_mechanics/kinematics/index.html">kinematics</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/solid_mechanics/plasticity/index.html">plasticity</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/solid_mechanics/traction_separation_law/index.html">traction_separation_law</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/solid_mechanics/viscoelasticity/index.html">viscoelasticity</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/solid_mechanics/SR2TwoStageThermalAnnealing.html">SR2TwoStageThermalAnnealing</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/solid_mechanics/ScalarTwoStageThermalAnnealing.html">ScalarTwoStageThermalAnnealing</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Models/AOTIModel.html">AOTIModel</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../generated/syntax/Tensors/index.html">Tensors</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Tensors/CSVSR2.html">CSVSR2</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Tensors/CSVScalar.html">CSVScalar</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Tensors/CSVVec.html">CSVVec</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Tensors/CSVWR2.html">CSVWR2</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Tensors/Python.html">Python</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Tensors/SquareMatrix.html">SquareMatrix</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../generated/syntax/Solvers/index.html">Solvers</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Solvers/BiCGStab.html">BiCGStab</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Solvers/BlockJacobiPreconditioner.html">BlockJacobiPreconditioner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Solvers/DenseLU.html">DenseLU</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Solvers/FullPreconditioner.html">FullPreconditioner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Solvers/GMRES.html">GMRES</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Solvers/JacobiPreconditioner.html">JacobiPreconditioner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Solvers/Newton.html">Newton</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Solvers/NewtonWithLineSearch.html">NewtonWithLineSearch</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Solvers/NoPreconditioner.html">NoPreconditioner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Solvers/SchurComplement.html">SchurComplement</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../generated/syntax/EquationSystems/index.html">Equation systems</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/EquationSystems/NonlinearSystem.html">NonlinearSystem</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../generated/syntax/Drivers/index.html">Drivers</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Drivers/TransientDriver.html">TransientDriver</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Drivers/TransientRegression.html">TransientRegression</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Drivers/Verification.html">Verification</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../generated/syntax/Data/index.html">Data</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Data/CubicCrystal.html">CubicCrystal</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../content/python_api/index.html">Python API</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.factory.html">neml2.factory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.schema.html">neml2.schema</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.models.model.html">neml2.models.model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.models.chain_rule.html">neml2.models.chain_rule</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.models.resolver.html">neml2.models.resolver</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.types.html">neml2.types</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.models.html">neml2.models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.solvers.html">neml2.solvers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.es.html">neml2.es</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.drivers.html">neml2.drivers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.data.html">neml2.data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.user_tensors.html">neml2.user_tensors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.texture.html">neml2.texture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.models.export.html">neml2.models.export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.aoti.html">neml2.aoti</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.pyzag.html">neml2.pyzag</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.cli.html">neml2.cli</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../../index.html"><span itemprop="name">NEML2</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">Module code</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">neml2.texture.ipf</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <h1>Source code for neml2.texture.ipf</h1><div class="highlight"><pre>
+<span></span><span data-line="1"><span class="c1"># Copyright 2024, UChicago Argonne, LLC</span>
+</span><span data-line="2"><span class="c1"># All Rights Reserved</span>
+</span><span data-line="3"><span class="c1"># Software Name: NEML2 -- the New Engineering material Model Library, version 2</span>
+</span><span data-line="4"><span class="c1"># By: Argonne National Laboratory</span>
+</span><span data-line="5"><span class="c1"># OPEN SOURCE LICENSE (MIT)</span>
+</span><span data-line="6"><span class="c1">#</span>
+</span><span data-line="7"><span class="c1"># Permission is hereby granted, free of charge, to any person obtaining a copy</span>
+</span><span data-line="8"><span class="c1"># of this software and associated documentation files (the "Software"), to deal</span>
+</span><span data-line="9"><span class="c1"># in the Software without restriction, including without limitation the rights</span>
+</span><span data-line="10"><span class="c1"># to use, copy, modify, merge, publish, distribute, sublicense, and/or sell</span>
+</span><span data-line="11"><span class="c1"># copies of the Software, and to permit persons to whom the Software is</span>
+</span><span data-line="12"><span class="c1"># furnished to do so, subject to the following conditions:</span>
+</span><span data-line="13"><span class="c1">#</span>
+</span><span data-line="14"><span class="c1"># The above copyright notice and this permission notice shall be included in</span>
+</span><span data-line="15"><span class="c1"># all copies or substantial portions of the Software.</span>
+</span><span data-line="16"><span class="c1">#</span>
+</span><span data-line="17"><span class="c1"># THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR</span>
+</span><span data-line="18"><span class="c1"># IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,</span>
+</span><span data-line="19"><span class="c1"># FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE</span>
+</span><span data-line="20"><span class="c1"># AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER</span>
+</span><span data-line="21"><span class="c1"># LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,</span>
+</span><span data-line="22"><span class="c1"># OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN</span>
+</span><span data-line="23"><span class="c1"># THE SOFTWARE.</span>
+</span><span data-line="24">
+</span><span data-line="25"><span class="sd">"""Inverse pole figure (IPF) fundamental sectors and per-orientation reduction.</span>
+</span><span data-line="26">
+</span><span data-line="27"><span class="sd">The IPF of a sample direction :math:`\\mathbf{d}` is the crystal direction</span>
+</span><span data-line="28"><span class="sd">:math:`\\mathbf{c} = \\mathbf{R}^T \\mathbf{d}`, where :math:`\\mathbf{R}` is the</span>
+</span><span data-line="29"><span class="sd">crystal -&gt; sample orientation, folded into the fundamental sector of the crystal's</span>
+</span><span data-line="30"><span class="sd">Laue group. Unlike :func:`neml2.texture.inverse_pole_figure_points` (which filters a</span>
+</span><span data-line="31"><span class="sd">ragged set of symmetry-equivalent points), :func:`reduce_to_fundamental_sector`</span>
+</span><span data-line="32"><span class="sd">returns exactly one representative per input, in input order and batch shape, so a</span>
+</span><span data-line="33"><span class="sd">color can be traced back to its orientation.</span>
+</span><span data-line="34">
+</span><span data-line="35"><span class="sd">Only the 11 Laue groups are supported: :func:`neml2.ops.symmetry` provides the 11</span>
+</span><span data-line="36"><span class="sd">proper rotation groups, and adding inversion yields the Laue groups. Diffraction</span>
+</span><span data-line="37"><span class="sd">(EBSD / HEDM) cannot detect inversion, so IPF maps are colored on Laue groups.</span>
+</span><span data-line="38">
+</span><span data-line="39"><span class="sd">The sectors are expressed in the neml2 Cartesian crystal frame of</span>
+</span><span data-line="40"><span class="sd">:func:`neml2.ops.symmetry`: the c axis is :math:`z`, and for the hexagonal /</span>
+</span><span data-line="41"><span class="sd">trigonal classes the azimuth 0 edge of the sector is the :math:`x` axis. For the</span>
+</span><span data-line="42"><span class="sd">monoclinic class (``"2"``, 2/m) the two-fold axis is :math:`y`.</span>
+</span><span data-line="43">
+</span><span data-line="44"><span class="sd">Typed inputs and outputs: orientations are ``MRP`` / ``R2`` and directions are</span>
+</span><span data-line="45"><span class="sd">``Vec``. :func:`ipf_crystal_directions` and :func:`reduce_to_fundamental_sector`</span>
+</span><span data-line="46"><span class="sd">return a ``Vec`` that keeps the input's sub-batch and K metadata. The per-point</span>
+</span><span data-line="47"><span class="sd">selection among symmetry images and the color math work on raw ``(..., 3)`` tensors</span>
+</span><span data-line="48"><span class="sd">(``# data-ok texture``), and :func:`ipf_rgb` returns raw RGB for plotting.</span>
+</span><span data-line="49"><span class="sd">"""</span>
+</span><span data-line="50">
+</span><span data-line="51"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+</span><span data-line="52">
+</span><span data-line="53"><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+</span><span data-line="54"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sequence</span>
+</span><span data-line="55"><span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">cache</span>
+</span><span data-line="56"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span>
+</span><span data-line="57">
+</span><span data-line="58"><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+</span><span data-line="59">
+</span><span data-line="60"><span class="kn">from</span><span class="w"> </span><span class="nn">neml2.ops</span><span class="w"> </span><span class="kn">import</span> <span class="n">symmetry</span>
+</span><span data-line="61"><span class="kn">from</span><span class="w"> </span><span class="nn">neml2.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">MRP</span><span class="p">,</span> <span class="n">R2</span><span class="p">,</span> <span class="n">Vec</span><span class="p">,</span> <span class="n">euler_rodrigues</span><span class="p">,</span> <span class="n">rotate</span><span class="p">,</span> <span class="n">unit</span>
+</span><span data-line="62">
+</span><span data-line="63"><span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
+</span><span data-line="64">    <span class="kn">from</span><span class="w"> </span><span class="nn">neml2.texture.ipf_color</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPFColorKey</span>
+</span><span data-line="65">
+</span><span data-line="66"><span class="c1">#: Laue group (Hermann-Mauguin) -&gt; neml2 orbifold of its proper rotation subgroup.</span>
+</span><span data-line="67"><span class="n">LAUE_GROUPS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="68">    <span class="s2">"m-3m"</span><span class="p">:</span> <span class="s2">"432"</span><span class="p">,</span>
+</span><span data-line="69">    <span class="s2">"m-3"</span><span class="p">:</span> <span class="s2">"23"</span><span class="p">,</span>
+</span><span data-line="70">    <span class="s2">"6/mmm"</span><span class="p">:</span> <span class="s2">"622"</span><span class="p">,</span>
+</span><span data-line="71">    <span class="s2">"6/m"</span><span class="p">:</span> <span class="s2">"6"</span><span class="p">,</span>
+</span><span data-line="72">    <span class="s2">"-3m"</span><span class="p">:</span> <span class="s2">"32"</span><span class="p">,</span>
+</span><span data-line="73">    <span class="s2">"-3"</span><span class="p">:</span> <span class="s2">"3"</span><span class="p">,</span>
+</span><span data-line="74">    <span class="s2">"4/mmm"</span><span class="p">:</span> <span class="s2">"42"</span><span class="p">,</span>
+</span><span data-line="75">    <span class="s2">"4/m"</span><span class="p">:</span> <span class="s2">"4"</span><span class="p">,</span>
+</span><span data-line="76">    <span class="s2">"mmm"</span><span class="p">:</span> <span class="s2">"222"</span><span class="p">,</span>
+</span><span data-line="77">    <span class="s2">"2/m"</span><span class="p">:</span> <span class="s2">"2"</span><span class="p">,</span>
+</span><span data-line="78">    <span class="s2">"-1"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">,</span>
+</span><span data-line="79"><span class="p">}</span>
+</span><span data-line="80">
+</span><span data-line="81"><span class="n">_ORBIFOLD_TO_LAUE</span> <span class="o">=</span> <span class="p">{</span><span class="n">v</span><span class="p">:</span> <span class="n">k</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">LAUE_GROUPS</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+</span><span data-line="82">
+</span><span data-line="83"><span class="c1">#: Tolerance on the half-space tests that define a sector (float64; lower</span>
+</span><span data-line="84"><span class="c1">#: precisions use :func:`sector_tolerance`).</span>
+</span><span data-line="85"><span class="n">SECTOR_TOL</span> <span class="o">=</span> <span class="mf">1e-9</span>
+</span><span data-line="86">
+</span><span data-line="87"><span class="c1"># Fixed generic direction used to break ties between distinct symmetry images that</span>
+</span><span data-line="88"><span class="c1"># are equally near the sector center (points on a sector edge). Any direction off</span>
+</span><span data-line="89"><span class="c1"># every symmetry element works; the choice only has to be the same for every input.</span>
+</span><span data-line="90"><span class="n">_TIE_BREAK</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.2672612419124244</span><span class="p">,</span> <span class="mf">0.5345224838248488</span><span class="p">,</span> <span class="mf">0.8017837257372732</span><span class="p">)</span>
+</span><span data-line="91">
+</span><span data-line="92">
+</span><span data-line="93"><span class="k">def</span><span class="w"> </span><span class="nf">sector_tolerance</span><span class="p">(</span><span class="n">dtype</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="94"><span class="w">    </span><span class="sd">"""Half-space test tolerance for ``dtype``: ``SECTOR_TOL`` or ``64 eps``, if larger."""</span>
+</span><span data-line="95">    <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="n">SECTOR_TOL</span><span class="p">,</span> <span class="mf">64.0</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">finfo</span><span class="p">(</span><span class="n">dtype</span><span class="p">)</span><span class="o">.</span><span class="n">eps</span><span class="p">)</span>
+</span><span data-line="96">
+</span><span data-line="97">
+</span><span data-line="98"><span class="c1">#: Directions per chunk in :func:`reduce_to_fundamental_sector_raw`.</span>
+</span><span data-line="99"><span class="n">REDUCE_CHUNK</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="mi">18</span>
+</span><span data-line="100">
+</span><span data-line="101">
+<div class="viewcode-block" id="laue_orbifold">
+<a class="viewcode-back" href="../../../content/python_api/neml2.texture.html#neml2.texture.laue_orbifold">[docs]</a>
+</span><span data-line="102"><span class="k">def</span><span class="w"> </span><span class="nf">laue_orbifold</span><span class="p">(</span><span class="n">crystal_symmetry</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="103"><span class="w">    </span><span class="sd">"""The neml2 orbifold name for a Laue group given by either name.</span>
+</span><span data-line="104">
+</span><span data-line="105"><span class="sd">    Args:</span>
+</span><span data-line="106"><span class="sd">        crystal_symmetry: a neml2 orbifold (``"432"``, ``"622"``, ...) or the</span>
+</span><span data-line="107"><span class="sd">            Hermann-Mauguin Laue symbol (``"m-3m"``, ``"6/mmm"``, ...).</span>
+</span><span data-line="108">
+</span><span data-line="109"><span class="sd">    Returns:</span>
+</span><span data-line="110"><span class="sd">        The orbifold name used by :func:`neml2.ops.symmetry`.</span>
+</span><span data-line="111"><span class="sd">    """</span>
+</span><span data-line="112">    <span class="k">if</span> <span class="n">crystal_symmetry</span> <span class="ow">in</span> <span class="n">_ORBIFOLD_TO_LAUE</span><span class="p">:</span>
+</span><span data-line="113">        <span class="k">return</span> <span class="n">crystal_symmetry</span>
+</span><span data-line="114">    <span class="k">if</span> <span class="n">crystal_symmetry</span> <span class="ow">in</span> <span class="n">LAUE_GROUPS</span><span class="p">:</span>
+</span><span data-line="115">        <span class="k">return</span> <span class="n">LAUE_GROUPS</span><span class="p">[</span><span class="n">crystal_symmetry</span><span class="p">]</span>
+</span><span data-line="116">    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="117">        <span class="sa">f</span><span class="s2">"Unknown crystal symmetry </span><span class="si">{</span><span class="n">crystal_symmetry</span><span class="si">!r}</span><span class="s2">; expected an orbifold "</span>
+</span><span data-line="118">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">_ORBIFOLD_TO_LAUE</span><span class="p">)</span><span class="si">}</span><span class="s2"> or a Laue symbol </span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">LAUE_GROUPS</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="119">    <span class="p">)</span></div>
+
+</span><span data-line="120">
+</span><span data-line="121">
+<div class="viewcode-block" id="laue_name">
+<a class="viewcode-back" href="../../../content/python_api/neml2.texture.html#neml2.texture.laue_name">[docs]</a>
+</span><span data-line="122"><span class="k">def</span><span class="w"> </span><span class="nf">laue_name</span><span class="p">(</span><span class="n">crystal_symmetry</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="123"><span class="w">    </span><span class="sd">"""The Hermann-Mauguin Laue symbol for a crystal symmetry given by either name."""</span>
+</span><span data-line="124">    <span class="k">return</span> <span class="n">_ORBIFOLD_TO_LAUE</span><span class="p">[</span><span class="n">laue_orbifold</span><span class="p">(</span><span class="n">crystal_symmetry</span><span class="p">)]</span></div>
+
+</span><span data-line="125">
+</span><span data-line="126">
+</span><span data-line="127"><span class="k">def</span><span class="w"> </span><span class="nf">_wedge</span><span class="p">(</span><span class="n">delta_deg</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]]:</span>
+</span><span data-line="128"><span class="w">    </span><span class="sd">"""Upper-hemisphere wedge ``0 &lt;= azimuth &lt;= delta`` (MTEX ``fundamentalSector``)."""</span>
+</span><span data-line="129">    <span class="n">d</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">delta_deg</span><span class="p">)</span>
+</span><span data-line="130">    <span class="k">return</span> <span class="p">[[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="n">math</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">d</span><span class="p">),</span> <span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">d</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">]]</span>
+</span><span data-line="131">
+</span><span data-line="132">
+</span><span data-line="133"><span class="c1"># Fundamental sector normals (half spaces n . v &gt;= 0) in the neml2 crystal frame,</span>
+</span><span data-line="134"><span class="c1"># following MTEX ``symmetry/fundamentalSector`` with the a axis (or, for the</span>
+</span><span data-line="135"><span class="c1"># frame-free classes, x) at azimuth 0.</span>
+</span><span data-line="136"><span class="n">_SECTOR_NORMALS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]]]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="137">    <span class="s2">"432"</span><span class="p">:</span> <span class="p">[[</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]],</span>
+</span><span data-line="138">    <span class="s2">"23"</span><span class="p">:</span> <span class="p">[[</span><span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]],</span>
+</span><span data-line="139">    <span class="s2">"622"</span><span class="p">:</span> <span class="n">_wedge</span><span class="p">(</span><span class="mf">30.0</span><span class="p">),</span>
+</span><span data-line="140">    <span class="s2">"6"</span><span class="p">:</span> <span class="n">_wedge</span><span class="p">(</span><span class="mf">60.0</span><span class="p">),</span>
+</span><span data-line="141">    <span class="s2">"32"</span><span class="p">:</span> <span class="n">_wedge</span><span class="p">(</span><span class="mf">60.0</span><span class="p">),</span>
+</span><span data-line="142">    <span class="s2">"3"</span><span class="p">:</span> <span class="n">_wedge</span><span class="p">(</span><span class="mf">120.0</span><span class="p">),</span>
+</span><span data-line="143">    <span class="s2">"42"</span><span class="p">:</span> <span class="n">_wedge</span><span class="p">(</span><span class="mf">45.0</span><span class="p">),</span>
+</span><span data-line="144">    <span class="s2">"4"</span><span class="p">:</span> <span class="n">_wedge</span><span class="p">(</span><span class="mf">90.0</span><span class="p">),</span>
+</span><span data-line="145">    <span class="s2">"222"</span><span class="p">:</span> <span class="n">_wedge</span><span class="p">(</span><span class="mf">90.0</span><span class="p">),</span>
+</span><span data-line="146">    <span class="s2">"2"</span><span class="p">:</span> <span class="p">[[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]],</span>
+</span><span data-line="147">    <span class="s2">"1"</span><span class="p">:</span> <span class="p">[[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]],</span>
+</span><span data-line="148"><span class="p">}</span>
+</span><span data-line="149">
+</span><span data-line="150"><span class="c1"># Azimuth range (radians) of each sector, used by the polar-angle color keys.</span>
+</span><span data-line="151"><span class="n">_SECTOR_AZIMUTH</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="152">    <span class="s2">"432"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span><span class="p">),</span>
+</span><span data-line="153">    <span class="s2">"23"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span><span class="p">),</span>
+</span><span data-line="154">    <span class="s2">"622"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">6</span><span class="p">),</span>
+</span><span data-line="155">    <span class="s2">"6"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">3</span><span class="p">),</span>
+</span><span data-line="156">    <span class="s2">"32"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">3</span><span class="p">),</span>
+</span><span data-line="157">    <span class="s2">"3"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">3</span><span class="p">),</span>
+</span><span data-line="158">    <span class="s2">"42"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span><span class="p">),</span>
+</span><span data-line="159">    <span class="s2">"4"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span><span class="p">),</span>
+</span><span data-line="160">    <span class="s2">"222"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span><span class="p">),</span>
+</span><span data-line="161">    <span class="s2">"2"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span><span class="p">),</span>
+</span><span data-line="162">    <span class="s2">"1"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span><span class="p">),</span>
+</span><span data-line="163"><span class="p">}</span>
+</span><span data-line="164">
+</span><span data-line="165">
+</span><span data-line="166"><span class="k">def</span><span class="w"> </span><span class="nf">_unit</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
+</span><span data-line="167">    <span class="k">return</span> <span class="n">x</span> <span class="o">/</span> <span class="n">torch</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">vector_norm</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="168">
+</span><span data-line="169">
+</span><span data-line="170"><span class="k">def</span><span class="w"> </span><span class="nf">sector_vertices</span><span class="p">(</span><span class="n">normals</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">tol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-7</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
+</span><span data-line="171"><span class="w">    </span><span class="sd">"""Vertices ``(k, 3)`` of the spherical polygon ``{v : n_i . v &gt;= 0}``.</span>
+</span><span data-line="172">
+</span><span data-line="173"><span class="sd">    Every pairwise great-circle intersection that satisfies all half spaces,</span>
+</span><span data-line="174"><span class="sd">    de-duplicated. Empty for a hemisphere; two antipodal points for a lune.</span>
+</span><span data-line="175"><span class="sd">    """</span>
+</span><span data-line="176">    <span class="n">n</span> <span class="o">=</span> <span class="n">normals</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="177">    <span class="n">cand</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="178">    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+</span><span data-line="179">        <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+</span><span data-line="180">            <span class="n">c</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">cross</span><span class="p">(</span><span class="n">normals</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">normals</span><span class="p">[</span><span class="n">j</span><span class="p">])</span>
+</span><span data-line="181">            <span class="n">norm</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">vector_norm</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+</span><span data-line="182">            <span class="k">if</span> <span class="n">norm</span> <span class="o">&lt;</span> <span class="n">tol</span><span class="p">:</span>
+</span><span data-line="183">                <span class="k">continue</span>
+</span><span data-line="184">            <span class="n">c</span> <span class="o">=</span> <span class="n">c</span> <span class="o">/</span> <span class="n">norm</span>
+</span><span data-line="185">            <span class="n">cand</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">c</span><span class="p">,</span> <span class="o">-</span><span class="n">c</span><span class="p">])</span>
+</span><span data-line="186">    <span class="k">if</span> <span class="ow">not</span> <span class="n">cand</span><span class="p">:</span>
+</span><span data-line="187">        <span class="k">return</span> <span class="n">normals</span><span class="o">.</span><span class="n">new_zeros</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+</span><span data-line="188">    <span class="n">pts</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">cand</span><span class="p">)</span>
+</span><span data-line="189">    <span class="n">inside</span> <span class="o">=</span> <span class="p">(</span><span class="n">pts</span> <span class="o">@</span> <span class="n">normals</span><span class="o">.</span><span class="n">T</span> <span class="o">&gt;=</span> <span class="o">-</span><span class="n">tol</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="190">    <span class="n">pts</span> <span class="o">=</span> <span class="n">pts</span><span class="p">[</span><span class="n">inside</span><span class="p">]</span>
+</span><span data-line="191">    <span class="n">keep</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="192">    <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">pts</span><span class="p">:</span>
+</span><span data-line="193">        <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">vector_norm</span><span class="p">(</span><span class="n">p</span> <span class="o">-</span> <span class="n">q</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-6</span> <span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">keep</span><span class="p">):</span>
+</span><span data-line="194">            <span class="n">keep</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
+</span><span data-line="195">    <span class="k">return</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">keep</span><span class="p">)</span> <span class="k">if</span> <span class="n">keep</span> <span class="k">else</span> <span class="n">normals</span><span class="o">.</span><span class="n">new_zeros</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+</span><span data-line="196">
+</span><span data-line="197">
+</span><span data-line="198"><span class="k">def</span><span class="w"> </span><span class="nf">sector_center</span><span class="p">(</span><span class="n">normals</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
+</span><span data-line="199"><span class="w">    </span><span class="sd">"""Center of a spherical polygon, following MTEX ``sphericalRegion.center``.</span>
+</span><span data-line="200">
+</span><span data-line="201"><span class="sd">    * one normal: the normal itself;</span>
+</span><span data-line="202"><span class="sd">    * fewer than three vertices: the normalized mean of the two normals that are</span>
+</span><span data-line="203"><span class="sd">      farthest apart;</span>
+</span><span data-line="204"><span class="sd">    * three vertices: the normalized mean of the vertices;</span>
+</span><span data-line="205"><span class="sd">    * more vertices: the normalized mean of a uniform point set on the polygon.</span>
+</span><span data-line="206"><span class="sd">    """</span>
+</span><span data-line="207">    <span class="k">if</span> <span class="n">normals</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+</span><span data-line="208">        <span class="k">return</span> <span class="n">_unit</span><span class="p">(</span><span class="n">normals</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</span><span data-line="209">    <span class="n">v</span> <span class="o">=</span> <span class="n">sector_vertices</span><span class="p">(</span><span class="n">normals</span><span class="p">)</span>
+</span><span data-line="210">    <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">3</span><span class="p">:</span>
+</span><span data-line="211">        <span class="n">cosines</span> <span class="o">=</span> <span class="n">normals</span> <span class="o">@</span> <span class="n">normals</span><span class="o">.</span><span class="n">T</span>
+</span><span data-line="212">        <span class="n">idx</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">cosines</span><span class="p">))</span>
+</span><span data-line="213">        <span class="n">i</span><span class="p">,</span> <span class="n">j</span> <span class="o">=</span> <span class="nb">divmod</span><span class="p">(</span><span class="n">idx</span><span class="p">,</span> <span class="n">normals</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</span><span data-line="214">        <span class="k">return</span> <span class="n">_unit</span><span class="p">(</span><span class="n">normals</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="n">normals</span><span class="p">[</span><span class="n">j</span><span class="p">])</span>
+</span><span data-line="215">    <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
+</span><span data-line="216">        <span class="k">return</span> <span class="n">_unit</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+</span><span data-line="217">    <span class="c1"># uniform (Fibonacci) points on the sphere, restricted to the polygon</span>
+</span><span data-line="218">    <span class="n">npts</span> <span class="o">=</span> <span class="mi">400_000</span>
+</span><span data-line="219">    <span class="n">k</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">npts</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">normals</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">normals</span><span class="o">.</span><span class="n">device</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.5</span>
+</span><span data-line="220">    <span class="n">z</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">k</span> <span class="o">/</span> <span class="n">npts</span>
+</span><span data-line="221">    <span class="n">phi</span> <span class="o">=</span> <span class="n">k</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="p">(</span><span class="mf">3.0</span> <span class="o">-</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">5.0</span><span class="p">))</span>
+</span><span data-line="222">    <span class="n">r</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">z</span> <span class="o">*</span> <span class="n">z</span><span class="p">)</span>
+</span><span data-line="223">    <span class="n">pts</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">r</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">phi</span><span class="p">),</span> <span class="n">r</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">phi</span><span class="p">),</span> <span class="n">z</span><span class="p">],</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="224">    <span class="n">inside</span> <span class="o">=</span> <span class="p">(</span><span class="n">pts</span> <span class="o">@</span> <span class="n">normals</span><span class="o">.</span><span class="n">T</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="225">    <span class="n">c</span> <span class="o">=</span> <span class="n">pts</span><span class="p">[</span><span class="n">inside</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</span><span data-line="226">    <span class="k">if</span> <span class="n">torch</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">vector_norm</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-4</span><span class="p">:</span>
+</span><span data-line="227">        <span class="k">return</span> <span class="n">normals</span><span class="o">.</span><span class="n">new_tensor</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">])</span>
+</span><span data-line="228">    <span class="k">return</span> <span class="n">_unit</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+</span><span data-line="229">
+</span><span data-line="230">
+<div class="viewcode-block" id="FundamentalSector">
+<a class="viewcode-back" href="../../../content/python_api/neml2.texture.html#neml2.texture.FundamentalSector">[docs]</a>
+</span><span data-line="231"><span class="k">class</span><span class="w"> </span><span class="nc">FundamentalSector</span><span class="p">:</span>
+</span><span data-line="232"><span class="w">    </span><span class="sd">"""The IPF fundamental sector of a Laue group in the neml2 crystal frame.</span>
+</span><span data-line="233">
+</span><span data-line="234"><span class="sd">    Args:</span>
+</span><span data-line="235"><span class="sd">        crystal_symmetry: orbifold (``"432"``) or Laue symbol (``"m-3m"``).</span>
+</span><span data-line="236"><span class="sd">        extra_normals: optional additional half-space normals (used, e.g., by the</span>
+</span><span data-line="237"><span class="sd">            MTEX HSV key to split a sector into white / black halves).</span>
+</span><span data-line="238">
+</span><span data-line="239"><span class="sd">    Attributes:</span>
+</span><span data-line="240"><span class="sd">        orbifold: the neml2 orbifold name.</span>
+</span><span data-line="241"><span class="sd">        laue: the Hermann-Mauguin Laue symbol.</span>
+</span><span data-line="242"><span class="sd">        normals: ``(k, 3)`` float64 unit normals; the sector is ``n . v &gt;= 0``.</span>
+</span><span data-line="243"><span class="sd">        vertices: ``(m, 3)`` float64 vertices (``m = 0`` for a hemisphere).</span>
+</span><span data-line="244"><span class="sd">        center: ``(3,)`` float64 center (MTEX rule, see :func:`sector_center`).</span>
+</span><span data-line="245"><span class="sd">        azimuth_range: ``(min, max)`` azimuth of the sector, radians.</span>
+</span><span data-line="246"><span class="sd">    """</span>
+</span><span data-line="247">
+</span><span data-line="248">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span data-line="249">        <span class="bp">self</span><span class="p">,</span> <span class="n">crystal_symmetry</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">extra_normals</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="250">    <span class="p">):</span>
+</span><span data-line="251">        <span class="bp">self</span><span class="o">.</span><span class="n">orbifold</span> <span class="o">=</span> <span class="n">laue_orbifold</span><span class="p">(</span><span class="n">crystal_symmetry</span><span class="p">)</span>
+</span><span data-line="252">        <span class="bp">self</span><span class="o">.</span><span class="n">laue</span> <span class="o">=</span> <span class="n">_ORBIFOLD_TO_LAUE</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">orbifold</span><span class="p">]</span>
+</span><span data-line="253">        <span class="n">rows</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">_SECTOR_NORMALS</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">orbifold</span><span class="p">])</span>
+</span><span data-line="254">        <span class="k">if</span> <span class="n">extra_normals</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="255">            <span class="n">rows</span> <span class="o">+=</span> <span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">extra_normals</span><span class="p">]</span>
+</span><span data-line="256">        <span class="bp">self</span><span class="o">.</span><span class="n">normals</span> <span class="o">=</span> <span class="n">_unit</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">))</span>
+</span><span data-line="257">        <span class="bp">self</span><span class="o">.</span><span class="n">vertices</span> <span class="o">=</span> <span class="n">sector_vertices</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">normals</span><span class="p">)</span>
+</span><span data-line="258">        <span class="bp">self</span><span class="o">.</span><span class="n">center</span> <span class="o">=</span> <span class="n">sector_center</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">normals</span><span class="p">)</span>
+</span><span data-line="259">        <span class="bp">self</span><span class="o">.</span><span class="n">azimuth_range</span> <span class="o">=</span> <span class="n">_SECTOR_AZIMUTH</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">orbifold</span><span class="p">]</span>
+</span><span data-line="260">
+<div class="viewcode-block" id="FundamentalSector.contains">
+<a class="viewcode-back" href="../../../content/python_api/neml2.texture.html#neml2.texture.FundamentalSector.contains">[docs]</a>
+</span><span data-line="261">    <span class="k">def</span><span class="w"> </span><span class="nf">contains</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">v</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span> <span class="n">tol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
+</span><span data-line="262"><span class="w">        </span><span class="sd">"""Boolean mask of the raw ``(..., 3)`` directions inside the sector.</span>
+</span><span data-line="263">
+</span><span data-line="264"><span class="sd">        ``tol`` defaults to :func:`sector_tolerance` of ``v``'s dtype.</span>
+</span><span data-line="265"><span class="sd">        """</span>
+</span><span data-line="266">        <span class="n">tol</span> <span class="o">=</span> <span class="n">sector_tolerance</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span> <span class="k">if</span> <span class="n">tol</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">tol</span>
+</span><span data-line="267">        <span class="n">n</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">normals</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">v</span><span class="o">.</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">v</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+</span><span data-line="268">        <span class="k">return</span> <span class="p">(</span><span class="n">v</span> <span class="o">@</span> <span class="n">n</span><span class="o">.</span><span class="n">T</span> <span class="o">&gt;=</span> <span class="o">-</span><span class="n">tol</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span></div>
+
+</span><span data-line="269">
+</span><span data-line="270">    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="271">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"FundamentalSector(</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">laue</span><span class="si">!r}</span><span class="s2">)"</span></div>
+
+</span><span data-line="272">
+</span><span data-line="273">
+<div class="viewcode-block" id="fundamental_sector">
+<a class="viewcode-back" href="../../../content/python_api/neml2.texture.html#neml2.texture.fundamental_sector">[docs]</a>
+</span><span data-line="274"><span class="nd">@cache</span>
+</span><span data-line="275"><span class="k">def</span><span class="w"> </span><span class="nf">fundamental_sector</span><span class="p">(</span><span class="n">crystal_symmetry</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FundamentalSector</span><span class="p">:</span>
+</span><span data-line="276"><span class="w">    </span><span class="sd">"""The (cached) :class:`FundamentalSector` of a Laue group."""</span>
+</span><span data-line="277">    <span class="k">return</span> <span class="n">FundamentalSector</span><span class="p">(</span><span class="n">laue_orbifold</span><span class="p">(</span><span class="n">crystal_symmetry</span><span class="p">))</span></div>
+
+</span><span data-line="278">
+</span><span data-line="279">
+</span><span data-line="280"><span class="k">def</span><span class="w"> </span><span class="nf">laue_operators</span><span class="p">(</span>
+</span><span data-line="281">    <span class="n">crystal_symmetry</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">dtype</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">device</span> <span class="o">|</span> <span class="nb">str</span>
+</span><span data-line="282"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
+</span><span data-line="283"><span class="w">    </span><span class="sd">"""Raw ``(2 n, 3, 3)`` Laue-group operators: the proper rotations and their negatives."""</span>
+</span><span data-line="284">    <span class="n">ops</span> <span class="o">=</span> <span class="n">symmetry</span><span class="p">(</span><span class="n">laue_orbifold</span><span class="p">(</span><span class="n">crystal_symmetry</span><span class="p">),</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span><span class="o">.</span><span class="n">data</span>  <span class="c1"># data-ok texture</span>
+</span><span data-line="285">    <span class="n">ops</span> <span class="o">=</span> <span class="n">ops</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">)</span>
+</span><span data-line="286">    <span class="k">return</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">ops</span><span class="p">,</span> <span class="o">-</span><span class="n">ops</span><span class="p">],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</span><span data-line="287">
+</span><span data-line="288">
+</span><span data-line="289"><span class="k">def</span><span class="w"> </span><span class="nf">_as_direction_tensor</span><span class="p">(</span><span class="n">directions</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">|</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
+</span><span data-line="290"><span class="w">    </span><span class="sd">"""Raw ``(..., 3)`` floating-point tensor (integers become the default dtype)."""</span>
+</span><span data-line="291">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">directions</span><span class="p">,</span> <span class="n">Vec</span><span class="p">):</span>
+</span><span data-line="292">        <span class="n">v</span> <span class="o">=</span> <span class="n">directions</span><span class="o">.</span><span class="n">data</span>  <span class="c1"># data-ok texture</span>
+</span><span data-line="293">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="294">        <span class="n">v</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">directions</span><span class="p">)</span>
+</span><span data-line="295">    <span class="k">if</span> <span class="ow">not</span> <span class="n">torch</span><span class="o">.</span><span class="n">is_floating_point</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
+</span><span data-line="296">        <span class="n">v</span> <span class="o">=</span> <span class="n">v</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">get_default_dtype</span><span class="p">())</span>
+</span><span data-line="297">    <span class="k">return</span> <span class="n">v</span>
+</span><span data-line="298">
+</span><span data-line="299">
+</span><span data-line="300"><span class="k">def</span><span class="w"> </span><span class="nf">reduce_to_fundamental_sector_raw</span><span class="p">(</span>
+</span><span data-line="301">    <span class="n">v</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
+</span><span data-line="302">    <span class="n">crystal_symmetry</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="303">    <span class="n">sector</span><span class="p">:</span> <span class="n">FundamentalSector</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="304"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
+</span><span data-line="305"><span class="w">    </span><span class="sd">"""Raw-tensor core of :func:`reduce_to_fundamental_sector` (``(..., 3)`` in and out).</span>
+</span><span data-line="306">
+</span><span data-line="307"><span class="sd">    Large inputs are processed in chunks of ``REDUCE_CHUNK`` directions so the</span>
+</span><span data-line="308"><span class="sd">    ``(n, S, 3)`` candidate set stays bounded in memory.</span>
+</span><span data-line="309">
+</span><span data-line="310"><span class="sd">    Selection rule, which depends only on the symmetry orbit (not on which</span>
+</span><span data-line="311"><span class="sd">    equivalent direction is passed in): among the images inside the sector, keep</span>
+</span><span data-line="312"><span class="sd">    those nearest the sector center (within the tolerance), then the one with the</span>
+</span><span data-line="313"><span class="sd">    largest component along a fixed generic direction. If no image passes the</span>
+</span><span data-line="314"><span class="sd">    half-space test, the same rule is applied to all images.</span>
+</span><span data-line="315"><span class="sd">    """</span>
+</span><span data-line="316">    <span class="n">sector</span> <span class="o">=</span> <span class="n">sector</span> <span class="k">if</span> <span class="n">sector</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">fundamental_sector</span><span class="p">(</span><span class="n">crystal_symmetry</span><span class="p">)</span>
+</span><span data-line="317">    <span class="k">if</span> <span class="ow">not</span> <span class="n">torch</span><span class="o">.</span><span class="n">is_floating_point</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
+</span><span data-line="318">        <span class="n">v</span> <span class="o">=</span> <span class="n">v</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">get_default_dtype</span><span class="p">())</span>
+</span><span data-line="319">    <span class="n">shape</span> <span class="o">=</span> <span class="n">v</span><span class="o">.</span><span class="n">shape</span>
+</span><span data-line="320">    <span class="n">v</span> <span class="o">=</span> <span class="n">_unit</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+</span><span data-line="321">    <span class="n">tol</span> <span class="o">=</span> <span class="n">sector_tolerance</span><span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+</span><span data-line="322">    <span class="n">ops</span> <span class="o">=</span> <span class="n">laue_operators</span><span class="p">(</span><span class="n">crystal_symmetry</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">v</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">v</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>  <span class="c1"># (S, 3, 3)</span>
+</span><span data-line="323">    <span class="n">nops</span> <span class="o">=</span> <span class="n">ops</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="324">    <span class="c1"># cand[n, s, i] = sum_j ops[s, i, j] v[n, j]  as one (n, 3) @ (3, 3 S) product</span>
+</span><span data-line="325">    <span class="n">opmat</span> <span class="o">=</span> <span class="n">ops</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">nops</span> <span class="o">*</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">T</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span>
+</span><span data-line="326">    <span class="n">center</span> <span class="o">=</span> <span class="n">sector</span><span class="o">.</span><span class="n">center</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">v</span><span class="o">.</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">v</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+</span><span data-line="327">    <span class="n">normals</span> <span class="o">=</span> <span class="n">sector</span><span class="o">.</span><span class="n">normals</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">v</span><span class="o">.</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">v</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+</span><span data-line="328">    <span class="n">tie</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">_TIE_BREAK</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">v</span><span class="o">.</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">v</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+</span><span data-line="329">    <span class="n">out</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+</span><span data-line="330">    <span class="k">for</span> <span class="n">start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">v</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">REDUCE_CHUNK</span><span class="p">):</span>
+</span><span data-line="331">        <span class="n">chunk</span> <span class="o">=</span> <span class="n">v</span><span class="p">[</span><span class="n">start</span> <span class="p">:</span> <span class="n">start</span> <span class="o">+</span> <span class="n">REDUCE_CHUNK</span><span class="p">]</span>
+</span><span data-line="332">        <span class="n">cand</span> <span class="o">=</span> <span class="p">(</span><span class="n">chunk</span> <span class="o">@</span> <span class="n">opmat</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">nops</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+</span><span data-line="333">        <span class="n">score</span> <span class="o">=</span> <span class="n">cand</span> <span class="o">@</span> <span class="n">center</span>  <span class="c1"># nearness to the sector center</span>
+</span><span data-line="334">        <span class="n">inside</span> <span class="o">=</span> <span class="p">((</span><span class="n">cand</span> <span class="o">@</span> <span class="n">normals</span><span class="o">.</span><span class="n">T</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="o">-</span><span class="n">tol</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="335">        <span class="c1"># no image inside (should not happen within tol): consider every image</span>
+</span><span data-line="336">        <span class="n">inside</span> <span class="o">=</span> <span class="n">inside</span> <span class="o">|</span> <span class="o">~</span><span class="n">inside</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="337">        <span class="n">neg_inf</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">full_like</span><span class="p">(</span><span class="n">score</span><span class="p">,</span> <span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span>
+</span><span data-line="338">        <span class="n">best</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">inside</span><span class="p">,</span> <span class="n">score</span><span class="p">,</span> <span class="n">neg_inf</span><span class="p">)</span><span class="o">.</span><span class="n">amax</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="339">        <span class="c1"># the in-sector images nearest the center, then a fixed tie-break direction</span>
+</span><span data-line="340">        <span class="n">near</span> <span class="o">=</span> <span class="n">inside</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">score</span> <span class="o">&gt;=</span> <span class="n">best</span> <span class="o">-</span> <span class="n">tol</span><span class="p">)</span>
+</span><span data-line="341">        <span class="n">pick</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">near</span><span class="p">,</span> <span class="n">cand</span> <span class="o">@</span> <span class="n">tie</span><span class="p">,</span> <span class="n">neg_inf</span><span class="p">)</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="342">        <span class="n">rows</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">cand</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">device</span><span class="o">=</span><span class="n">v</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+</span><span data-line="343">        <span class="n">out</span><span class="p">[</span><span class="n">start</span> <span class="p">:</span> <span class="n">start</span> <span class="o">+</span> <span class="n">REDUCE_CHUNK</span><span class="p">]</span> <span class="o">=</span> <span class="n">cand</span><span class="p">[</span><span class="n">rows</span><span class="p">,</span> <span class="n">pick</span><span class="p">]</span>
+</span><span data-line="344">    <span class="k">return</span> <span class="n">out</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span>
+</span><span data-line="345">
+</span><span data-line="346">
+<div class="viewcode-block" id="reduce_to_fundamental_sector">
+<a class="viewcode-back" href="../../../content/python_api/neml2.texture.html#neml2.texture.reduce_to_fundamental_sector">[docs]</a>
+</span><span data-line="347"><span class="k">def</span><span class="w"> </span><span class="nf">reduce_to_fundamental_sector</span><span class="p">(</span>
+</span><span data-line="348">    <span class="n">directions</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">|</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
+</span><span data-line="349">    <span class="n">crystal_symmetry</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="350">    <span class="n">sector</span><span class="p">:</span> <span class="n">FundamentalSector</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="351"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
+</span><span data-line="352"><span class="w">    </span><span class="sd">"""Fold crystal directions into the IPF fundamental sector, one per input.</span>
+</span><span data-line="353">
+</span><span data-line="354"><span class="sd">    Each direction is replaced by its Laue-group image (proper rotations and</span>
+</span><span data-line="355"><span class="sd">    inversion) that lies in the sector; among several images on the sector boundary</span>
+</span><span data-line="356"><span class="sd">    the one nearest the sector center is kept (MTEX ``project2FundamentalRegion``),</span>
+</span><span data-line="357"><span class="sd">    and remaining ties are broken by a fixed direction so that every</span>
+</span><span data-line="358"><span class="sd">    symmetry-equivalent input gives the same result. The batch shape, order, device</span>
+</span><span data-line="359"><span class="sd">    and dtype of the input are preserved, so the result maps one-to-one back to the</span>
+</span><span data-line="360"><span class="sd">    input; a ``Vec`` input also keeps its sub-batch and K metadata. Integer input is</span>
+</span><span data-line="361"><span class="sd">    converted to the default floating-point dtype.</span>
+</span><span data-line="362">
+</span><span data-line="363"><span class="sd">    Args:</span>
+</span><span data-line="364"><span class="sd">        directions: ``Vec`` (or raw ``(..., 3)`` tensor) of crystal directions; need</span>
+</span><span data-line="365"><span class="sd">            not be unit.</span>
+</span><span data-line="366"><span class="sd">        crystal_symmetry: orbifold (``"432"``) or Laue symbol (``"m-3m"``).</span>
+</span><span data-line="367"><span class="sd">        sector: optional sector override (defaults to</span>
+</span><span data-line="368"><span class="sd">            :func:`fundamental_sector` of ``crystal_symmetry``).</span>
+</span><span data-line="369">
+</span><span data-line="370"><span class="sd">    Returns:</span>
+</span><span data-line="371"><span class="sd">        ``Vec`` of unit directions in the sector, same batch shape as the input.</span>
+</span><span data-line="372"><span class="sd">    """</span>
+</span><span data-line="373">    <span class="n">raw</span> <span class="o">=</span> <span class="n">reduce_to_fundamental_sector_raw</span><span class="p">(</span>
+</span><span data-line="374">        <span class="n">_as_direction_tensor</span><span class="p">(</span><span class="n">directions</span><span class="p">),</span> <span class="n">crystal_symmetry</span><span class="p">,</span> <span class="n">sector</span>
+</span><span data-line="375">    <span class="p">)</span>
+</span><span data-line="376">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">directions</span><span class="p">,</span> <span class="n">Vec</span><span class="p">):</span>
+</span><span data-line="377">        <span class="k">return</span> <span class="n">directions</span><span class="o">.</span><span class="n">_rewrap</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">sub_batch_ndim</span><span class="o">=</span><span class="n">directions</span><span class="o">.</span><span class="n">sub_batch_ndim</span><span class="p">)</span>
+</span><span data-line="378">    <span class="k">return</span> <span class="n">Vec</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span></div>
+
+</span><span data-line="379">
+</span><span data-line="380">
+</span><span data-line="381"><span class="k">def</span><span class="w"> </span><span class="nf">_orientation_matrices</span><span class="p">(</span><span class="n">orientations</span><span class="p">:</span> <span class="n">MRP</span> <span class="o">|</span> <span class="n">R2</span> <span class="o">|</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">R2</span><span class="p">:</span>
+</span><span data-line="382"><span class="w">    </span><span class="sd">"""Typed ``R2`` rotation matrices; a raw tensor is read as MRPs (``(..., 3)``)."""</span>
+</span><span data-line="383">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">orientations</span><span class="p">,</span> <span class="n">R2</span><span class="p">):</span>
+</span><span data-line="384">        <span class="k">return</span> <span class="n">orientations</span>
+</span><span data-line="385">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">orientations</span><span class="p">,</span> <span class="n">MRP</span><span class="p">):</span>
+</span><span data-line="386">        <span class="n">t</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">orientations</span><span class="p">)</span>
+</span><span data-line="387">        <span class="k">if</span> <span class="ow">not</span> <span class="n">torch</span><span class="o">.</span><span class="n">is_floating_point</span><span class="p">(</span><span class="n">t</span><span class="p">):</span>
+</span><span data-line="388">            <span class="n">t</span> <span class="o">=</span> <span class="n">t</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">get_default_dtype</span><span class="p">())</span>
+</span><span data-line="389">        <span class="n">orientations</span> <span class="o">=</span> <span class="n">MRP</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
+</span><span data-line="390">    <span class="k">return</span> <span class="n">euler_rodrigues</span><span class="p">(</span><span class="n">orientations</span><span class="p">)</span>
+</span><span data-line="391">
+</span><span data-line="392">
+</span><span data-line="393"><span class="k">def</span><span class="w"> </span><span class="nf">_as_vec</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">|</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">like</span><span class="p">:</span> <span class="n">R2</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
+</span><span data-line="394">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">Vec</span><span class="p">):</span>
+</span><span data-line="395">        <span class="k">return</span> <span class="n">x</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">like</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">like</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+</span><span data-line="396">    <span class="k">return</span> <span class="n">Vec</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">like</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">like</span><span class="o">.</span><span class="n">device</span><span class="p">))</span>
+</span><span data-line="397">
+</span><span data-line="398">
+</span><span data-line="399"><span class="k">def</span><span class="w"> </span><span class="nf">_as_r2</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">R2</span> <span class="o">|</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]],</span> <span class="n">like</span><span class="p">:</span> <span class="n">R2</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">R2</span><span class="p">:</span>
+</span><span data-line="400">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">R2</span><span class="p">):</span>
+</span><span data-line="401">        <span class="k">return</span> <span class="n">x</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="n">like</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">like</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+</span><span data-line="402">    <span class="k">return</span> <span class="n">R2</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">like</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">like</span><span class="o">.</span><span class="n">device</span><span class="p">))</span>
+</span><span data-line="403">
+</span><span data-line="404">
+<div class="viewcode-block" id="ipf_crystal_directions">
+<a class="viewcode-back" href="../../../content/python_api/neml2.texture.html#neml2.texture.ipf_crystal_directions">[docs]</a>
+</span><span data-line="405"><span class="k">def</span><span class="w"> </span><span class="nf">ipf_crystal_directions</span><span class="p">(</span>
+</span><span data-line="406">    <span class="n">orientations</span><span class="p">:</span> <span class="n">MRP</span> <span class="o">|</span> <span class="n">R2</span> <span class="o">|</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
+</span><span data-line="407">    <span class="n">sample_direction</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">|</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
+</span><span data-line="408">    <span class="n">crystal_frame</span><span class="p">:</span> <span class="n">R2</span> <span class="o">|</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="409"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Vec</span><span class="p">:</span>
+</span><span data-line="410"><span class="w">    </span><span class="sd">"""Crystal directions :math:`\\mathbf{R}^T \\mathbf{d}` parallel to a sample direction.</span>
+</span><span data-line="411">
+</span><span data-line="412"><span class="sd">    Args:</span>
+</span><span data-line="413"><span class="sd">        orientations: crystal -&gt; sample orientations, ``MRP`` or rotation-matrix</span>
+</span><span data-line="414"><span class="sd">            ``R2``, any batch shape. A raw ``(..., 3)`` tensor is read as MRPs.</span>
+</span><span data-line="415"><span class="sd">        sample_direction: the sample direction :math:`\\mathbf{d}` (e.g. ``[0, 0, 1]``</span>
+</span><span data-line="416"><span class="sd">            for IPF-Z); normalized internally. A batch of directions must broadcast</span>
+</span><span data-line="417"><span class="sd">            with the orientations.</span>
+</span><span data-line="418"><span class="sd">        crystal_frame: optional rotation :math:`\\mathbf{F}` from the orientations'</span>
+</span><span data-line="419"><span class="sd">            crystal frame to the neml2 symmetry frame; the result is</span>
+</span><span data-line="420"><span class="sd">            :math:`\\mathbf{F}\\mathbf{R}^T\\mathbf{d}`. See :func:`ipf_rgb`.</span>
+</span><span data-line="421">
+</span><span data-line="422"><span class="sd">    Returns:</span>
+</span><span data-line="423"><span class="sd">        ``Vec`` of unit crystal directions with the broadcast batch shape of the</span>
+</span><span data-line="424"><span class="sd">        orientations and the sample direction, keeping their sub-batch metadata.</span>
+</span><span data-line="425"><span class="sd">    """</span>
+</span><span data-line="426">    <span class="n">R</span> <span class="o">=</span> <span class="n">_orientation_matrices</span><span class="p">(</span><span class="n">orientations</span><span class="p">)</span>
+</span><span data-line="427">    <span class="n">d</span> <span class="o">=</span> <span class="n">unit</span><span class="p">(</span><span class="n">_as_vec</span><span class="p">(</span><span class="n">sample_direction</span><span class="p">,</span> <span class="n">R</span><span class="p">))</span>
+</span><span data-line="428">    <span class="n">c</span> <span class="o">=</span> <span class="n">rotate</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">R</span><span class="o">.</span><span class="n">base</span><span class="o">.</span><span class="n">transpose</span><span class="p">())</span>
+</span><span data-line="429">    <span class="k">if</span> <span class="n">crystal_frame</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="430">        <span class="n">c</span> <span class="o">=</span> <span class="n">rotate</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">_as_r2</span><span class="p">(</span><span class="n">crystal_frame</span><span class="p">,</span> <span class="n">R</span><span class="p">))</span>
+</span><span data-line="431">    <span class="k">return</span> <span class="n">unit</span><span class="p">(</span><span class="n">c</span><span class="p">)</span></div>
+
+</span><span data-line="432">
+</span><span data-line="433">
+<div class="viewcode-block" id="frame_rotation_z">
+<a class="viewcode-back" href="../../../content/python_api/neml2.texture.html#neml2.texture.frame_rotation_z">[docs]</a>
+</span><span data-line="434"><span class="k">def</span><span class="w"> </span><span class="nf">frame_rotation_z</span><span class="p">(</span><span class="n">angle_deg</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">R2</span><span class="p">:</span>
+</span><span data-line="435"><span class="w">    </span><span class="sd">"""Rotation by ``angle_deg`` about the c (z) axis, as an ``R2`` crystal frame.</span>
+</span><span data-line="436">
+</span><span data-line="437"><span class="sd">    For example ``frame_rotation_z(-30)`` maps EDAX/TSL trigonal (-3m, 2-fold axes</span>
+</span><span data-line="438"><span class="sd">    along x) data onto the neml2 ``"32"`` frame (2-fold axes at 30 / 90 / 150 deg).</span>
+</span><span data-line="439"><span class="sd">    """</span>
+</span><span data-line="440">    <span class="n">a</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">angle_deg</span><span class="p">)</span>
+</span><span data-line="441">    <span class="n">c</span><span class="p">,</span> <span class="n">s</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">a</span><span class="p">),</span> <span class="n">math</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+</span><span data-line="442">    <span class="k">return</span> <span class="n">R2</span><span class="p">(</span>
+</span><span data-line="443">        <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="n">c</span><span class="p">,</span> <span class="o">-</span><span class="n">s</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="n">s</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+</span><span data-line="444">    <span class="p">)</span></div>
+
+</span><span data-line="445">
+</span><span data-line="446">
+<div class="viewcode-block" id="ipf_rgb">
+<a class="viewcode-back" href="../../../content/python_api/neml2.texture.html#neml2.texture.ipf_rgb">[docs]</a>
+</span><span data-line="447"><span class="k">def</span><span class="w"> </span><span class="nf">ipf_rgb</span><span class="p">(</span>
+</span><span data-line="448">    <span class="n">orientations</span><span class="p">:</span> <span class="n">MRP</span> <span class="o">|</span> <span class="n">R2</span> <span class="o">|</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">,</span>
+</span><span data-line="449">    <span class="n">sample_direction</span><span class="p">:</span> <span class="n">Vec</span> <span class="o">|</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
+</span><span data-line="450">    <span class="n">crystal_symmetry</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="451">    <span class="n">key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">IPFColorKey</span> <span class="o">=</span> <span class="s2">"tsl"</span><span class="p">,</span>
+</span><span data-line="452">    <span class="n">crystal_frame</span><span class="p">:</span> <span class="n">R2</span> <span class="o">|</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="453">    <span class="o">**</span><span class="n">key_kwargs</span><span class="p">,</span>
+</span><span data-line="454"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
+</span><span data-line="455"><span class="w">    </span><span class="sd">"""Per-orientation IPF colors.</span>
+</span><span data-line="456">
+</span><span data-line="457"><span class="sd">    Computes :math:`\\mathbf{R}^T\\mathbf{d}`, folds it into the fundamental sector of</span>
+</span><span data-line="458"><span class="sd">    ``crystal_symmetry`` and colors it with the chosen key. Everything runs batched</span>
+</span><span data-line="459"><span class="sd">    on the orientations' device and in their dtype (use CUDA tensors for GPU).</span>
+</span><span data-line="460">
+</span><span data-line="461"><span class="sd">    Args:</span>
+</span><span data-line="462"><span class="sd">        orientations: crystal -&gt; sample orientations, ``MRP`` or ``R2``, any batch</span>
+</span><span data-line="463"><span class="sd">            shape. A raw ``(..., 3)`` tensor is read as MRPs.</span>
+</span><span data-line="464"><span class="sd">        sample_direction: sample direction of the IPF (``[0, 0, 1]`` = IPF-Z); a</span>
+</span><span data-line="465"><span class="sd">            batch of directions must broadcast with the orientations.</span>
+</span><span data-line="466"><span class="sd">        crystal_symmetry: orbifold (``"432"``) or Laue symbol (``"m-3m"``).</span>
+</span><span data-line="467"><span class="sd">        key: color key name (see :data:`neml2.texture.ipf_color_keys`) or an</span>
+</span><span data-line="468"><span class="sd">            :class:`~neml2.texture.IPFColorKey` instance.</span>
+</span><span data-line="469"><span class="sd">        crystal_frame: optional rotation from the orientations' crystal frame to the</span>
+</span><span data-line="470"><span class="sd">            neml2 symmetry frame (see below).</span>
+</span><span data-line="471"><span class="sd">        **key_kwargs: options forwarded to the key constructor when ``key`` is a name.</span>
+</span><span data-line="472">
+</span><span data-line="473"><span class="sd">    Returns:</span>
+</span><span data-line="474"><span class="sd">        Raw tensor of shape ``batch + (3,)`` with RGB in ``[0, 1]``.</span>
+</span><span data-line="475">
+</span><span data-line="476"><span class="sd">    Crystal frames: the symmetry operators of :func:`neml2.ops.symmetry` fix the</span>
+</span><span data-line="477"><span class="sd">    crystal frame. Checked against EDAX OIM output: cubic, tetragonal,</span>
+</span><span data-line="478"><span class="sd">    orthorhombic, hexagonal (6/m, 6/mmm),</span>
+</span><span data-line="479"><span class="sd">    trigonal -3, b-unique monoclinic and triclinic orientations from EDAX/TSL</span>
+</span><span data-line="480"><span class="sd">    ``.ang`` files (Bunge Euler angles) need no frame change. EDAX/TSL trigonal -3m</span>
+</span><span data-line="481"><span class="sd">    puts its 2-fold axes along x while neml2's ``"32"`` puts them at 30 / 90 / 150</span>
+</span><span data-line="482"><span class="sd">    degrees: pass ``crystal_frame=frame_rotation_z(-30)``. neml2's ``"2"`` is the</span>
+</span><span data-line="483"><span class="sd">    b-unique monoclinic setting (2-fold axis along y); c-unique data can be passed</span>
+</span><span data-line="484"><span class="sd">    with a ``crystal_frame`` that rotates z onto y, but the colors then follow the</span>
+</span><span data-line="485"><span class="sd">    b-unique sector.</span>
+</span><span data-line="486"><span class="sd">    """</span>
+</span><span data-line="487">    <span class="kn">from</span><span class="w"> </span><span class="nn">neml2.texture.ipf_color</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_ipf_color_key</span>  <span class="c1"># noqa: PLC0415</span>
+</span><span data-line="488">
+</span><span data-line="489">    <span class="n">color_key</span> <span class="o">=</span> <span class="n">get_ipf_color_key</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="o">**</span><span class="n">key_kwargs</span><span class="p">)</span>
+</span><span data-line="490">    <span class="n">c</span> <span class="o">=</span> <span class="n">ipf_crystal_directions</span><span class="p">(</span><span class="n">orientations</span><span class="p">,</span> <span class="n">sample_direction</span><span class="p">,</span> <span class="n">crystal_frame</span><span class="p">)</span>
+</span><span data-line="491">    <span class="k">return</span> <span class="n">color_key</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">crystal_symmetry</span><span class="p">)</span></div>
+
+</span></pre></div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2024, UChicago Argonne, LLC</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/applied-material-modeling/neml2" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../../../_static/documentation_options.js?v=dd1205ac"></script>
+      <script src="../../../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+      <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../../_static/copybutton.js?v=7abfc884"></script>
+      <script src="../../../_static/shibuya.js?v=50760d75"></script>
+      <script src="../../../_static/components/scheduler-demos.js?v=7d35ecce"></script>
+      <script src="../../../_static/components/version-banner.js?v=62c7e18e"></script></body>
+</html>
