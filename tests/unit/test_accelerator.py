@@ -32,7 +32,7 @@ import torch
 
 from neml2._accelerator import (
     KNOWN_FAMILIES,
-    ROCM_DEFAULT_BATCH_MAX,
+    THREAD_GRID_BATCH_MAX,
     TOOLCHAIN_CHECKS,
     _is_rocm,
     check_toolchain,
@@ -263,19 +263,27 @@ class TestIsRocm:
 
 
 class TestDefaultBatchMax:
-    def test_amd_gpu_gets_the_rocm_default(self, rocm):
-        assert default_batch_max(["cuda"]) == ROCM_DEFAULT_BATCH_MAX
-        assert default_batch_max(["cuda:1"]) == ROCM_DEFAULT_BATCH_MAX
+    def test_amd_gpu_gets_the_thread_grid_default(self, rocm):
+        assert default_batch_max(["cuda"]) == THREAD_GRID_BATCH_MAX
+        assert default_batch_max(["cuda:1"]) == THREAD_GRID_BATCH_MAX
+
+    @pytest.mark.parametrize("family", ["hip", "mps", "mps:0"])
+    def test_thread_counted_families_get_the_thread_grid_default(self, not_rocm, family):
+        # Native HIP has the same launch limit as ROCm's ``cuda``; Metal caps
+        # threads per grid axis. Neither depends on the torch build.
+        assert default_batch_max([family]) == THREAD_GRID_BATCH_MAX
 
     def test_multi_device_takes_the_smallest_default(self, rocm):
-        assert default_batch_max(["cpu", "cuda"]) == ROCM_DEFAULT_BATCH_MAX
+        assert default_batch_max(["cpu", "cuda"]) == THREAD_GRID_BATCH_MAX
+        assert default_batch_max(["xpu", "mps"]) == THREAD_GRID_BATCH_MAX
 
-    @pytest.mark.parametrize("family", ["cpu", "xpu", "hip", "mps"])
-    def test_other_families_on_rocm_keep_the_default(self, rocm, family):
+    @pytest.mark.parametrize("family", ["cpu", "xpu"])
+    def test_group_counted_and_gridless_families_keep_the_default(self, rocm, family):
         assert default_batch_max([family]) == DEFAULT_BATCH_MAX
 
     def test_nvidia_gpu_keeps_the_default(self, not_rocm):
         assert default_batch_max(["cuda"]) == DEFAULT_BATCH_MAX
+        assert default_batch_max(["cuda", "xpu", "cpu"]) == DEFAULT_BATCH_MAX
 
     def test_compile_model_resolves_the_default_for_its_device(self, rocm, tmp_path, monkeypatch):
         # No explicit batch_max: compile_model bounds the dynamic dim with the
@@ -300,7 +308,7 @@ class TestDefaultBatchMax:
 
         with pytest.raises(RuntimeError, match="dim-reached"):
             compile_model(Identity(), (torch.zeros(2),), tmp_path / "unused.pt2")
-        assert seen == [ROCM_DEFAULT_BATCH_MAX]
+        assert seen == [THREAD_GRID_BATCH_MAX]
 
 
 class TestExportPreflightBranch:

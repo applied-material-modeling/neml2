@@ -57,7 +57,7 @@ import os
 import sys
 from pathlib import Path
 
-from .._accelerator import ROCM_DEFAULT_BATCH_MAX
+from .._accelerator import THREAD_GRID_BATCH_MAX
 from ..settings import DEFAULT_BATCH_MAX
 from ._extensions import add_load_argument, load_user_extensions
 from .aoti_export import export_model_multidevice
@@ -242,7 +242,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         metavar="N",
         help=(
             f"Largest dynamic batch the artifact accepts (default: {DEFAULT_BATCH_MAX}, "
-            f"or {ROCM_DEFAULT_BATCH_MAX} for AMD GPUs on a ROCm build of torch). "
+            f"or {THREAD_GRID_BATCH_MAX} for AMD and Apple GPUs). "
             "Inductor specializes the kernels to this range, so it is recorded "
             "in metadata.json and the runtimes reject a larger batch; "
             "DispatchedModel splits a larger batch into chunks of at most N."

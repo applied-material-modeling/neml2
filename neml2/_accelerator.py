@@ -303,43 +303,73 @@ TOOLCHAIN_CHECKS: dict[str, Callable[[], None]] = {
 }
 
 
-#: Default ``batch_max`` for AMD GPUs (the ``cuda`` family on a ROCm build); see
-#: :func:`default_batch_max`.
-ROCM_DEFAULT_BATCH_MAX: int = 1 << 18
+#: Default ``batch_max`` for devices whose kernel-launch limit counts threads
+#: per grid dimension (AMD GPUs, Apple GPUs); see :func:`default_batch_max`.
+THREAD_GRID_BATCH_MAX: int = 1 << 18
+
+
+def _launch_limit_counts_threads(family: str) -> bool:
+    """Whether *family*'s kernel-launch limit counts threads per grid dimension.
+
+    - HIP (``cuda`` on a ROCm build, and native ``hip``): ``gridDim.x *
+      blockDim.x`` must be below $2^{32}$ (``hipModuleLaunchKernel`` in
+      ``hip_runtime_api.h``).
+    - MPS: at most $2^{32} - 1$ threads per grid axis, because Metal's
+      ``thread_position_in_grid`` is 32-bit. Newer PyTorch rejects a larger
+      grid in ``MetalKernelFunction::dispatch``
+      (``aten/src/ATen/native/mps/OperationUtils.mm``); older releases let
+      Metal truncate it silently.
+
+    The other families count blocks, or have no launch grid:
+
+    - NVIDIA CUDA: $2^{31} - 1$ blocks in x.
+    - XPU (Level Zero): $2^{32} - 1$ work-groups per dimension
+      (``maxGroupCountX``, ``level_zero/core/source/device/device.cpp`` in
+      intel/compute-runtime).
+    - CPU: no launch grid at all.
+
+    A block count stays out of reach for any batch that fits in memory.
+    """
+    if family == "cuda":
+        return _is_rocm()
+    return family in ("hip", "mps")
 
 
 def default_batch_max(devices: Iterable[str]) -> int:
     """Default ``batch_max`` -- the largest dynamic batch an AOTI artifact is
     compiled for -- when it targets *devices* (bare or indexed device strings).
 
-    :data:`neml2.settings.DEFAULT_BATCH_MAX` everywhere except AMD GPUs (the
-    ``cuda`` family on a ROCm build of torch), where it is
-    :data:`ROCM_DEFAULT_BATCH_MAX`. One artifact shares one metadata file across
-    its devices, so a multi-device compile takes the smallest default.
+    :data:`THREAD_GRID_BATCH_MAX` when a device's launch limit counts threads
+    per grid dimension (AMD GPUs, Apple GPUs; see
+    :func:`_launch_limit_counts_threads`), else
+    :data:`neml2.settings.DEFAULT_BATCH_MAX`. One artifact shares one metadata
+    file across its devices, so a multi-device compile takes the smallest
+    default.
 
-    HIP refuses a kernel launch with $2^{32}$ or more *threads* in a grid
-    dimension (``gridDim.x * blockDim.x``; see ``hipModuleLaunchKernel`` in
-    ``hip_runtime_api.h``), where CUDA's cap is $2^{31} - 1$ *blocks*, out of
-    reach for any batch that fits in memory. Inductor sizes the grid from the
-    dynamic batch at each call but chooses block sizes for its compile-time size
-    hint (8192 rows for neml2's unbacked batch dim), so a large enough batch
-    launches more threads than HIP accepts and fails with "CUDA driver error:
-    invalid configuration argument". The threads launched per batch entry are
-    set by autotuning, not by neml2: a persistent reduction run one row per
-    64-thread block launches $64 \\times$ its per-entry element count.
+    Inductor sizes the grid from the dynamic batch at each call but picks block
+    sizes for its compile-time size hint (8192 rows for neml2's unbacked batch
+    dim). It does not check a thread limit against the actual batch, so a large
+    enough batch launches more threads than the device accepts. On HIP this
+    fails with "CUDA driver error: invalid configuration argument". The threads
+    per batch entry come from autotuning, not from neml2. For example, a
+    persistent reduction that runs one row per 64-thread block launches
+    $64 \\times$ its per-entry element count.
 
     Measured on an MI250X (torch 2.10.0a0+git449b176, HIP 6.4.43484, Triton
     3.6.0): the Jacobian graph of a crystal plasticity model has such a kernel,
     at 5184 threads per entry, which caps it at about 828k entries. Its Jacobian
     ran at 524,288 entries and failed at 1,048,576, with Inductor's 1D and
-    default 2D tiling alike. $2^{18}$ leaves that model a factor of three. A
-    batch above ``batch_max`` is rejected at run time and split by
-    ``DispatchedModel``; raise it with ``neml2-compile --batch-max`` after
-    checking the largest batch the artifact runs.
+    default 2D tiling alike. $2^{18}$ leaves that model a factor of three. MPS
+    and XPU have not been measured; MPS takes the same default because its
+    limit counts threads too (Inductor's Metal backend launches one thread per
+    element, so it is no tighter than HIP's). A batch above ``batch_max`` is
+    rejected at run time and split by ``DispatchedModel``. Raise it with
+    ``neml2-compile --batch-max`` only after checking the largest batch the
+    artifact runs.
     """
     families = {str(d).split(":", 1)[0] for d in devices}
-    if "cuda" in families and _is_rocm():
-        return ROCM_DEFAULT_BATCH_MAX
+    if any(_launch_limit_counts_threads(f) for f in families):
+        return THREAD_GRID_BATCH_MAX
     return DEFAULT_BATCH_MAX
 
 
