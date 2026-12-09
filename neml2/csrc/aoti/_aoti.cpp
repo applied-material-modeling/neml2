@@ -197,6 +197,12 @@ Everything else is baked into the graph as a constant.
                              &Model::output_base_shapes,
                              "Per-output base shape (Scalar -> [], SR2 -> [6], R2 -> [3, 3]).")
       .def_property_readonly(
+          "batch_max",
+          &Model::batch_max,
+          "Largest dynamic batch the artifact was compiled for (neml2-compile "
+          "--batch-max), or None for a static-batch artifact. Every op rejects a "
+          "larger batch.")
+      .def_property_readonly(
           "input_sub_batch_shapes",
           &Model::input_sub_batch_shapes,
           "Per-input sub-batch shape -- the structural per-site axes (per-grain, "

@@ -32,15 +32,18 @@ import torch
 
 from neml2._accelerator import (
     KNOWN_FAMILIES,
+    ROCM_DEFAULT_BATCH_MAX,
     TOOLCHAIN_CHECKS,
+    _is_rocm,
     check_toolchain,
-    default_inductor_configs,
+    default_batch_max,
     folder_name,
     is_compatible,
     parse_device_spec,
     partition_compatible_devices,
     target_accelerator_family,
 )
+from neml2.settings import DEFAULT_BATCH_MAX
 
 
 class TestParseDeviceSpec:
@@ -183,36 +186,27 @@ class TestCheckToolchain:
             with pytest.raises(RuntimeError, match="requires `nvcc`"):
                 check_toolchain("cuda")
 
-    def test_rocm_ok_when_hipcc_on_path(self, rocm):
-        with patch("shutil.which", return_value="/opt/rocm/bin/hipcc"):
+    def test_rocm_ok_with_rocm_installation(self, rocm, rocm_home):
+        with patch("torch.utils.cpp_extension.ROCM_HOME", str(rocm_home)):
             check_toolchain("cuda")  # must not raise
 
-    def test_rocm_ok_when_hipcc_under_rocm_home(self, rocm, tmp_path):
-        (tmp_path / "bin").mkdir()
-        (tmp_path / "bin" / "hipcc").touch()
+    def test_rocm_does_not_require_nvcc(self, rocm, rocm_home):
+        # On a ROCm build "cuda" is an AMD GPU: the ROCm installation suffices
         with (
             patch("shutil.which", return_value=None),
-            patch("torch.utils.cpp_extension.ROCM_HOME", str(tmp_path)),
-        ):
-            check_toolchain("cuda")  # must not raise
-
-    def test_rocm_does_not_require_nvcc(self, rocm):
-        # On a ROCm build "cuda" is an AMD GPU: hipcc suffices, nvcc is irrelevant
-        def which(exe):
-            return "/rocm/bin/hipcc" if exe == "hipcc" else None
-
-        with (
-            patch("shutil.which", side_effect=which),
             patch("torch.utils.cpp_extension.CUDA_HOME", None),
+            patch("torch.utils.cpp_extension.ROCM_HOME", str(rocm_home)),
         ):
             check_toolchain("cuda")  # must not raise
 
-    def test_rocm_raises_when_hipcc_missing(self, rocm):
-        with (
-            patch("shutil.which", return_value=None),
-            patch("torch.utils.cpp_extension.ROCM_HOME", None),
-        ):
-            with pytest.raises(RuntimeError, match="requires ROCm's `hipcc`"):
+    def test_rocm_raises_when_rocm_home_unset(self, rocm):
+        with patch("torch.utils.cpp_extension.ROCM_HOME", None):
+            with pytest.raises(RuntimeError, match="needs a ROCm installation.*all unset"):
+                check_toolchain("cuda")
+
+    def test_rocm_raises_when_rocm_home_has_no_hip_headers(self, rocm, tmp_path):
+        with patch("torch.utils.cpp_extension.ROCM_HOME", str(tmp_path)):
+            with pytest.raises(RuntimeError, match="no include/hip/hip_runtime.h"):
                 check_toolchain("cuda")
 
     def test_xpu_ok_when_available(self):
@@ -243,30 +237,49 @@ class TestCheckToolchain:
 @pytest.fixture
 def rocm(monkeypatch):
     """Pretend torch is a ROCm build (AMD GPUs as the ``cuda`` family)."""
-    monkeypatch.setattr("neml2._accelerator._is_rocm", lambda: True)
+    monkeypatch.setattr(torch.version, "hip", "6.4.43484", raising=False)
 
 
 @pytest.fixture
 def not_rocm(monkeypatch):
     """Pretend torch is not a ROCm build, whatever this machine's torch is."""
-    monkeypatch.setattr("neml2._accelerator._is_rocm", lambda: False)
+    monkeypatch.setattr(torch.version, "hip", None, raising=False)
 
 
-class TestDefaultInductorConfigs:
-    def test_rocm_cuda_family_tiles_in_one_dimension(self, rocm):
-        assert default_inductor_configs("cuda") == {"triton.max_tiles": 1}
+@pytest.fixture
+def rocm_home(tmp_path):
+    """A minimal ROCm installation root: just the HIP runtime header."""
+    (tmp_path / "include" / "hip").mkdir(parents=True)
+    (tmp_path / "include" / "hip" / "hip_runtime.h").touch()
+    return tmp_path
+
+
+class TestIsRocm:
+    def test_rocm_build(self, rocm):
+        assert _is_rocm()
+
+    def test_cuda_build(self, not_rocm):
+        assert not _is_rocm()
+
+
+class TestDefaultBatchMax:
+    def test_amd_gpu_gets_the_rocm_default(self, rocm):
+        assert default_batch_max(["cuda"]) == ROCM_DEFAULT_BATCH_MAX
+        assert default_batch_max(["cuda:1"]) == ROCM_DEFAULT_BATCH_MAX
+
+    def test_multi_device_takes_the_smallest_default(self, rocm):
+        assert default_batch_max(["cpu", "cuda"]) == ROCM_DEFAULT_BATCH_MAX
 
     @pytest.mark.parametrize("family", ["cpu", "xpu", "hip", "mps"])
-    def test_other_families_on_rocm_keep_inductor_defaults(self, rocm, family):
-        assert default_inductor_configs(family) == {}
+    def test_other_families_on_rocm_keep_the_default(self, rocm, family):
+        assert default_batch_max([family]) == DEFAULT_BATCH_MAX
 
-    def test_cuda_without_rocm_keeps_inductor_defaults(self, not_rocm):
-        assert default_inductor_configs("cuda") == {}
+    def test_nvidia_gpu_keeps_the_default(self, not_rocm):
+        assert default_batch_max(["cuda"]) == DEFAULT_BATCH_MAX
 
-    def test_compile_model_applies_family_defaults_under_caller_configs(
-        self, tmp_path, monkeypatch
-    ):
-        # The family defaults reach Inductor, and caller entries override them.
+    def test_compile_model_resolves_the_default_for_its_device(self, rocm, tmp_path, monkeypatch):
+        # No explicit batch_max: compile_model bounds the dynamic dim with the
+        # default for the device the example inputs are on.
         import torch.nn as nn
 
         from neml2.models.export import compile_model
@@ -275,28 +288,19 @@ class TestDefaultInductorConfigs:
             def forward(self, x):
                 return x
 
-        seen: list[dict] = []
+        seen: list[int] = []
 
-        def _fake_aoti(*args, **kwargs):
-            seen.append(kwargs.get("inductor_configs", {}))
-            raise RuntimeError("compile-reached")
+        def _fake_dim(name, *, min, max):
+            seen.append(max)
+            raise RuntimeError("dim-reached")
 
         monkeypatch.setattr("neml2._accelerator.target_accelerator_family", lambda _: "cuda")
         monkeypatch.setattr("neml2._accelerator.check_toolchain", lambda fam: None)
-        monkeypatch.setattr(
-            "neml2._accelerator.default_inductor_configs",
-            lambda fam: {"triton.max_tiles": 1, "triton.cudagraphs": False},
-        )
-        monkeypatch.setattr("torch._inductor.aoti_compile_and_package", _fake_aoti)
+        monkeypatch.setattr("neml2.models.export.Dim", _fake_dim)
 
-        with pytest.raises(RuntimeError, match="compile-reached"):
-            compile_model(
-                Identity(),
-                (torch.zeros(2),),
-                tmp_path / "unused.pt2",
-                inductor_configs={"triton.cudagraphs": True},
-            )
-        assert seen == [{"triton.max_tiles": 1, "triton.cudagraphs": True}]
+        with pytest.raises(RuntimeError, match="dim-reached"):
+            compile_model(Identity(), (torch.zeros(2),), tmp_path / "unused.pt2")
+        assert seen == [ROCM_DEFAULT_BATCH_MAX]
 
 
 class TestExportPreflightBranch:

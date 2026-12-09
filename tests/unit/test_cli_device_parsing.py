@@ -56,6 +56,15 @@ class TestNeml2CompileDeviceChoices:
         args = parser.parse_args(["input.i", "--model", "m", "--device", fam])
         assert args.device == [fam]
 
+    def test_batch_max_defers_to_device_default_and_overrides(self):
+        from neml2.cli.aoti_compile import _build_arg_parser
+
+        parser = _build_arg_parser()
+        # None defers to the per-device default (neml2._accelerator.default_batch_max)
+        assert parser.parse_args(["input.i", "--model", "m"]).batch_max is None
+        args = parser.parse_args(["input.i", "--model", "m", "--batch-max", "4096"])
+        assert args.batch_max == 4096
+
     def test_multiple_devices_accepted(self):
         from neml2.cli.aoti_compile import _build_arg_parser
 

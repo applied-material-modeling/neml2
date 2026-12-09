@@ -43,7 +43,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from neml2.cli.aoti_export import AOTI_META_SCHEMA_VERSION, _var_infos
+from neml2.settings import DEFAULT_BATCH_MAX
 from neml2.types import Scalar
 
 # ---------- schema_version constant ----------
@@ -127,6 +130,7 @@ def test_exported_metadata_carries_schema_version(tmp_path):
 
     meta = export_model_for_aoti(hit_path, "model", out_dir, device="cpu")
     assert meta["schema_version"] == AOTI_META_SCHEMA_VERSION
+    assert meta["batch_max"] == DEFAULT_BATCH_MAX
 
     # Schema v10: out_dir is the artifact ROOT -- a single shared metadata.json
     # sits there (no per-model name, no device/dtype in the envelope), while the
@@ -137,6 +141,17 @@ def test_exported_metadata_carries_schema_version(tmp_path):
     with open(out_dir / "metadata.json") as f:
         on_disk = json.load(f)
     assert on_disk["schema_version"] == AOTI_META_SCHEMA_VERSION
+
+
+@pytest.mark.parametrize("batch_max", [1, 0, -3, 2.5, True])
+def test_export_rejects_invalid_batch_max(tmp_path, batch_max):
+    """``batch_max`` must be an integer >= 2; it is checked before any compile."""
+    from neml2.cli.aoti_export import export_model_for_aoti
+
+    hit_path = tmp_path / "elastic.i"
+    hit_path.write_text(_ELASTIC_HIT)
+    with pytest.raises(ValueError, match="expected an integer >= 2"):
+        export_model_for_aoti(hit_path, "model", tmp_path / "aoti", batch_max=batch_max)
 
 
 def test_forward_segment_metadata_carries_only_names(tmp_path):

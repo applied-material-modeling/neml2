@@ -71,7 +71,9 @@ from typing import TYPE_CHECKING, cast
 import torch
 from torch import nn
 
+from .._accelerator import default_batch_max
 from ..settings import (
+    DEFAULT_BATCH_MAX,
     DEFAULT_EXAMPLE_SHAPE,
     UNIFORM_KEY,
     model_variable_names,
@@ -101,7 +103,7 @@ if TYPE_CHECKING:
 #: ``scripts/dep_manager.py`` (which keeps this literal, the C++ loader, and the
 #: docs in sync).
 # dependencies: aoti.schema_version
-AOTI_META_SCHEMA_VERSION = 16
+AOTI_META_SCHEMA_VERSION = 17
 
 
 def _var_size(type_cls) -> int:
@@ -1615,6 +1617,7 @@ def _compile_forward_segment(
     promoted_snapshots: dict[str, torch.Tensor] | None = None,
     shapes: dict[str, tuple[tuple[int, ...], tuple[int, ...]]] | None = None,
     dynamic_batch: bool = True,
+    batch_max: int = DEFAULT_BATCH_MAX,
     selected_pairs: set[tuple[str, str]] | None = None,
     progress_cb: Callable[[str], None] | None = None,
 ) -> tuple[str, list[dict], list[dict], str | None, list[str], list[dict] | None]:
@@ -1664,7 +1667,13 @@ def _compile_forward_segment(
     dynamic_dim = 0 if dynamic_batch else None
 
     pkg_name = f"{pkg_basename}.pt2"
-    compile_model(exportable, example_inputs, output_dir / pkg_name, dynamic_batch_dim=dynamic_dim)
+    compile_model(
+        exportable,
+        example_inputs,
+        output_dir / pkg_name,
+        dynamic_batch_dim=dynamic_dim,
+        batch_max=batch_max,
+    )
     _report(progress_cb, pkg_name)
 
     jvp_pkg_name: str | None = None
@@ -1708,11 +1717,19 @@ def _compile_forward_segment(
         jvp_pkg_name = f"{pkg_basename}_jvp.pt2"
         if uses_ad:
             _compile_param_derivative_graph(
-                jvp_module, example_inputs, output_dir / jvp_pkg_name, dynamic_batch_dim=dynamic_dim
+                jvp_module,
+                example_inputs,
+                output_dir / jvp_pkg_name,
+                dynamic_batch_dim=dynamic_dim,
+                batch_max=batch_max,
             )
         else:
             compile_model(
-                jvp_module, example_inputs, output_dir / jvp_pkg_name, dynamic_batch_dim=dynamic_dim
+                jvp_module,
+                example_inputs,
+                output_dir / jvp_pkg_name,
+                dynamic_batch_dim=dynamic_dim,
+                batch_max=batch_max,
             )
         _report(progress_cb, jvp_pkg_name)
         # Per-(out_var, in_var) pair metadata in the SAME order the JVP
@@ -1870,7 +1887,9 @@ def _reverse_ad_aoti_unsupported_reason() -> str | None:
     return None
 
 
-def _compile_param_derivative_graph(module, example_inputs, path, *, dynamic_batch_dim) -> None:
+def _compile_param_derivative_graph(
+    module, example_inputs, path, *, dynamic_batch_dim, batch_max
+) -> None:
     """``compile_model`` for a parameter-derivative graph (strict + reverse-mode
     autograd), with a clear error on the known upstream AOTInductor lowering bug.
 
@@ -1896,7 +1915,12 @@ def _compile_param_derivative_graph(module, example_inputs, path, *, dynamic_bat
     torch._dynamo.config.trace_autograd_ops = True
     try:
         compile_model(
-            module, example_inputs, path, dynamic_batch_dim=dynamic_batch_dim, strict=True
+            module,
+            example_inputs,
+            path,
+            dynamic_batch_dim=dynamic_batch_dim,
+            batch_max=batch_max,
+            strict=True,
         )
     except Exception as exc:  # noqa: BLE001
         msg = str(exc)
@@ -1920,6 +1944,7 @@ def _compile_param_jacobian(
     selected_param_pairs: set[tuple[str, str]],
     shapes: dict[str, tuple[tuple[int, ...], tuple[int, ...]]] | None = None,
     dynamic_batch: bool = True,
+    batch_max: int = DEFAULT_BATCH_MAX,
     progress_cb: Callable[[str], None] | None = None,
 ) -> tuple[str, list[dict]]:
     """Compile the parameter-Jacobian graph to ``<pkg_basename>_pjac.pt2``.
@@ -1974,7 +1999,11 @@ def _compile_param_jacobian(
     pkg_name = f"{pkg_basename}_pjac.pt2"
     dynamic_dim = 0 if dynamic_batch else None
     _compile_param_derivative_graph(
-        module, example_inputs, output_dir / pkg_name, dynamic_batch_dim=dynamic_dim
+        module,
+        example_inputs,
+        output_dir / pkg_name,
+        dynamic_batch_dim=dynamic_dim,
+        batch_max=batch_max,
     )
     _report(progress_cb, pkg_name)
 
@@ -2007,6 +2036,7 @@ def _compile_param_vjp(
     selected_params: set[str],
     shapes: dict[str, tuple[tuple[int, ...], tuple[int, ...]]] | None = None,
     dynamic_batch: bool = True,
+    batch_max: int = DEFAULT_BATCH_MAX,
     progress_cb: Callable[[str], None] | None = None,
 ) -> tuple[str, list[str], list[str]]:
     """Compile the parameter VJP / adjoint graph to ``<pkg_basename>_pvjp.pt2``.
@@ -2067,7 +2097,11 @@ def _compile_param_vjp(
     pkg_name = f"{pkg_basename}_pvjp.pt2"
     dynamic_dim = 0 if dynamic_batch else None
     _compile_param_derivative_graph(
-        module, example_inputs, output_dir / pkg_name, dynamic_batch_dim=dynamic_dim
+        module,
+        example_inputs,
+        output_dir / pkg_name,
+        dynamic_batch_dim=dynamic_dim,
+        batch_max=batch_max,
     )
     _report(progress_cb, pkg_name)
 
@@ -2116,6 +2150,7 @@ def _compile_implicit_segment(
     *,
     shapes: dict[str, tuple[tuple[int, ...], tuple[int, ...]]] | None = None,
     dynamic_batch: bool = True,
+    batch_max: int = DEFAULT_BATCH_MAX,
     emit_ift: bool = True,
     selected_ift_pairs: set[tuple[str, str]] | None = None,
     promoted_qnames: set[str] | None = None,
@@ -2380,7 +2415,13 @@ def _compile_implicit_segment(
     # the residual VALUE (no autograd), always plain compile.
     uses_ad = _model_uses_request_ad(system.model)
     _compile_jac = _compile_param_derivative_graph if uses_ad else compile_model
-    compile_model(rhs, example_inputs, output_dir / residual_name, dynamic_batch_dim=dynamic_dim)
+    compile_model(
+        rhs,
+        example_inputs,
+        output_dir / residual_name,
+        dynamic_batch_dim=dynamic_dim,
+        batch_max=batch_max,
+    )
     _report(progress_cb, residual_name)
     # The assembled Jacobian A = ∂r/∂u. Needed for a direct solve, a preconditioner,
     # or the IFT (which reuses A). A pure matrix-free Krylov solve with no
@@ -2388,7 +2429,11 @@ def _compile_implicit_segment(
     solve_example_inputs: tuple[torch.Tensor, ...] | None = None
     if need_a:
         _compile_jac(
-            jacobian, example_inputs, output_dir / jacobian_name, dynamic_batch_dim=dynamic_dim
+            jacobian,
+            example_inputs,
+            output_dir / jacobian_name,
+            dynamic_batch_dim=dynamic_dim,
+            batch_max=batch_max,
         )
         _report(progress_cb, jacobian_name)
         # Eager A + b (the jacobian graph's outputs) -- feeds the solve trace and,
@@ -2403,7 +2448,11 @@ def _compile_implicit_segment(
         v_group_examples = tuple(torch.zeros_like(t) for t in u_group_examples)
         matvec_example_inputs = example_inputs + v_group_examples
         _compile_jac(
-            matvec, matvec_example_inputs, output_dir / matvec_name, dynamic_batch_dim=dynamic_dim
+            matvec,
+            matvec_example_inputs,
+            output_dir / matvec_name,
+            dynamic_batch_dim=dynamic_dim,
+            batch_max=batch_max,
         )
         _report(progress_cb, matvec_name)
         if precond_on:
@@ -2415,6 +2464,7 @@ def _compile_implicit_segment(
                 example_inputs,
                 output_dir / precond_setup_name,
                 dynamic_batch_dim=dynamic_dim,
+                batch_max=batch_max,
             )
             _report(progress_cb, precond_setup_name)
             # Apply: (*state, r_flat) -> z_flat. Trace on the eager setup state +
@@ -2430,6 +2480,7 @@ def _compile_implicit_segment(
                 state_examples + (r_flat_example,),
                 output_dir / precond_apply_name,
                 dynamic_batch_dim=dynamic_dim,
+                batch_max=batch_max,
             )
             _report(progress_cb, precond_apply_name)
     else:
@@ -2444,6 +2495,7 @@ def _compile_implicit_segment(
             solve_example_inputs,
             output_dir / solve_name,
             dynamic_batch_dim=dynamic_dim,
+            batch_max=batch_max,
         )
         _report(progress_cb, solve_name)
     # Per-(unknown, given) pair metadata for the IFT graph. The IFT emits one
@@ -2489,6 +2541,7 @@ def _compile_implicit_segment(
             example_inputs,
             output_dir / jacobian_given_name,
             dynamic_batch_dim=dynamic_dim,
+            batch_max=batch_max,
         )
         _report(progress_cb, jacobian_given_name)
         if not in_sens_iterative:
@@ -2505,6 +2558,7 @@ def _compile_implicit_segment(
                 a_blocks_example + b_blocks_example,
                 output_dir / solve_ift_name,
                 dynamic_batch_dim=dynamic_dim,
+                batch_max=batch_max,
             )
             _report(progress_cb, solve_ift_name)
 
@@ -2547,6 +2601,7 @@ def _compile_implicit_segment(
             pift_example_inputs,
             output_dir / dr_dparam_name,
             dynamic_batch_dim=dynamic_dim,
+            batch_max=batch_max,
         )
         _report(progress_cb, dr_dparam_name)
         if not param_sens_iterative:
@@ -2561,6 +2616,7 @@ def _compile_implicit_segment(
                 param_op_example,
                 output_dir / solve_param_name,
                 dynamic_batch_dim=dynamic_dim,
+                batch_max=batch_max,
             )
             _report(progress_cb, solve_param_name)
 
@@ -2709,7 +2765,11 @@ def _compile_implicit_segment(
         pred_inputs = _example_inputs_for(pred_exportable, device, shapes=pred_shapes)
         pred_name = f"{pkg_basename}_predictor.pt2"
         compile_model(
-            pred_exportable, pred_inputs, output_dir / pred_name, dynamic_batch_dim=dynamic_dim
+            pred_exportable,
+            pred_inputs,
+            output_dir / pred_name,
+            dynamic_batch_dim=dynamic_dim,
+            batch_max=batch_max,
         )
         _report(progress_cb, pred_name)
         seg["predictor_package"] = pred_name
@@ -2966,6 +3026,7 @@ class _PreparedExport:
     promoted_base_shapes: dict[str, tuple[int, ...]]
     resolved_shapes: dict[str, tuple[tuple[int, ...], tuple[int, ...]]]
     dynamic_batch: bool
+    batch_max: int
     master_pairs: set[tuple[str, str]]
     param_pairs: set[tuple[str, str]]
     boundary_aliases: dict[str, dict[str, str]]
@@ -2980,6 +3041,7 @@ def _prepare_export(
     promoted: set[str] | list[str] | tuple[str, ...] = (),
     example_batch_shape: dict[str, str] | str | None = None,
     dynamic_batch: bool | None = None,
+    batch_max: int | None = None,
     derivatives: Sequence[str] = (),
     renames: dict[str, dict[str, str]] | None = None,
     pre: Sequence[str] = (),
@@ -3025,6 +3087,10 @@ def _prepare_export(
         declared = settings.example_batch_shape
     if dynamic_batch is None:
         dynamic_batch = settings.dynamic_batch
+    if batch_max is None:
+        batch_max = default_batch_max([device])
+    if isinstance(batch_max, bool) or not isinstance(batch_max, int) or batch_max < 2:
+        raise ValueError(f"batch_max={batch_max!r}: expected an integer >= 2.")
     # Validate against every variable the model tree mentions, not just the
     # top-level ``input_spec``: a sub-batched unknown owned by a predictor is
     # an output, and declaring its extent is precisely the case the
@@ -3093,6 +3159,7 @@ def _prepare_export(
         promoted_base_shapes=promoted_base_shapes,
         resolved_shapes=resolved_shapes,
         dynamic_batch=dynamic_batch,
+        batch_max=batch_max,
         master_pairs=master_pairs,
         param_pairs=param_pairs,
         boundary_aliases=boundary_aliases,
@@ -3439,6 +3506,7 @@ def _execute_segment_plan(
     promoted_snapshots = prepared.promoted_snapshots
     shapes = prepared.resolved_shapes
     dynamic_batch = prepared.dynamic_batch
+    batch_max = prepared.batch_max
 
     if plan.kind == "forward":
         (
@@ -3457,6 +3525,7 @@ def _execute_segment_plan(
             promoted_snapshots=promoted_snapshots,
             shapes=shapes,
             dynamic_batch=dynamic_batch,
+            batch_max=batch_max,
             selected_pairs=plan.selected_pairs,
             progress_cb=progress_cb,
         )
@@ -3492,6 +3561,7 @@ def _execute_segment_plan(
                 selected_param_pairs=plan.selected_param_pairs,
                 shapes=shapes,
                 dynamic_batch=dynamic_batch,
+                batch_max=batch_max,
                 progress_cb=progress_cb,
             )
             seg_entry["param_jacobian_package"] = pjac_pkg
@@ -3510,6 +3580,7 @@ def _execute_segment_plan(
                     selected_params={p for (_, p) in plan.selected_param_pairs},
                     shapes=shapes,
                     dynamic_batch=dynamic_batch,
+                    batch_max=batch_max,
                     progress_cb=progress_cb,
                 )
                 seg_entry["param_vjp_package"] = pvjp_pkg
@@ -3525,6 +3596,7 @@ def _execute_segment_plan(
         device,
         shapes=shapes,
         dynamic_batch=dynamic_batch,
+        batch_max=batch_max,
         emit_ift=bool(plan.selected_ift_pairs),
         selected_ift_pairs=plan.selected_ift_pairs,
         promoted_qnames=promoted_qnames,
@@ -3562,6 +3634,7 @@ def plan_export_artifacts(
     promoted: set[str] | list[str] | tuple[str, ...] = (),
     example_batch_shape: dict[str, str] | str | None = None,
     dynamic_batch: bool | None = None,
+    batch_max: int | None = None,
     derivatives: Sequence[str] = (),
     renames: dict[str, dict[str, str]] | None = None,
     pre: Sequence[str] = (),
@@ -3585,6 +3658,7 @@ def plan_export_artifacts(
         promoted=promoted,
         example_batch_shape=example_batch_shape,
         dynamic_batch=dynamic_batch,
+        batch_max=batch_max,
         derivatives=derivatives,
         renames=renames,
         pre=pre,
@@ -3995,6 +4069,11 @@ def _build_meta(
         "inputs": _var_infos(structural_in, sub_batch_shapes=in_sb),
         "outputs": _var_infos(model.output_spec, sub_batch_shapes=out_sb),
         "segments": seg_metas,
+        # The largest dynamic batch the graphs were compiled for (``None`` for a
+        # static-batch artifact). Inductor sizes its indexing and launch grids
+        # for this range, so the runtimes refuse a larger batch rather than run
+        # the graphs outside it.
+        "batch_max": prepared.batch_max if prepared.dynamic_batch else None,
     }
     meta["parameters"] = _parameter_infos(
         prepared.promoted_snapshots, prepared.origin, prepared.promoted_base_shapes
@@ -4144,6 +4223,7 @@ def export_model_for_aoti(
     promoted: set[str] | list[str] | tuple[str, ...] = (),
     example_batch_shape: dict[str, str] | str | None = None,
     dynamic_batch: bool | None = None,
+    batch_max: int | None = None,
     derivatives: Sequence[str] = (),
     renames: dict[str, dict[str, str]] | None = None,
     pre: Sequence[str] = (),
@@ -4194,6 +4274,15 @@ def export_model_for_aoti(
         a baked parameter has a rank ≥ 1 shape that would specialize the
         dynamic dim. When ``None`` (default), the HIT setting -- or ``True``
         if unset -- applies.
+    batch_max:
+        Largest dynamic batch the artifact accepts. ``None`` (the default)
+        takes :func:`neml2._accelerator.default_batch_max` for the target
+        device: :data:`~neml2.settings.DEFAULT_BATCH_MAX`, smaller for AMD
+        GPUs, whose launch limit Inductor does not check. Inductor specializes the
+        kernels to this range (e.g. 32-bit indexing when it fits), so it is
+        recorded in the metadata and the runtimes reject a larger batch;
+        ``neml2::aoti::DispatchedModel`` chunks to it. Ignored for a
+        static-batch artifact.
     derivatives:
         Sequence of ``OUT:IN`` derivative specs (the ``-d/--derivative`` CLI
         surface). Each requests a Jacobian/JVP block for that output-input
@@ -4267,6 +4356,7 @@ def export_model_for_aoti(
         promoted=promoted,
         example_batch_shape=example_batch_shape,
         dynamic_batch=dynamic_batch,
+        batch_max=batch_max,
         derivatives=derivatives,
         renames=renames,
         pre=pre,
@@ -4287,6 +4377,7 @@ def export_model_for_aoti(
             "promoted": sorted(set(promoted)),
             "example_batch_shape": example_batch_shape,
             "dynamic_batch": dynamic_batch,
+            "batch_max": batch_max,
             "derivatives": tuple(derivatives),
             "renames": renames,
             "pre": tuple(pre),
@@ -4318,6 +4409,7 @@ def export_model_multidevice(
     promoted: set[str] | list[str] | tuple[str, ...] = (),
     example_batch_shape: dict[str, str] | str | None = None,
     dynamic_batch: bool | None = None,
+    batch_max: int | None = None,
     derivatives: Sequence[str] = (),
     renames: dict[str, dict[str, str]] | None = None,
     pre: Sequence[str] = (),
@@ -4345,6 +4437,10 @@ def export_model_multidevice(
     """
     artifact_dir = Path(artifact_dir).resolve()
     devices = list(dict.fromkeys(devices))  # de-dupe, preserve order
+    # One metadata file serves every device, so resolve the default range across
+    # all of them before preparing (the plan below is prepared on cpu).
+    if batch_max is None:
+        batch_max = default_batch_max(devices)
 
     def _dev_cb(device: str) -> Callable[[str], None] | None:
         if progress_cb is None:
@@ -4360,6 +4456,7 @@ def export_model_multidevice(
             promoted=promoted,
             example_batch_shape=example_batch_shape,
             dynamic_batch=dynamic_batch,
+            batch_max=batch_max,
             derivatives=derivatives,
             renames=renames,
             pre=pre,
@@ -4381,6 +4478,7 @@ def export_model_multidevice(
             "promoted": sorted(set(promoted)),
             "example_batch_shape": example_batch_shape,
             "dynamic_batch": dynamic_batch,
+            "batch_max": batch_max,
             "derivatives": tuple(derivatives),
             "renames": renames,
             "pre": tuple(pre),

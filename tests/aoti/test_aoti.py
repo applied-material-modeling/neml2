@@ -454,6 +454,35 @@ def test_parameter_base_shapes_map_matches_eager(tmp_path: Path):
     assert m.parameter_base_shapes == em.parameter_base_shapes
 
 
+def test_aoti_batch_max_is_recorded_and_enforced(tmp_path: Path):
+    """``batch_max`` is the dynamic-batch range the graphs are compiled for:
+    the exporter records it in the metadata, the loaded model reports it, and a
+    call with a larger batch raises instead of running the kernels outside the
+    range they were specialized to. A static-batch artifact has no range."""
+    from neml2.aoti._aoti import Model as PybindModel
+    from neml2.cli.aoti_export import export_model_for_aoti
+
+    hit_path = _SCENARIO_DIR / "forward_single" / "model.i"
+    meta = export_model_for_aoti(hit_path, "model", tmp_path / "dynamic", batch_max=4)
+    assert meta["batch_max"] == 4
+    m = PybindModel(str(tmp_path / "dynamic"))
+    assert m.batch_max == 4
+
+    def inputs(b):
+        return {
+            n: torch.randn(b, *s, dtype=torch.float64)
+            for n, s in zip(m.input_names, m.input_base_shapes, strict=True)
+        }
+
+    m.forward(inputs(4))
+    with pytest.raises(RuntimeError, match="more than the artifact's batch_max=4"):
+        m.forward(inputs(5))
+
+    meta = export_model_for_aoti(hit_path, "model", tmp_path / "static", dynamic_batch=False)
+    assert meta["batch_max"] is None
+    assert PybindModel(str(tmp_path / "static")).batch_max is None
+
+
 @_REQUIRES_PARAM_DERIV_TORCH
 @_skip_win_reextract
 def test_aoti_param_jacobian_and_vjp_match_fd(tmp_path: Path):

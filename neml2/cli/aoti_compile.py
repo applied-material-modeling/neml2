@@ -57,6 +57,8 @@ import os
 import sys
 from pathlib import Path
 
+from .._accelerator import ROCM_DEFAULT_BATCH_MAX
+from ..settings import DEFAULT_BATCH_MAX
 from ._extensions import add_load_argument, load_user_extensions
 from .aoti_export import export_model_multidevice
 
@@ -234,6 +236,19 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--batch-max",
+        type=int,
+        default=None,
+        metavar="N",
+        help=(
+            f"Largest dynamic batch the artifact accepts (default: {DEFAULT_BATCH_MAX}, "
+            f"or {ROCM_DEFAULT_BATCH_MAX} for AMD GPUs on a ROCm build of torch). "
+            "Inductor specializes the kernels to this range, so it is recorded "
+            "in metadata.json and the runtimes reject a larger batch; "
+            "DispatchedModel splits a larger batch into chunks of at most N."
+        ),
+    )
+    parser.add_argument(
         "--rename-input",
         action="append",
         default=[],
@@ -289,6 +304,7 @@ def compile_and_emit_stub(
     promoted: set[str] | None = None,
     example_batch_shape=None,
     dynamic_batch: bool | None = None,
+    batch_max: int | None = None,
     derivatives: tuple[str, ...] = (),
     renames: dict[str, dict[str, str]] | None = None,
     pre: tuple[str, ...] = (),
@@ -349,6 +365,7 @@ def compile_and_emit_stub(
         promoted=promoted or set(),
         example_batch_shape=example_batch_shape,
         dynamic_batch=dynamic_batch,
+        batch_max=batch_max,
         derivatives=derivatives,
         renames=renames,
         pre=pre,
@@ -791,6 +808,7 @@ def main(argv: list[str] | None = None) -> int:
             promoted=set(args.parameter),
             example_batch_shape=example_batch_shape,
             dynamic_batch=args.dynamic_batch,
+            batch_max=args.batch_max,
             derivatives=tuple(args.derivative),
             renames=renames,
             additional_args=tuple(additional_args),
@@ -827,6 +845,7 @@ def main(argv: list[str] | None = None) -> int:
             promoted=set(args.parameter),
             example_batch_shape=example_batch_shape,
             dynamic_batch=args.dynamic_batch,
+            batch_max=args.batch_max,
             derivatives=tuple(args.derivative),
             renames=renames,
             additional_args=tuple(additional_args),
