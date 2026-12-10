@@ -490,9 +490,8 @@ because it sets <code class="docutils literal notranslate"><span class="pre">tor
 <p class="admonition-title">Note</p>
 <p><strong>ROCm-built PyTorch aliases <code class="docutils literal notranslate"><span class="pre">torch.cuda</span></code> to HIP.</strong> If you installed
 PyTorch from the ROCm wheel index, your AMD GPU is addressed as <code class="docutils literal notranslate"><span class="pre">&quot;cuda&quot;</span></code> (not
-<code class="docutils literal notranslate"><span class="pre">&quot;hip&quot;</span></code>) and works under the existing CUDA path with no changes. <code class="docutils literal notranslate"><span class="pre">&quot;hip&quot;</span></code> in
-the accepted list is for the newer, distinct <code class="docutils literal notranslate"><span class="pre">torch.hip</span></code> / <code class="docutils literal notranslate"><span class="pre">at::kHIP</span></code>
-surface.</p>
+<code class="docutils literal notranslate"><span class="pre">&quot;hip&quot;</span></code>), and <code class="docutils literal notranslate"><span class="pre">--device</span> <span class="pre">cuda</span></code> targets it. <code class="docutils literal notranslate"><span class="pre">&quot;hip&quot;</span></code> in the accepted list is for
+the newer, distinct <code class="docutils literal notranslate"><span class="pre">torch.hip</span></code> / <code class="docutils literal notranslate"><span class="pre">at::kHIP</span></code> surface.</p>
 </div>
 </section>
 <section id="per-family-requirements">
@@ -505,6 +504,23 @@ get a recipe rather than a cryptic Inductor error deep in the graph.</p>
 torch wheel ships the CUDA runtime but not the compiler). Install
 <code class="docutils literal notranslate"><span class="pre">nvidia-cuda-nvcc</span></code> (pip) or the system CUDA toolkit; the error message includes
 the exact recipe.</p>
+<p><strong>CUDA on a ROCm build (AMD GPUs).</strong> Inductor needs the ROCm installation torch
+was built against: it builds the artifact against its HIP headers and runtime.
+It finds the installation through <code class="docutils literal notranslate"><span class="pre">ROCM_HOME</span></code> or <code class="docutils literal notranslate"><span class="pre">ROCM_PATH</span></code>, else through the
+<code class="docutils literal notranslate"><span class="pre">hipcc</span></code> on <code class="docutils literal notranslate"><span class="pre">PATH</span></code>; on a cluster, loading the ROCm module is usually enough.
+<code class="docutils literal notranslate"><span class="pre">nvcc</span></code> is not needed.</p>
+<p><strong>Batch range on AMD and Apple GPUs.</strong> HIP refuses a kernel launch with
+<span class="math notranslate nohighlight">\(2^{32}\)</span> or more threads in a grid dimension. Metal allows at most <span class="math notranslate nohighlight">\(2^{32} - 1\)</span>
+threads per grid axis: newer PyTorch rejects a larger grid, and older releases
+let Metal truncate it silently. Inductor does not check either limit against the
+batch a kernel is run on, so on HIP a large enough batch fails with “CUDA driver
+error: invalid configuration argument”. NVIDIA CUDA and XPU cap work-groups
+rather than threads, which no batch that fits in memory reaches. <code class="docutils literal notranslate"><span class="pre">neml2-compile</span></code>
+therefore bounds the dynamic batch of an AMD or Apple GPU artifact more tightly
+by default (<code class="docutils literal notranslate"><span class="pre">--batch-max</span></code>; see <code class="docutils literal notranslate"><span class="pre">neml2._accelerator.default_batch_max</span></code> for the
+measurements). The runtimes reject a larger batch, and <code class="docutils literal notranslate"><span class="pre">DispatchedModel</span></code> splits
+it into chunks. Raise the bound with <code class="docutils literal notranslate"><span class="pre">--batch-max</span></code> once you have checked the
+largest batch your artifact runs.</p>
 <p><strong>XPU.</strong> Install the XPU-enabled torch build:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="go">pip install torch --index-url https://download.pytorch.org/whl/xpu</span>
 </span></pre></div>
@@ -514,7 +530,7 @@ current XPU toolchain check only confirms runtime availability; if you hit a
 compiler error inside Inductor’s XPU codegen, please open an issue with the
 message so we can tighten the preflight.</p>
 <p><strong>HIP.</strong> Requires a torch build with native <code class="docutils literal notranslate"><span class="pre">torch.hip</span></code>. If you have ROCm
-PyTorch (which routes <code class="docutils literal notranslate"><span class="pre">torch.cuda</span></code> to HIP), just use <code class="docutils literal notranslate"><span class="pre">--device</span> <span class="pre">cuda</span></code>.</p>
+PyTorch (which routes <code class="docutils literal notranslate"><span class="pre">torch.cuda</span></code> to HIP), use <code class="docutils literal notranslate"><span class="pre">--device</span> <span class="pre">cuda</span></code> (see above).</p>
 <p><strong>MPS.</strong> Available on Apple Silicon with a stock torch build. No separate
 compiler is needed.</p>
 </section>
@@ -615,6 +631,8 @@ they route <code class="docutils literal notranslate"><span class="pre">at::Devi
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
       <script src="../../_static/copybutton.js?v=7abfc884"></script>
       <script src="../../_static/shibuya.js?v=50760d75"></script>
+      <script>window.MathJax = {"tex": {"tags": "all", "tagSide": "right"}, "options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
       <script src="../../_static/components/scheduler-demos.js?v=7d35ecce"></script>
       <script src="../../_static/components/version-banner.js?v=62c7e18e"></script></body>
 </html>

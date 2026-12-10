@@ -1122,10 +1122,10 @@ mode 3 — the provider model + its output variable name so the parent
 into the dependency graph (mirroring the C++ <code class="docutils literal notranslate"><span class="pre">_promoted_params</span></code> bookkeeping
 in <code class="docutils literal notranslate"><span class="pre">ParameterStore.cxx::resolve_tensor_name</span></code>).</p>
 <p><code class="docutils literal notranslate"><span class="pre">tail_index</span></code> is the zero-based slot of this parameter inside the
-<code class="docutils literal notranslate"><span class="pre">*promoted_params</span></code> pack passed to <code class="xref py py-meth docutils literal notranslate"><span class="pre">Model._get_param()</span></code>. Promoted parameters
-are appended to <code class="docutils literal notranslate"><span class="pre">input_spec</span></code> in declaration order, immediately after the
-fixed structural inputs, so this index is simply the number of parameters
-already promoted when this one was declared.</p>
+<code class="docutils literal notranslate"><span class="pre">*promoted_params</span></code> pack passed to <code class="xref py py-meth docutils literal notranslate"><span class="pre">Model._get_param()</span></code>. The pack carries one
+entry per distinct promoted <em>input name</em>, appended to <code class="docutils literal notranslate"><span class="pre">input_spec</span></code> in
+declaration order immediately after the fixed structural inputs; parameters
+promoted to the same input name share its slot (see <code class="xref py py-meth docutils literal notranslate"><span class="pre">Model._promoted_slot()</span></code>).</p>
 <p>For mode 4 (no provider — pure input promotion), <code class="docutils literal notranslate"><span class="pre">provider</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
