@@ -321,6 +321,29 @@ def test_unresolvable_string_without_factory_raises():
         ScalarLinearInterpolation(abscissa="alpha_x", ordinate="alpha_y")
 
 
+def test_promoted_parameters_sharing_an_input_share_its_slot():
+    """Two parameters promoted to one input name read the same positional slot."""
+    m = load_string(
+        "[Models]\n  [model]\n    type = ScalarLinearCombination\n    from = 'a b'\n"
+        "    to = 'c'\n    weights = 'w w'\n    offset = 'w'\n  []\n[]"
+    ).get_model("model")
+    assert list(m.input_spec) == ["a", "b", "w"]
+    assert {p.tail_index for p in m._promoted_params.values()} == {0}
+    # c = w * a + w * b + w
+    a, b, w = (Scalar(torch.tensor(x, dtype=torch.float64)) for x in (1.5, -4.0, 2.0))
+    assert m(a, b, w).data.item() == pytest.approx(-3.0)
+
+
+def test_promotion_to_a_structural_input_name_raises():
+    """A promoted parameter cannot reuse a structural input's name: the value would not be
+    passed in the ``*promoted_params`` pack, so ``_get_param`` could not reach it."""
+    with pytest.raises(ValueError, match="already a structural input"):
+        load_string(
+            "[Models]\n  [model]\n    type = ScalarLinearCombination\n    from = 'a b'\n"
+            "    to = 'c'\n    weights = 'b 1'\n  []\n[]"
+        ).get_model("model")
+
+
 @pytest.mark.parametrize(
     ("model_type", "parameters"),
     [
