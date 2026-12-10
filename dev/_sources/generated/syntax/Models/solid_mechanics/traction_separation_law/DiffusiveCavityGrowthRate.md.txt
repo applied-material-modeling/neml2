@@ -23,6 +23,25 @@ laws that consume $\dot{V}$.
 The Macaulay bracket on $T_n$ disables sintering under compression, which
 also keeps $f$ away from the $f \to 0$ singularity in the damage law.
 
+With ``traction_smoothing`` $\delta > 0$ the bracket is replaced by a ramp
+with a continuous slope: $T_n^2 / (2\delta)$ for $0 < T_n < \delta$ and
+$T_n - \delta/2$ above (still exactly zero for $T_n \le 0$, so a separated or
+compressed interface does not grow).  Near coalescence $q(f^*) \to 0$ makes
+the growth prefactor so large that the implicit solution sits within
+round-off of the $T_n = 0$ kink, where Newton cycles between the zero-slope
+and the steep branch; with a continuous slope the residual in $f$ is
+concave and monotone, and Newton converges.  The default $\delta = 0$ keeps
+the exact bracket.
+
+The ramp deliberately leaves a permanent offset of $\delta/2$ above
+$T_n = \delta$ rather than recovering $\langle T_n \rangle$ exactly: a $C^1$
+ramp that is zero for $T_n \le 0$ and equals $T_n$ for $T_n \ge \delta$ must
+average a slope of one on $(0, \delta)$ while starting at zero and ending at
+one, so its slope overshoots one and it has an inflection. That gives up the
+convexity the convergence argument rests on. Conversely, every convex ramp
+keeps some offset. Choose $\delta$ small against the tractions of interest
+(e.g. $0.01$ MPa) and the offset is negligible.
+
 ## Inputs
 
 `normal_traction` &mdash; `input` &middot; `Scalar` &middot; **required**
@@ -42,4 +61,10 @@ also keeps $f$ away from the $f \to 0$ singularity in the damage law.
 
 `diffusivity` &mdash; `parameter` &middot; `Scalar` &middot; **required**
 : Lumped grain boundary diffusion parameter D = D_B delta_B Omega / (k theta)
+
+
+## Other options
+
+`traction_smoothing` &mdash; `float` &middot; default `0.0`
+: Width delta (stress units) of the quadratic ramp that replaces the Macaulay bracket on the normal traction; 0 keeps the exact bracket
 
