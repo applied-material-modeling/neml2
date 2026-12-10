@@ -264,6 +264,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecBilinearInterpolation.html">VecBilinearInterpolation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecComponents.html">VecComponents</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecConstantParameter.html">VecConstantParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecFromComponents.html">VecFromComponents</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecInputParameter.html">VecInputParameter</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecParameterToVariable.html">VecParameterToVariable</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecVariableRate.html">VecVariableRate</a></li>
@@ -593,9 +594,9 @@ effective scalar separation</p>
 a mixed-mode failure separation <span class="math notranslate nohighlight">\(\delta_f(\beta, \delta_c)\)</span>. Damage is
 then defined piecewise from the historical maximum effective
 separation <span class="math notranslate nohighlight">\(\bar{\delta}_m = \max_{t' \le t} \delta_m(t')\)</span>,</p>
-<div class="math-wrapper amsmath docutils container" id="equation-f0fdd06a-96da-44c2-ae1c-aa9de6c873a6">
-<div class="amsmath math notranslate nohighlight" id="equation-f0fdd06a-96da-44c2-ae1c-aa9de6c873a6">
-<span class="eqno">(19)<a class="headerlink" href="#equation-f0fdd06a-96da-44c2-ae1c-aa9de6c873a6" title="Permalink to this equation">#</a></span>\[\begin{align}
+<div class="math-wrapper amsmath docutils container" id="equation-ad256dad-5729-4a05-9333-5ab68cfbae3d">
+<div class="amsmath math notranslate nohighlight" id="equation-ad256dad-5729-4a05-9333-5ab68cfbae3d">
+<span class="eqno">(19)<a class="headerlink" href="#equation-ad256dad-5729-4a05-9333-5ab68cfbae3d" title="Permalink to this equation">#</a></span>\[\begin{align}
 d(\bar{\delta}_m) &amp;= 0,
   &amp; \bar{\delta}_m &amp;\le \delta_c, \\
 d(\bar{\delta}_m) &amp;=
@@ -607,9 +608,9 @@ d(\bar{\delta}_m) &amp;= 1,
 \end{align}\]</div>
 </div>
 <p>so that the traction is</p>
-<div class="math-wrapper amsmath docutils container" id="equation-ac231ccf-de4a-4ad2-a7f8-f983667f6571">
-<div class="amsmath math notranslate nohighlight" id="equation-ac231ccf-de4a-4ad2-a7f8-f983667f6571">
-<span class="eqno">(20)<a class="headerlink" href="#equation-ac231ccf-de4a-4ad2-a7f8-f983667f6571" title="Permalink to this equation">#</a></span>\[\begin{align}
+<div class="math-wrapper amsmath docutils container" id="equation-b1d38826-4c3c-4c8b-9fc3-ef249bff823a">
+<div class="amsmath math notranslate nohighlight" id="equation-b1d38826-4c3c-4c8b-9fc3-ef249bff823a">
+<span class="eqno">(20)<a class="headerlink" href="#equation-b1d38826-4c3c-4c8b-9fc3-ef249bff823a" title="Permalink to this equation">#</a></span>\[\begin{align}
 T_n   &amp;= K\,(1-d)\,\langle \delta_n \rangle_+ \;+\; K\,\langle \delta_n \rangle_-, \notag \\
 T_{si} &amp;= K\,(1-d)\,\delta_{si}, \quad i \in \{1, 2\},
 \end{align}\]</div>
@@ -943,9 +944,9 @@ part, and the spring acts on the elastic part only — the springs are
 in <strong>series</strong> with the dashpots. A parallel spring would carry load
 forever and the interface would never separate completely. Writing
 <span class="math notranslate nohighlight">\([\![u]\!]_n^v\)</span> for the smeared cavity volume above,</p>
-<div class="math-wrapper amsmath docutils container" id="equation-73112321-523f-43d8-93f7-731bb74e0bcc">
-<div class="amsmath math notranslate nohighlight" id="equation-73112321-523f-43d8-93f7-731bb74e0bcc">
-<span class="eqno">(21)<a class="headerlink" href="#equation-73112321-523f-43d8-93f7-731bb74e0bcc" title="Permalink to this equation">#</a></span>\[\begin{align}
+<div class="math-wrapper amsmath docutils container" id="equation-d41c6898-5c2b-4896-af98-e733baf7ce92">
+<div class="amsmath math notranslate nohighlight" id="equation-d41c6898-5c2b-4896-af98-e733baf7ce92">
+<span class="eqno">(21)<a class="headerlink" href="#equation-d41c6898-5c2b-4896-af98-e733baf7ce92" title="Permalink to this equation">#</a></span>\[\begin{align}
 T_n &amp;= K_n\left([\![u]\!]_n - [\![u]\!]_n^v\right),
   &amp; [\![u]\!]_n &amp;\ge 0,\ f &lt; f_F, \notag \\
 T_n &amp;= K_p\,[\![u]\!]_n,
