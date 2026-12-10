@@ -538,6 +538,11 @@ scheduler is the dispatch opt-in; it is supplied in C++ source, never from the <
 <p>When the scheduler’s device equals the input device and the whole batch fits in
 one chunk, <code class="docutils literal notranslate"><span class="pre">DispatchedModel</span></code> short-circuits to a direct <code class="docutils literal notranslate"><span class="pre">Model</span></code> call — so the
 no-dispatch case carries no slicing or transfer cost.</p>
+<p>Every chunk is also capped at the artifact’s <code class="docutils literal notranslate"><span class="pre">batch_max()</span></code>, the largest dynamic
+batch the graphs were compiled for (<code class="docutils literal notranslate"><span class="pre">neml2-compile</span> <span class="pre">--batch-max</span></code>, recorded in
+<code class="docutils literal notranslate"><span class="pre">metadata.json</span></code>). A plain <code class="docutils literal notranslate"><span class="pre">Model</span></code> rejects a larger batch with a <code class="docutils literal notranslate"><span class="pre">FatalError</span></code>;
+<code class="docutils literal notranslate"><span class="pre">DispatchedModel</span></code> splits it instead, whatever batch size the scheduler asks for
+(including <code class="docutils literal notranslate"><span class="pre">0</span></code>, “no chunking”).</p>
 </section>
 <section id="schedulers">
 <h2>Schedulers<a class="headerlink" href="#schedulers" title="Link to this heading">#</a></h2>

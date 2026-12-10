@@ -737,7 +737,7 @@ into a frozen graph for performance.</p>
 </span><span data-line="2">                     [--output-dir DIR] [--device DEVICE [DEVICE ...]]
 </span><span data-line="3">                     [--dtype {float64,float32}] [-j N] [--no-stub] [-p NAME]
 </span><span data-line="4">                     [-d OUT:IN] [--example-batch-shape SPEC]
-</span><span data-line="5">                     [--dynamic-batch] [--no-dynamic-batch]
+</span><span data-line="5">                     [--dynamic-batch] [--no-dynamic-batch] [--batch-max N]
 </span><span data-line="6">                     [--rename-input ORIG:NEW] [--rename-output ORIG:NEW]
 </span><span data-line="7">                     [--rename-parameter ORIG:NEW] [-q] [--load PATH]
 </span><span data-line="8">                     INPUT.i
@@ -827,29 +827,35 @@ into a frozen graph for performance.</p>
 </span><span data-line="92">  --no-dynamic-batch    Pin the batch dim at the example shape. Required when
 </span><span data-line="93">                        a baked parameter has rank&gt;=1 and would specialize the
 </span><span data-line="94">                        dynamic dim.
-</span><span data-line="95">  --rename-input ORIG:NEW
-</span><span data-line="96">                        Rename an input variable at the compiled artifact's
-</span><span data-line="97">                        boundary: a downstream consumer sees NEW while the
-</span><span data-line="98">                        model's internal wiring keeps ORIG. Repeatable. Only
-</span><span data-line="99">                        valid with --model (not --driver).
-</span><span data-line="100">  --rename-output ORIG:NEW
-</span><span data-line="101">                        Rename an output variable at the boundary (the
-</span><span data-line="102">                        consumer sees NEW; the internals keep ORIG).
-</span><span data-line="103">                        Repeatable. Only valid with --model.
-</span><span data-line="104">  --rename-parameter ORIG:NEW
-</span><span data-line="105">                        Rename a promoted parameter at the boundary (the
-</span><span data-line="106">                        consumer sees NEW; the internals keep the qualified
-</span><span data-line="107">                        ORIG). ORIG must be a promoted parameter (see -p).
-</span><span data-line="108">                        Repeatable. Only valid with --model.
-</span><span data-line="109">  -q, --quiet           Suppress the per-file compilation progress chrome. The
-</span><span data-line="110">                        final artifact-path summary and any errors are still
-</span><span data-line="111">                        printed.
-</span><span data-line="112">  --load PATH           Import a user extension before processing. PATH is
-</span><span data-line="113">                        either a filesystem path to a .py file / package
-</span><span data-line="114">                        directory, or a dotted module name already importable
-</span><span data-line="115">                        from sys.path. Repeatable; modules are imported in the
-</span><span data-line="116">                        order given so later modules may depend on names
-</span><span data-line="117">                        registered by earlier ones.
+</span><span data-line="95">  --batch-max N         Largest dynamic batch the artifact accepts (default:
+</span><span data-line="96">                        1048576, or 262144 for AMD and Apple GPUs). Inductor
+</span><span data-line="97">                        specializes the kernels to this range, so it is
+</span><span data-line="98">                        recorded in metadata.json and the runtimes reject a
+</span><span data-line="99">                        larger batch; DispatchedModel splits a larger batch
+</span><span data-line="100">                        into chunks of at most N.
+</span><span data-line="101">  --rename-input ORIG:NEW
+</span><span data-line="102">                        Rename an input variable at the compiled artifact's
+</span><span data-line="103">                        boundary: a downstream consumer sees NEW while the
+</span><span data-line="104">                        model's internal wiring keeps ORIG. Repeatable. Only
+</span><span data-line="105">                        valid with --model (not --driver).
+</span><span data-line="106">  --rename-output ORIG:NEW
+</span><span data-line="107">                        Rename an output variable at the boundary (the
+</span><span data-line="108">                        consumer sees NEW; the internals keep ORIG).
+</span><span data-line="109">                        Repeatable. Only valid with --model.
+</span><span data-line="110">  --rename-parameter ORIG:NEW
+</span><span data-line="111">                        Rename a promoted parameter at the boundary (the
+</span><span data-line="112">                        consumer sees NEW; the internals keep the qualified
+</span><span data-line="113">                        ORIG). ORIG must be a promoted parameter (see -p).
+</span><span data-line="114">                        Repeatable. Only valid with --model.
+</span><span data-line="115">  -q, --quiet           Suppress the per-file compilation progress chrome. The
+</span><span data-line="116">                        final artifact-path summary and any errors are still
+</span><span data-line="117">                        printed.
+</span><span data-line="118">  --load PATH           Import a user extension before processing. PATH is
+</span><span data-line="119">                        either a filesystem path to a .py file / package
+</span><span data-line="120">                        directory, or a dotted module name already importable
+</span><span data-line="121">                        from sys.path. Repeatable; modules are imported in the
+</span><span data-line="122">                        order given so later modules may depend on names
+</span><span data-line="123">                        registered by earlier ones.
 </span></pre></div>
 </div>
 <p>Derivative graphs are opt-in: with no <code class="docutils literal notranslate"><span class="pre">-d</span></code> flag only <code class="docutils literal notranslate"><span class="pre">forward</span></code> is
