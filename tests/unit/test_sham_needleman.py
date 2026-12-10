@@ -645,6 +645,14 @@ def test_nucleation_free_trajectory_holds_the_density_fixed():
     assert float(f[-1]) > F_0
 
 
+def test_negative_traction_smoothing_is_rejected():
+    with pytest.raises(ValueError, match="traction_smoothing must be non-negative"):
+        load_string(
+            "[Models]\n  [model]\n    type = DiffusiveCavityGrowthRate\n"
+            "    diffusivity = 1.0\n    traction_smoothing = -0.01\n  []\n[]"
+        ).get_model("model")
+
+
 def _sliding_strain_rate(components: str):
     return load_string(
         "[Models]\n  [model]\n    type = SlidingDrivenStrainRate\n"
