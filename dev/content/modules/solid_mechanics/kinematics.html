@@ -264,6 +264,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecBilinearInterpolation.html">VecBilinearInterpolation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecComponents.html">VecComponents</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecConstantParameter.html">VecConstantParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecFromComponents.html">VecFromComponents</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecInputParameter.html">VecInputParameter</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecParameterToVariable.html">VecParameterToVariable</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecVariableRate.html">VecVariableRate</a></li>
@@ -498,9 +499,9 @@ volume, phase fraction), NEML2 adopts the standard cumulative form</p>
 <span class="math notranslate nohighlight">\(\boldsymbol{I}\)</span> is the rank-2 identity. The three concrete leaves
 in the catalog differ only in how <span class="math notranslate nohighlight">\(\varepsilon^{*}_v\)</span> depends on its
 driver:</p>
-<div class="math-wrapper amsmath docutils container" id="equation-ab7804d4-e12e-4a1b-a022-f7d80eb116a6">
-<div class="amsmath math notranslate nohighlight" id="equation-ab7804d4-e12e-4a1b-a022-f7d80eb116a6">
-<span class="eqno">(22)<a class="headerlink" href="#equation-ab7804d4-e12e-4a1b-a022-f7d80eb116a6" title="Permalink to this equation">#</a></span>\[\begin{align}
+<div class="math-wrapper amsmath docutils container" id="equation-f3bb1972-c36e-40a3-beb9-ad8f896eb550">
+<div class="amsmath math notranslate nohighlight" id="equation-f3bb1972-c36e-40a3-beb9-ad8f896eb550">
+<span class="eqno">(22)<a class="headerlink" href="#equation-f3bb1972-c36e-40a3-beb9-ad8f896eb550" title="Permalink to this equation">#</a></span>\[\begin{align}
 \text{Thermal:}\quad &amp;\varepsilon^{*}_v = \alpha\,(T - T_0), \\
 \text{Volume change:}\quad &amp;\varepsilon^{*}_v = \left(\dfrac{V}{V_0}\right)^{1/3} - 1, \\
 \text{Phase transformation:}\quad &amp;\varepsilon^{*}_v = \Delta V \, f.
@@ -530,9 +531,9 @@ in inelastic flows.</p>
 a scalar deformation Jacobian <span class="math notranslate nohighlight">\(J^{*}\)</span> — the determinant of the
 volumetric correction to be removed from the total deformation
 gradient:</p>
-<div class="math-wrapper amsmath docutils container" id="equation-3a04bb5c-f043-418d-aced-56e929467927">
-<div class="amsmath math notranslate nohighlight" id="equation-3a04bb5c-f043-418d-aced-56e929467927">
-<span class="eqno">(23)<a class="headerlink" href="#equation-3a04bb5c-f043-418d-aced-56e929467927" title="Permalink to this equation">#</a></span>\[\begin{align}
+<div class="math-wrapper amsmath docutils container" id="equation-095e38bc-85b4-4cfd-824c-7ae805d7bdf5">
+<div class="amsmath math notranslate nohighlight" id="equation-095e38bc-85b4-4cfd-824c-7ae805d7bdf5">
+<span class="eqno">(23)<a class="headerlink" href="#equation-095e38bc-85b4-4cfd-824c-7ae805d7bdf5" title="Permalink to this equation">#</a></span>\[\begin{align}
 \text{Thermal:}\quad &amp;J^{*} = 1 + \alpha\,(T - T_0), \\
 \text{Swelling + phase change:}\quad &amp;J^{*} = 1 + \alpha\,c\,\phi^{f}
 + (1-c)\,\phi^{f}\,\Delta\Omega.
