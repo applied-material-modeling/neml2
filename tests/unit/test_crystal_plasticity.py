@@ -82,6 +82,7 @@ from neml2.types import (
     drotate_self,
     euler_rodrigues,
     exp_map,
+    inner,
     r2_from_sr2,
     r2_from_wr2,
     rotate,
@@ -461,6 +462,48 @@ def test_resolved_shear_chain_rule_matches_autograd(fcc_geometry):
     # v_out['resolved_shears']['stress'] shape (K=6, nslip); move K to columns.
     J_chain = v_out["resolved_shears"]["stress"].data.movedim(0, -1)
     assert torch.allclose(J_chain, J_autograd, atol=1e-10)
+
+
+@pytest.mark.parametrize("sub_batch_ndim", (0, 1))
+@pytest.mark.parametrize("direction", ("stress", "orientation_matrix", "both"))
+def test_resolved_shear_broadcast_jvp_matches_autograd(fcc_geometry, sub_batch_ndim, direction):
+    from neml2 import ResolvedShear
+
+    leaf = ResolvedShear(crystal_geometry=fcc_geometry)
+    rng = torch.Generator().manual_seed(73)
+    primals = (
+        torch.randn(2, 1, 6, dtype=torch.float64, generator=rng),
+        torch.randn(1, 3, 3, 3, dtype=torch.float64, generator=rng),
+    )
+    names = ("stress", "orientation_matrix")
+    tangents = tuple(
+        torch.randn(x.shape, dtype=x.dtype, generator=rng)
+        if direction in (name, "both")
+        else torch.zeros_like(x)
+        for name, x in zip(names, primals, strict=True)
+    )
+
+    def per_slip_rotation(sigma, rotation):
+        stress = SR2(sigma, sub_batch_ndim=sub_batch_ndim).sub_batch.unsqueeze(-1)
+        orientation = R2(rotation, sub_batch_ndim=sub_batch_ndim).sub_batch.unsqueeze(-1)
+        return inner(rotate(fcc_geometry.M, orientation), stress).data
+
+    expected, expected_jvp = torch.autograd.functional.jvp(per_slip_rotation, primals, tangents)
+    seeds = {
+        name: {"v": tensor_type(tangent, sub_batch_ndim=sub_batch_ndim)}
+        for name, tensor_type, tangent in zip(names, (SR2, R2), tangents, strict=True)
+        if direction in (name, "both")
+    }
+    sigma, rotation = primals
+    value, jvp = leaf(
+        SR2(sigma, sub_batch_ndim=sub_batch_ndim),
+        R2(rotation, sub_batch_ndim=sub_batch_ndim),
+        v=seeds,
+    )
+    pushforward = jvp["resolved_shears"]["v"]
+    assert pushforward.sub_batch_ndim == value.sub_batch_ndim
+    torch.testing.assert_close(value.data, expected, atol=1e-11, rtol=1e-10)
+    torch.testing.assert_close(pushforward.data, expected_jvp, atol=1e-11, rtol=1e-10)
 
 
 def test_sum_slip_rates_forward_and_chain_rule(fcc_geometry):
