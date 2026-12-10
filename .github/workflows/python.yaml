@@ -264,6 +264,21 @@ jobs:
           action_fail: true
           comment_mode: off
 
+      - name: Run selected CUDA tests with coverage
+        if: matrix.runner == 'gpu_runner'
+        run: |
+          python -c 'import torch; raise SystemExit(0 if torch.cuda.is_available() else "CUDA device unavailable")'
+          pytest -m cuda_coverage --cov --cov-report=xml:coverage-cuda.xml tests/unit/
+      - name: Upload CUDA coverage to Codecov
+        if: matrix.runner == 'gpu_runner'
+        uses: codecov/codecov-action@v7
+        with:
+          files: ./coverage-cuda.xml
+          disable_search: true
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
+          flags: unittests
+
   # Windows Python test suite (neml2 issue #414): the unit tests plus the AOTI
   # end-to-end suite (neml2-compile -> torch Inductor -> .pt2 -> load -> run) --
   # the one route the cpp.yaml `windows-build` job doesn't cover. AOTI codegen
