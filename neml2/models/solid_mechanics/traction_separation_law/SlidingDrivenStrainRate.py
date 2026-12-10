@@ -86,6 +86,15 @@ class SlidingDrivenStrainRate(Model):
     d: Scalar
     _rate_vars: list[str]
 
+    def __post_init__(self) -> None:
+        # One sliding component on a 2D interface, two tangential components on a 3D one.
+        if len(self._rate_vars) not in (1, 2):
+            raise ValueError(
+                f"{type(self).__name__}: viscous_sliding_rate must list one (2D interface) or "
+                f"two (3D interface) tangential components, got {len(self._rate_vars)}: "
+                f"{self._rate_vars!r}"
+            )
+
     def forward(  # type: ignore[override]
         self,
         *args: Scalar,
