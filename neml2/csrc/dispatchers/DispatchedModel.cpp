@@ -407,13 +407,19 @@ private:
   }
 
   /// Sync chunk extent along dim 0: the scheduler's batch size, clamped to the
-  /// whole batch (0 => no chunking).
+  /// whole batch (0 => no chunking) and to the artifact's batch_max.
   int64_t chunk_extent(int64_t b) const
   {
-    const auto n = _sync->batch_size();
-    if (n == 0 || static_cast<int64_t>(n) >= b)
-      return b;
-    return static_cast<int64_t>(n);
+    const auto n = static_cast<int64_t>(_sync->batch_size());
+    return cap_chunk(n == 0 || n >= b ? b : n);
+  }
+
+  /// A chunk of `n` rows, capped at the artifact's batch_max: the graphs are
+  /// compiled for at most that many, so the cap holds whatever the scheduler asks.
+  int64_t cap_chunk(int64_t n) const
+  {
+    const auto m = _active->batch_max();
+    return m && n > *m ? *m : n;
   }
 
   /// Broadcast the master promoted params to every other device copy. No-op for
@@ -539,7 +545,7 @@ private:
           if (failed)
             break;
         }
-        const int64_t count = std::min<int64_t>(static_cast<int64_t>(n), b - start);
+        const int64_t count = cap_chunk(std::min<int64_t>(static_cast<int64_t>(n), b - start));
 
         std::size_t idx = 0;
         {
@@ -786,6 +792,12 @@ const std::vector<std::vector<int64_t>> &
 DispatchedModel::output_base_shapes() const noexcept
 {
   return _impl->active()->output_base_shapes();
+}
+
+std::optional<int64_t>
+DispatchedModel::batch_max() const noexcept
+{
+  return _impl->active()->batch_max();
 }
 
 const std::vector<std::vector<int64_t>> &

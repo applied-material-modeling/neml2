@@ -241,7 +241,7 @@ def compile_model(
     package_path: str | Path,
     *,
     dynamic_batch_dim: int | None = 0,
-    batch_max: int = 1 << 20,
+    batch_max: int | None = None,
     strict: bool = False,
     inductor_configs: dict[str, Any] | None = None,
 ) -> Path:
@@ -266,7 +266,12 @@ def compile_model(
     batch_max
         Upper bound for the dynamic batch dim. PyTorch ``Dim`` requires explicit
         ``min``/``max``; an unbounded ``max`` falls back to constant shape on
-        some kernels. See RISK.md R-004.
+        some kernels. See RISK.md R-004. Inductor specializes the kernels to
+        this range (it picks 32-bit indexing when every tensor fits), so the
+        artifact is only valid for batches up to it: ``neml2-compile`` records
+        it in ``metadata.json`` and the runtimes enforce it. ``None`` (the
+        default) takes :func:`neml2._accelerator.default_batch_max` for the
+        device the example inputs are on.
     strict
         Passed to :func:`torch.export.export`. The default remains ``False`` for
         some models that rely on the more permissive tracer. Dense
@@ -284,7 +289,7 @@ def compile_model(
     Path
         The absolute path to the produced ``.pt2`` artifact.
     """
-    from .._accelerator import check_toolchain, target_accelerator_family
+    from .._accelerator import check_toolchain, default_batch_max, target_accelerator_family
 
     # Preflight: if any example input lives on an accelerator, the Inductor
     # backend will JIT/AOT-compile device kernels and may need a per-family
@@ -293,6 +298,8 @@ def compile_model(
     _target_family = target_accelerator_family(t for a in example_inputs for t in _walk_tensors(a))
     if _target_family is not None:
         check_toolchain(_target_family)
+    if batch_max is None:
+        batch_max = default_batch_max([_target_family or "cpu"])
 
     # Restore the typed-wrapper metadata the export pytree round-trip drops
     # before anything reads the forward signature -- the wrapper's pure

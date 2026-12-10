@@ -81,6 +81,7 @@ def _write_metadata(root) -> None:
             {
                 "schema_version": AOTI_META_SCHEMA_VERSION,
                 "type": "composed",
+                "batch_max": None,
                 "inputs": [],
                 "outputs": [],
             }

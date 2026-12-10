@@ -31,7 +31,9 @@
 #include <filesystem>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
+#include <vector>
 
 #include <ATen/ATen.h>
 
@@ -327,6 +329,53 @@ main(int argc, char ** argv)
       fatal = !e.recoverable();
     }
     NEML2_CHECK(fatal);
+  }
+
+  // batch_max: the fixture is compiled with `--batch-max 16`. A plain Model
+  // rejects a larger batch with a FatalError; DispatchedModel caps every chunk
+  // at 16, whether the scheduler asks for no chunking, larger chunks, or (async)
+  // a larger batch size.
+  {
+    NEML2_CHECK(ref.batch_max() == std::optional<int64_t>(16));
+    const int64_t big = 40;
+    const auto big_inputs = make_inputs(ref, big);
+    bool fatal = false;
+    try
+    {
+      (void)ref.forward(big_inputs);
+    }
+    catch (const FatalError & e)
+    {
+      fatal = !e.recoverable();
+    }
+    NEML2_CHECK(fatal);
+
+    // Reference: the single-shot model over slices of 10.
+    std::map<std::string, std::vector<at::Tensor>> pieces;
+    for (int64_t s = 0; s < big; s += 10)
+    {
+      std::map<std::string, at::Tensor> in;
+      for (const auto & [name, t] : big_inputs)
+        in.emplace(name, t.narrow(0, s, 10));
+      for (const auto & [name, t] : ref.forward(in))
+        pieces[name].push_back(t);
+    }
+
+    StaticHybridScheduler::Config cfg;
+    cfg.devices = {"cpu"};
+    cfg.batch_sizes = {32};
+    const std::vector<std::shared_ptr<WorkScheduler>> schedulers = {
+        std::make_shared<SimpleScheduler>(SimpleScheduler::Config{"cpu", 0}),
+        std::make_shared<SimpleScheduler>(SimpleScheduler::Config{"cpu", 32}),
+        std::make_shared<StaticHybridScheduler>(cfg)};
+    for (const auto & scheduler : schedulers)
+    {
+      DispatchedModel disp(artifact_root, scheduler);
+      NEML2_CHECK(disp.batch_max() == ref.batch_max());
+      const auto out = disp.forward(big_inputs);
+      for (const auto & name : ref.output_names())
+        NEML2_CHECK(at::allclose(out.at(name), at::cat(pieces.at(name)), 1e-8, 1e-10));
+    }
   }
 
   // Async correctness: a single-CPU StaticHybridScheduler drives the

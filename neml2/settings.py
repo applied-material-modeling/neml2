@@ -90,6 +90,12 @@ UNIFORM_KEY = "*"
 #: this (see ``benchmark/run_benchmark.py``).
 DEFAULT_EXAMPLE_SHAPE: tuple[tuple[int, ...], tuple[int, ...]] = ((2,), ())
 
+#: Default upper bound of an AOTI artifact's dynamic batch (``neml2-compile
+#: --batch-max``). The graphs are compiled for batches up to this size and the
+#: runtimes reject a larger one. Inductor uses 32-bit indexing when every tensor
+#: fits in the range, so raising the bound can cost some kernel speed.
+DEFAULT_BATCH_MAX: int = 1 << 20
+
 
 def parse_example_batch_shape(
     spec: str,

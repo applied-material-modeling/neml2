@@ -35,6 +35,7 @@
 #include <filesystem>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -180,6 +181,7 @@ struct Model::Impl
   {
     return _ext_deriv_form;
   }
+  std::optional<int64_t> batch_max() const noexcept { return _batch_max; }
   std::map<std::string, at::Tensor> & named_parameters() noexcept { return _named_parameters; }
   const std::map<std::string, at::Tensor> & named_parameters() const noexcept
   {
@@ -686,6 +688,10 @@ struct Model::Impl
   // variable's own sub-batch axes folded into the storage dim -- so a
   // heterogeneous mix of global and per-grain inputs composes correctly.
   std::vector<std::vector<int64_t>> _input_sub_batch_shapes;
+
+  // Largest dynamic batch the graphs were compiled for (metadata `batch_max`);
+  // `std::nullopt` for a static-batch artifact. `_prepare_inputs` enforces it.
+  std::optional<int64_t> _batch_max;
 
   // Per-master-output sub-batch shapes (empty when plain-batch), recorded at
   // compile time from what the producing segment's eager forward returned --
