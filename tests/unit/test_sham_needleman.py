@@ -64,7 +64,7 @@ from pathlib import Path
 import pytest
 import torch
 
-from neml2 import load_input
+from neml2 import load_input, load_string
 from neml2.types import Scalar
 
 _FIXTURES = Path(__file__).parent / "fixtures/sham_needleman"
@@ -643,3 +643,11 @@ def test_nucleation_free_trajectory_holds_the_density_fixed():
     assert torch.allclose(density, torch.full_like(density, N_0))
     _, f = _trajectory(result, "cavity_fraction")
     assert float(f[-1]) > F_0
+
+
+def test_negative_traction_smoothing_is_rejected():
+    with pytest.raises(ValueError, match="traction_smoothing must be non-negative"):
+        load_string(
+            "[Models]\n  [model]\n    type = DiffusiveCavityGrowthRate\n"
+            "    diffusivity = 1.0\n    traction_smoothing = -0.01\n  []\n[]"
+        ).get_model("model")

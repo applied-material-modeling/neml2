@@ -83,6 +83,15 @@ class DiffusiveCavityGrowthRate(Model):
     and the steep branch; with a continuous slope the residual in $f$ is
     concave and monotone, and Newton converges.  The default $\delta = 0$ keeps
     the exact bracket.
+
+    The ramp deliberately leaves a permanent offset of $\delta/2$ above
+    $T_n = \delta$ rather than recovering $\langle T_n \rangle$ exactly: a $C^1$
+    ramp that is zero for $T_n \le 0$ and equals $T_n$ for $T_n \ge \delta$ must
+    average a slope of one on $(0, \delta)$ while starting at zero and ending at
+    one, so its slope overshoots one and it has an inflection. That gives up the
+    convexity the convergence argument rests on. Conversely, every convex ramp
+    keeps some offset. Choose $\delta$ small against the tractions of interest
+    (e.g. $0.01$ MPa) and the offset is negligible.
     """
 
     hit = HitSchema(
@@ -113,6 +122,12 @@ class DiffusiveCavityGrowthRate(Model):
     D: Scalar
     _delta: float
 
+    def __post_init__(self) -> None:
+        if self._delta < 0.0:
+            raise ValueError(
+                f"{type(self).__name__}: traction_smoothing must be non-negative, got {self._delta}"
+            )
+
     def forward(  # type: ignore[override]
         self,
         Tn: Scalar,
@@ -126,12 +141,12 @@ class DiffusiveCavityGrowthRate(Model):
         # the compression branch must contribute nothing through Tn.
         tensile = gt(Tn, 0.0)
         if self._delta > 0.0:
-            d = self._delta
+            delta = self._delta
             zero_ = Scalar.from_value(0.0, like=Tn)
             one_ = Scalar.from_value(1.0, like=Tn)
-            full = gt(Tn, d)
-            Tn_pos = where(full, Tn - 0.5 * d, where(tensile, Tn * Tn / (2.0 * d), zero_))
-            dpos_dTn = where(full, one_, where(tensile, Tn / d, zero_))
+            full = gt(Tn, delta)
+            Tn_pos = where(full, Tn - 0.5 * delta, where(tensile, Tn * Tn / (2.0 * delta), zero_))
+            dpos_dTn = where(full, one_, where(tensile, Tn / delta, zero_))
         else:
             Tn_pos = macaulay(Tn)
             dpos_dTn = None
