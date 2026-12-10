@@ -30,7 +30,7 @@ from typing import TYPE_CHECKING
 
 from ....factory import register_neml2_object
 from ....schema import HitSchema, dependency, input, output
-from ....types import R2, SR2, Scalar, inner, jvp_rotate, rotate
+from ....types import R2, SR2, Scalar, inner, r2_from_sr2, rotate, sym
 from ...chain_rule import ChainRuleDict
 from ...model import Model
 
@@ -83,21 +83,21 @@ class ResolvedShear(Model):
         # a singleton at axis -2 so the multiply broadcasts (1 vs nslip → nslip).
         M = self._cg.M  # SR2 sub_batch=1
         R_sb = R.sub_batch.unsqueeze(-1)
-        M_rot = rotate(M, R_sb)  # SR2 (..., nslip, 6)
         stress_sb = stress.sub_batch.unsqueeze(-1)
-        rss = inner(M_rot, stress_sb)
         if v is None:
-            return rss
+            # (R M R^T) : S = M : (R^T S R) rotates stress once per crystal.
+            return inner(M, rotate(stress_sb, R_sb.base.transpose(-2, -1)))
+        Rt_sb = R_sb.base.transpose(-2, -1)
+        stress_times_R = r2_from_sr2(stress_sb) @ R_sb
+        rss = inner(M, sym(Rt_sb @ stress_times_R))
 
-        # Differential pushforwards, pure typed-wrapper algebra:
-        #   stress: dτ = M_rot : dσ
-        #   R:      dτ = d(sym(R M Rᵀ)) : σ via the jvp_rotate primitive
-        #           (product rule in 3×3, no leaf-level Jacobian).
         def stress_action(V: SR2) -> Scalar:
-            return inner(M_rot, V.sub_batch.unsqueeze(-1))
+            return inner(M, rotate(V.sub_batch.unsqueeze(-1), Rt_sb))
 
         def R_action(V: R2) -> Scalar:
-            return inner(jvp_rotate(M, R_sb, V.sub_batch.unsqueeze(-1)), stress_sb)
+            # The product-rule terms for R^T S R are transposes because S is symmetric.
+            product = stress_times_R.base.transpose(-2, -1) @ V.sub_batch.unsqueeze(-1)
+            return 2 * inner(M, sym(product))
 
         return rss, self.apply_chain_rule(
             v,
