@@ -405,6 +405,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#inputs">Inputs</a></li>
 <li><a class="reference internal" href="#outputs">Outputs</a></li>
 <li><a class="reference internal" href="#parameters">Parameters</a></li>
+<li><a class="reference internal" href="#other-options">Other options</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -472,6 +473,23 @@ is a separate leaf precisely so further growth terms can be summed onto it
 laws that consume <span class="math notranslate nohighlight">\(\dot{V}\)</span>.</p>
 <p>The Macaulay bracket on <span class="math notranslate nohighlight">\(T_n\)</span> disables sintering under compression, which
 also keeps <span class="math notranslate nohighlight">\(f\)</span> away from the <span class="math notranslate nohighlight">\(f \to 0\)</span> singularity in the damage law.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">traction_smoothing</span></code> <span class="math notranslate nohighlight">\(\delta &gt; 0\)</span> the bracket is replaced by a ramp
+with a continuous slope: <span class="math notranslate nohighlight">\(T_n^2 / (2\delta)\)</span> for <span class="math notranslate nohighlight">\(0 &lt; T_n &lt; \delta\)</span> and
+<span class="math notranslate nohighlight">\(T_n - \delta/2\)</span> above (still exactly zero for <span class="math notranslate nohighlight">\(T_n \le 0\)</span>, so a separated or
+compressed interface does not grow).  Near coalescence <span class="math notranslate nohighlight">\(q(f^*) \to 0\)</span> makes
+the growth prefactor so large that the implicit solution sits within
+round-off of the <span class="math notranslate nohighlight">\(T_n = 0\)</span> kink, where Newton cycles between the zero-slope
+and the steep branch; with a continuous slope the residual in <span class="math notranslate nohighlight">\(f\)</span> is
+concave and monotone, and Newton converges.  The default <span class="math notranslate nohighlight">\(\delta = 0\)</span> keeps
+the exact bracket.</p>
+<p>The ramp deliberately leaves a permanent offset of <span class="math notranslate nohighlight">\(\delta/2\)</span> above
+<span class="math notranslate nohighlight">\(T_n = \delta\)</span> rather than recovering <span class="math notranslate nohighlight">\(\langle T_n \rangle\)</span> exactly: a <span class="math notranslate nohighlight">\(C^1\)</span>
+ramp that is zero for <span class="math notranslate nohighlight">\(T_n \le 0\)</span> and equals <span class="math notranslate nohighlight">\(T_n\)</span> for <span class="math notranslate nohighlight">\(T_n \ge \delta\)</span> must
+average a slope of one on <span class="math notranslate nohighlight">\((0, \delta)\)</span> while starting at zero and ending at
+one, so its slope overshoots one and it has an inflection. That gives up the
+convexity the convergence argument rests on. Conversely, every convex ramp
+keeps some offset. Choose <span class="math notranslate nohighlight">\(\delta\)</span> small against the tractions of interest
+(e.g. <span class="math notranslate nohighlight">\(0.01\)</span> MPa) and the offset is negligible.</p>
 <section id="inputs">
 <h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">#</a></h2>
 <dl class="simple myst">
@@ -492,6 +510,13 @@ also keeps <span class="math notranslate nohighlight">\(f\)</span> away from the
 <h2>Parameters<a class="headerlink" href="#parameters" title="Link to this heading">#</a></h2>
 <dl class="simple myst">
 <dt><code class="docutils literal notranslate"><span class="pre">diffusivity</span></code> — <code class="docutils literal notranslate"><span class="pre">parameter</span></code> · <code class="docutils literal notranslate"><span class="pre">Scalar</span></code> · <strong>required</strong></dt><dd><p>Lumped grain boundary diffusion parameter D = D_B delta_B Omega / (k theta)</p>
+</dd>
+</dl>
+</section>
+<section id="other-options">
+<h2>Other options<a class="headerlink" href="#other-options" title="Link to this heading">#</a></h2>
+<dl class="simple myst">
+<dt><code class="docutils literal notranslate"><span class="pre">traction_smoothing</span></code> — <code class="docutils literal notranslate"><span class="pre">float</span></code> · default <code class="docutils literal notranslate"><span class="pre">0.0</span></code></dt><dd><p>Width delta (stress units) of the quadratic ramp that replaces the Macaulay bracket on the normal traction; 0 keeps the exact bracket</p>
 </dd>
 </dl>
 </section>
