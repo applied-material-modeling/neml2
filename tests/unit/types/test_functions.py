@@ -38,6 +38,8 @@ from neml2.types import (
     tan,
     triu,
 )
+from neml2.types.functions import matmul_3x3
+from tests.unit._cuda import cpu_and_cuda_coverage
 
 # ---------------------------------------------------------------------------
 # Trigonometric Functions
@@ -72,6 +74,32 @@ def test_acos() -> None:
 def test_atan() -> None:
     s = atan(Scalar(torch.tensor([-2.0, 0.0, 1.0])))
     assert torch.allclose(s.data, torch.atan(torch.tensor([-2.0, 0.0, 1.0])))
+
+
+@cpu_and_cuda_coverage
+def test_matmul_3x3_broadcast_values_and_gradients(device: str) -> None:
+    generator = torch.Generator(device=device).manual_seed(3)
+    opts = {"dtype": torch.float64, "device": device, "generator": generator}
+    a = torch.randn(3, 1, 3, 3, **opts).transpose(-2, -1).requires_grad_()
+    b = torch.randn(1, 5, 3, 3, **opts).requires_grad_()
+
+    reference = a @ b
+    expected = torch.autograd.grad(reference.square().sum(), (a, b))
+    implementations = [matmul_3x3, torch.compile(matmul_3x3, backend="eager", fullgraph=True)]
+    if device == "cuda":
+
+        class Matmul(torch.nn.Module):
+            def forward(self, a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
+                return matmul_3x3(a, b)
+
+        # Non-strict export executes the compiler branch in Python under coverage.
+        implementations.append(torch.export.export(Matmul(), (a, b), strict=False).module())
+
+    for multiply in implementations:
+        result = multiply(a, b)
+        gradients = torch.autograd.grad(result.square().sum(), (a, b))
+        torch.testing.assert_close(result, reference, rtol=1e-12, atol=1e-12)
+        torch.testing.assert_close(gradients, expected, rtol=1e-12, atol=1e-12)
 
 
 # ---------------------------------------------------------------------------
