@@ -11,6 +11,14 @@ $$
 
 with $d$ a characteristic grain or grain boundary length scale.
 
+On a 3D interface the sliding has two tangential components; list both
+(``viscous_sliding_rate = 'rate_1 rate_2'``) and the magnitude is their
+Euclidean norm, $\left| \dot{[\![u]\!]}_t^v \right| = \sqrt{\sum_i
+(\dot{[\![u]\!]}_{t,i}^v)^2}$. The norm is exact (no regularization), so it
+stays meaningful for the very slow sliding of long creep tests; its
+gradient at zero sliding is taken as zero, the symmetric subgradient, as
+for the single component.
+
 The bulk strain rate is the only non-local quantity in the original
 Sham-Needleman model. Assuming nucleation is driven by sliding stress
 concentrations replaces it with this purely local expression, which is
@@ -24,8 +32,8 @@ leave this model out of the composition entirely.
 
 ## Inputs
 
-`viscous_sliding_rate` &mdash; `input` &middot; `Scalar` &middot; **required**
-: Rate of the viscous part of the sliding jump
+`viscous_sliding_rate` &mdash; `input` &middot; `Scalar` &middot; default `viscous_sliding_rate`
+: Rate(s) of the viscous part of the sliding jump: one name for a 2D interface, or the two tangential components on a 3D interface
 
 
 ## Outputs

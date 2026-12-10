@@ -264,6 +264,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecBilinearInterpolation.html">VecBilinearInterpolation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecComponents.html">VecComponents</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecConstantParameter.html">VecConstantParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecFromComponents.html">VecFromComponents</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecInputParameter.html">VecInputParameter</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecParameterToVariable.html">VecParameterToVariable</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecVariableRate.html">VecVariableRate</a></li>
@@ -546,9 +547,9 @@ growth rate vanishes as <span class="math notranslate nohighlight">\(x^\infty_\s
 <p>The more general <strong>SFFK</strong> form (Svoboda–Fischer–Fratzl–Kozeschnik)
 handles multi-component diffusion in the dilute, diffusion-limited
 regime,</p>
-<div class="math-wrapper amsmath docutils container" id="equation-ab3d3638-5215-4497-9f70-ed3bca8d98d5">
-<div class="amsmath math notranslate nohighlight" id="equation-ab3d3638-5215-4497-9f70-ed3bca8d98d5">
-<span class="eqno">(6)<a class="headerlink" href="#equation-ab3d3638-5215-4497-9f70-ed3bca8d98d5" title="Permalink to this equation">#</a></span>\[\begin{align}
+<div class="math-wrapper amsmath docutils container" id="equation-4d4f7787-a951-429e-9665-b3cde5fd6fc3">
+<div class="amsmath math notranslate nohighlight" id="equation-4d4f7787-a951-429e-9665-b3cde5fd6fc3">
+<span class="eqno">(6)<a class="headerlink" href="#equation-4d4f7787-a951-429e-9665-b3cde5fd6fc3" title="Permalink to this equation">#</a></span>\[\begin{align}
 \dot{R}^{(j)} &amp;= \frac{1}{R^{(j)}} \,
   \frac{\Delta G^{(j)}_{\text{chem}}
       + \Delta G^{(j)}_{\text{surf}}
@@ -561,9 +562,9 @@ S^{(j)} &amp;= \sum_{k \in \mathcal{S}_j}
 <p>with <span class="math notranslate nohighlight">\(\Delta x^{(j)}_k = x^{(j)}_k - x^{*,(j)}_k\)</span> and <span class="math notranslate nohighlight">\(D_k\)</span> the matrix
 diffusivity of species <span class="math notranslate nohighlight">\(k\)</span>. The driving force is split into chemical,
 surface, and elastic contributions:</p>
-<div class="math-wrapper amsmath docutils container" id="equation-4f9f2cdf-e044-48d5-bdbd-523cb4863cb3">
-<div class="amsmath math notranslate nohighlight" id="equation-4f9f2cdf-e044-48d5-bdbd-523cb4863cb3">
-<span class="eqno">(7)<a class="headerlink" href="#equation-4f9f2cdf-e044-48d5-bdbd-523cb4863cb3" title="Permalink to this equation">#</a></span>\[\begin{align}
+<div class="math-wrapper amsmath docutils container" id="equation-f83083c7-97f1-4f4c-be88-2cdc922a5128">
+<div class="amsmath math notranslate nohighlight" id="equation-f83083c7-97f1-4f4c-be88-2cdc922a5128">
+<span class="eqno">(7)<a class="headerlink" href="#equation-f83083c7-97f1-4f4c-be88-2cdc922a5128" title="Permalink to this equation">#</a></span>\[\begin{align}
 \Delta G^{(j)}_{\text{chem}} &amp;=
   \sum_{k \in \mathcal{S}_j} \Delta x^{(j)}_k
   \bigl[\mu^{\text{matrix}}_k(x^\infty) - \mu^{\text{equil},(j)}_k\bigr],
@@ -595,9 +596,9 @@ J^{(j)}_{\text{nuc}} =
 \]</div>
 </div>
 <p>with the classical-nucleation-theory expressions</p>
-<div class="math-wrapper amsmath docutils container" id="equation-4aff6f44-fdbf-43d3-94a4-695b2d718fc2">
-<div class="amsmath math notranslate nohighlight" id="equation-4aff6f44-fdbf-43d3-94a4-695b2d718fc2">
-<span class="eqno">(8)<a class="headerlink" href="#equation-4aff6f44-fdbf-43d3-94a4-695b2d718fc2" title="Permalink to this equation">#</a></span>\[\begin{align}
+<div class="math-wrapper amsmath docutils container" id="equation-46bad97c-7ff2-46f2-9b1b-94107208ba7c">
+<div class="amsmath math notranslate nohighlight" id="equation-46bad97c-7ff2-46f2-9b1b-94107208ba7c">
+<span class="eqno">(8)<a class="headerlink" href="#equation-46bad97c-7ff2-46f2-9b1b-94107208ba7c" title="Permalink to this equation">#</a></span>\[\begin{align}
 R^{(j)}_{\text{crit}} &amp;=
   \frac{2 \gamma^{(j)} V_m^{(j)}}{\Delta g^{(j)}_v}, \\
 \Delta G^{*,(j)} &amp;=
