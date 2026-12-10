@@ -32,14 +32,18 @@ import torch
 
 from neml2._accelerator import (
     KNOWN_FAMILIES,
+    THREAD_GRID_BATCH_MAX,
     TOOLCHAIN_CHECKS,
+    _is_rocm,
     check_toolchain,
+    default_batch_max,
     folder_name,
     is_compatible,
     parse_device_spec,
     partition_compatible_devices,
     target_accelerator_family,
 )
+from neml2.settings import DEFAULT_BATCH_MAX
 
 
 class TestParseDeviceSpec:
@@ -161,11 +165,11 @@ class TestCheckToolchain:
     def test_all_known_families_have_a_check(self):
         assert set(TOOLCHAIN_CHECKS) == set(KNOWN_FAMILIES)
 
-    def test_cuda_ok_when_nvcc_on_path(self):
+    def test_cuda_ok_when_nvcc_on_path(self, not_rocm):
         with patch("shutil.which", return_value="/usr/local/cuda/bin/nvcc"):
             check_toolchain("cuda")  # must not raise
 
-    def test_cuda_ok_when_nvcc_under_cuda_home(self, tmp_path):
+    def test_cuda_ok_when_nvcc_under_cuda_home(self, not_rocm, tmp_path):
         (tmp_path / "bin").mkdir()
         (tmp_path / "bin" / "nvcc").touch()
         with (
@@ -174,12 +178,35 @@ class TestCheckToolchain:
         ):
             check_toolchain("cuda")  # must not raise
 
-    def test_cuda_raises_when_missing(self):
+    def test_cuda_raises_when_missing(self, not_rocm):
         with (
             patch("shutil.which", return_value=None),
             patch("torch.utils.cpp_extension.CUDA_HOME", None),
         ):
             with pytest.raises(RuntimeError, match="requires `nvcc`"):
+                check_toolchain("cuda")
+
+    def test_rocm_ok_with_rocm_installation(self, rocm, rocm_home):
+        with patch("torch.utils.cpp_extension.ROCM_HOME", str(rocm_home)):
+            check_toolchain("cuda")  # must not raise
+
+    def test_rocm_does_not_require_nvcc(self, rocm, rocm_home):
+        # On a ROCm build "cuda" is an AMD GPU: the ROCm installation suffices
+        with (
+            patch("shutil.which", return_value=None),
+            patch("torch.utils.cpp_extension.CUDA_HOME", None),
+            patch("torch.utils.cpp_extension.ROCM_HOME", str(rocm_home)),
+        ):
+            check_toolchain("cuda")  # must not raise
+
+    def test_rocm_raises_when_rocm_home_unset(self, rocm):
+        with patch("torch.utils.cpp_extension.ROCM_HOME", None):
+            with pytest.raises(RuntimeError, match="needs a ROCm installation.*all unset"):
+                check_toolchain("cuda")
+
+    def test_rocm_raises_when_rocm_home_has_no_hip_headers(self, rocm, tmp_path):
+        with patch("torch.utils.cpp_extension.ROCM_HOME", str(tmp_path)):
+            with pytest.raises(RuntimeError, match="no include/hip/hip_runtime.h"):
                 check_toolchain("cuda")
 
     def test_xpu_ok_when_available(self):
@@ -205,6 +232,83 @@ class TestCheckToolchain:
         with patch("neml2._accelerator.torch", SimpleNamespace(backends=fake_backends)):
             with pytest.raises(RuntimeError, match="MPS AOTI export requires"):
                 check_toolchain("mps")
+
+
+@pytest.fixture
+def rocm(monkeypatch):
+    """Pretend torch is a ROCm build (AMD GPUs as the ``cuda`` family)."""
+    monkeypatch.setattr(torch.version, "hip", "6.4.43484", raising=False)
+
+
+@pytest.fixture
+def not_rocm(monkeypatch):
+    """Pretend torch is not a ROCm build, whatever this machine's torch is."""
+    monkeypatch.setattr(torch.version, "hip", None, raising=False)
+
+
+@pytest.fixture
+def rocm_home(tmp_path):
+    """A minimal ROCm installation root: just the HIP runtime header."""
+    (tmp_path / "include" / "hip").mkdir(parents=True)
+    (tmp_path / "include" / "hip" / "hip_runtime.h").touch()
+    return tmp_path
+
+
+class TestIsRocm:
+    def test_rocm_build(self, rocm):
+        assert _is_rocm()
+
+    def test_cuda_build(self, not_rocm):
+        assert not _is_rocm()
+
+
+class TestDefaultBatchMax:
+    def test_amd_gpu_gets_the_thread_grid_default(self, rocm):
+        assert default_batch_max(["cuda"]) == THREAD_GRID_BATCH_MAX
+        assert default_batch_max(["cuda:1"]) == THREAD_GRID_BATCH_MAX
+
+    @pytest.mark.parametrize("family", ["hip", "mps", "mps:0"])
+    def test_thread_counted_families_get_the_thread_grid_default(self, not_rocm, family):
+        # Native HIP has the same launch limit as ROCm's ``cuda``; Metal caps
+        # threads per grid axis. Neither depends on the torch build.
+        assert default_batch_max([family]) == THREAD_GRID_BATCH_MAX
+
+    def test_multi_device_takes_the_smallest_default(self, rocm):
+        assert default_batch_max(["cpu", "cuda"]) == THREAD_GRID_BATCH_MAX
+        assert default_batch_max(["xpu", "mps"]) == THREAD_GRID_BATCH_MAX
+
+    @pytest.mark.parametrize("family", ["cpu", "xpu"])
+    def test_group_counted_and_gridless_families_keep_the_default(self, rocm, family):
+        assert default_batch_max([family]) == DEFAULT_BATCH_MAX
+
+    def test_nvidia_gpu_keeps_the_default(self, not_rocm):
+        assert default_batch_max(["cuda"]) == DEFAULT_BATCH_MAX
+        assert default_batch_max(["cuda", "xpu", "cpu"]) == DEFAULT_BATCH_MAX
+
+    def test_compile_model_resolves_the_default_for_its_device(self, rocm, tmp_path, monkeypatch):
+        # No explicit batch_max: compile_model bounds the dynamic dim with the
+        # default for the device the example inputs are on.
+        import torch.nn as nn
+
+        from neml2.models.export import compile_model
+
+        class Identity(nn.Module):
+            def forward(self, x):
+                return x
+
+        seen: list[int] = []
+
+        def _fake_dim(name, *, min, max):
+            seen.append(max)
+            raise RuntimeError("dim-reached")
+
+        monkeypatch.setattr("neml2._accelerator.target_accelerator_family", lambda _: "cuda")
+        monkeypatch.setattr("neml2._accelerator.check_toolchain", lambda fam: None)
+        monkeypatch.setattr("neml2.models.export.Dim", _fake_dim)
+
+        with pytest.raises(RuntimeError, match="dim-reached"):
+            compile_model(Identity(), (torch.zeros(2),), tmp_path / "unused.pt2")
+        assert seen == [THREAD_GRID_BATCH_MAX]
 
 
 class TestExportPreflightBranch:

@@ -290,7 +290,7 @@ Model::Impl::Impl(const std::filesystem::path & artifact_root,
   // a cryptic missing-field error deep in the parser. The canonical value lives
   // in scripts/dependencies.yaml; this literal is kept in sync by dep_manager.py.
   // dependencies: aoti.schema_version
-  static constexpr int kSupportedSchemaVersion = 16;
+  static constexpr int kSupportedSchemaVersion = 17;
   const auto schema_version = meta.value("schema_version", 0);
   _assert(schema_version == kSupportedSchemaVersion,
           "aoti::Model: metadata schema_version=",
@@ -382,6 +382,15 @@ Model::Impl::Impl(const std::filesystem::path & artifact_root,
 
   // Master inputs / outputs.
   _input_names.reserve(meta["inputs"].size());
+  // The dynamic-batch range the graphs were compiled for; null for a
+  // static-batch artifact.
+  _assert(meta.contains("batch_max"),
+          "aoti::Model: metadata in '",
+          meta_path.string(),
+          "' has no 'batch_max'. Regenerate the artifact via `neml2-compile`.");
+  if (!meta["batch_max"].is_null())
+    _batch_max = meta["batch_max"].get<int64_t>();
+
   _input_base_shapes.reserve(meta["inputs"].size());
   _input_sizes.reserve(meta["inputs"].size());
   _input_offsets.reserve(meta["inputs"].size());
@@ -982,6 +991,12 @@ const std::vector<std::vector<int64_t>> &
 Model::input_sub_batch_shapes() const noexcept
 {
   return _impl->input_sub_batch_shapes();
+}
+
+std::optional<int64_t>
+Model::batch_max() const noexcept
+{
+  return _impl->batch_max();
 }
 
 const std::vector<std::vector<int64_t>> &

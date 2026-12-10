@@ -31,10 +31,11 @@ from ...schema import HitSchema, output, parameter, parameters, var_inputs
 from ...types import (
     R2,
     SR2,
+    PrimitiveTensor,
     Scalar,
     TensorWrapper,
 )
-from ..chain_rule import ChainRuleDict, SecondOrderChainRuleDict
+from ..chain_rule import ChainRuleAction, ChainRuleDict, SecondOrderChainRuleDict
 from ..model import Model
 
 
@@ -59,7 +60,7 @@ class _LinearCombination(Model):
     # tangents through ``actions_1`` with no g'' contribution.
     SUPPORTS_SECOND_ORDER = True
 
-    _value_type: type[TensorWrapper]
+    _value_type: type[PrimitiveTensor]
 
     _from_vars: list[str]
     _to: str
@@ -131,11 +132,42 @@ class _LinearCombination(Model):
         out = result + offset
         if v is None:
             return out
-        actions_1 = {
+        actions_1: dict[str, ChainRuleAction] = {
             fv: (lambda V, w=w: w * V) for fv, w in zip(self._from_vars, weights, strict=True)
         }
-        # Linear ⇒ no actions_2 needed; propagate_tangents handles the v/v2/vh
-        # dispatch and the right-length return tuple.
+        # Promoted (mode 3/4) coefficients are runtime inputs too. A promoted weight makes the
+        # term w_i v_i bilinear: d out / d w_i = v_i. A promoted offset adds the Scalar b to
+        # every component exactly as the forward does: d out / d b = 1. Coefficients promoted
+        # to one input name (a broadcast weight, or e.g. ``weights = 'w 1'`` with
+        # ``offset = 'w'``) share it, so their contributions sum.
+        coefs: dict[str, TensorWrapper] = {}
+
+        def add_coef(input_name: str, c: TensorWrapper) -> None:
+            coefs[input_name] = coefs[input_name] + c if input_name in coefs else c
+
+        promoted_weights: set[str] = set()
+        names = self.weight * n_from if len(self.weight) == 1 else self.weight
+        for wname, x in zip(names, inputs, strict=True):
+            pparam = self._promoted_params.get(wname)
+            if pparam is not None:
+                promoted_weights.add(pparam.input_name)
+                add_coef(pparam.input_name, x)
+        pparam = self._promoted_params.get("offset")
+        if pparam is not None:
+            one = Scalar.ones(dtype=out.dtype, device=out.device)
+            add_coef(pparam.input_name, self._value_type.zeros_like(out) + one)
+        for input_name, c in coefs.items():
+            actions_1[input_name] = lambda V, c=c: c * V
+        # The bilinear w_i v_i cross term is a second-order action this leaf does not provide,
+        # so second-order requests with a promoted weight fail loudly instead of silently
+        # dropping it. With fixed weights the model is linear in its inputs (a promoted offset
+        # included), so no second-order actions are needed; propagate_tangents handles the
+        # v/v2/vh dispatch and the right-length return tuple.
+        if promoted_weights and (v2 is not None or vh is not None):
+            raise NotImplementedError(
+                f"{type(self).__name__}: second-order tangents with promoted weights "
+                f"{sorted(promoted_weights)} are not implemented"
+            )
         return out, *self.propagate_tangents(v, self._to, actions_1, output=out, v2=v2, vh=vh)
 
 

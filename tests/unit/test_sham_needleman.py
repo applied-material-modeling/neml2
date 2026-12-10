@@ -651,3 +651,36 @@ def test_negative_traction_smoothing_is_rejected():
             "[Models]\n  [model]\n    type = DiffusiveCavityGrowthRate\n"
             "    diffusivity = 1.0\n    traction_smoothing = -0.01\n  []\n[]"
         ).get_model("model")
+
+
+def _sliding_strain_rate(components: str):
+    return load_string(
+        "[Models]\n  [model]\n    type = SlidingDrivenStrainRate\n"
+        f"    viscous_sliding_rate = '{components}'\n    length_scale = 0.5\n  []\n[]"
+    ).get_model("model")
+
+
+def test_sliding_strain_rate_is_finite_and_zero_with_no_sliding():
+    """Both components at rest sit on the norm's kink: the value, the chain-rule tangents,
+    and autograd's gradient through the value must all be finite and zero (no sqrt(0) or
+    0/0 leaking into either derivative path)."""
+    model = _sliding_strain_rate("rate_1 rate_2")
+    raw = [torch.zeros((), dtype=torch.float64, requires_grad=True) for _ in range(2)]
+    seeds = {n: {n: Scalar(torch.ones(1, dtype=torch.float64))} for n in ("rate_1", "rate_2")}
+    rate, v_out = model(*(Scalar(r) for r in raw), v=seeds)
+
+    assert rate.data.item() == 0.0
+    for name in ("rate_1", "rate_2"):
+        tangent = v_out["strain_rate"][name].data
+        assert torch.isfinite(tangent).all()
+        assert (tangent == 0.0).all()
+    grads = torch.autograd.grad(rate.data, raw)
+    for g in grads:
+        assert torch.isfinite(g).all()
+        assert g.item() == 0.0
+
+
+@pytest.mark.parametrize("components", ["", "rate_1 rate_2 rate_3"])
+def test_sliding_strain_rate_rejects_other_component_counts(components: str):
+    with pytest.raises(ValueError, match="one .2D interface. or two .3D interface."):
+        _sliding_strain_rate(components)

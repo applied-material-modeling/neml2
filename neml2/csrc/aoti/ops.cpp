@@ -34,6 +34,7 @@
 
 // at::infer_size (broadcast two shapes) for the common-batch computation.
 #include <ATen/ExpandUtils.h>
+#include <c10/util/accumulate.h>
 
 // param_vjp runs an AOTI loader directly (the other ops delegate loader calls to
 // jacobian.cpp); pull in the full loader type for ->run().
@@ -129,6 +130,20 @@ Model::Impl::_prepare_inputs(const std::map<std::string, at::Tensor> & inputs) c
     _validate_input_shape(k, it->second);
     state[n] = it->second.contiguous();
     dyn = at::infer_size(dyn, _dynamic_batch_shape_of(k, state[n]));
+  }
+  // Inductor compiled the graphs for dynamic batches up to `batch_max` and
+  // specialized the kernels to that range (32-bit indexing when every tensor
+  // fits), so a larger batch would run them outside it.
+  if (_batch_max)
+  {
+    const int64_t rows = c10::multiply_integers(dyn);
+    _assert(rows <= *_batch_max,
+            "aoti::Model: the dynamic batch has ",
+            rows,
+            " entries, more than the artifact's batch_max=",
+            *_batch_max,
+            ". Split the batch (neml2::aoti::DispatchedModel chunks to batch_max), or "
+            "recompile with a larger `neml2-compile --batch-max`.");
   }
   // Second pass: lift every input's dynamic batch to the common shape, leaving
   // its sub-batch and base axes untouched -- a batch-independent input (e.g. a

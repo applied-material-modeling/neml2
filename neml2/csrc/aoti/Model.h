@@ -211,6 +211,15 @@ public:
   /// outputs too.
   const std::vector<std::vector<int64_t>> & output_sub_batch_shapes() const noexcept;
 
+  /// Largest dynamic batch the artifact was compiled for (`neml2-compile
+  /// --batch-max`), or `std::nullopt` for a static-batch artifact. Inductor
+  /// specializes the kernels to this range -- it picks 32-bit indexing when
+  /// every tensor fits -- so every op rejects a call whose dynamic batch (the
+  /// product of its leading plain-batch extents) is larger, rather than run
+  /// the kernels outside it. `DispatchedModel` splits a larger batch into
+  /// chunks of at most this size.
+  std::optional<int64_t> batch_max() const noexcept;
+
   /// Evaluate the model. `inputs` is keyed by the names returned by
   /// `input_names()` and shaped `(*B, *sub_batch_shape, *base_shape)` (see
   /// `input_sub_batch_shapes()`); missing keys throw and a non-canonical

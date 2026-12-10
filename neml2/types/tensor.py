@@ -265,7 +265,7 @@ class Tensor:
         """
         shape = (*batch_shape, *sub_batch_shape, *base_shape)
         data = (
-            torch.zeros(*shape, dtype=dtype, device=device)
+            torch.zeros(tuple(shape), dtype=dtype, device=device)
             if shape
             else torch.zeros((), dtype=dtype, device=device)
         )

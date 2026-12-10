@@ -154,7 +154,7 @@ class Scalar(PrimitiveTensor):
         dtype: torch.dtype | None = None,
         device: torch.device | str | None = None,
     ) -> Scalar:
-        return cls(torch.zeros(*shape, dtype=dtype or torch.float64, device=device))
+        return cls(torch.zeros(tuple(shape), dtype=dtype or torch.float64, device=device))
 
     @classmethod
     def ones(
@@ -163,7 +163,7 @@ class Scalar(PrimitiveTensor):
         dtype: torch.dtype | None = None,
         device: torch.device | str | None = None,
     ) -> Scalar:
-        return cls(torch.ones(*shape, dtype=dtype or torch.float64, device=device))
+        return cls(torch.ones(tuple(shape), dtype=dtype or torch.float64, device=device))
 
     @classmethod
     def full(

@@ -131,6 +131,7 @@ from .VariableRate import (
     VecVariableRate,
 )
 from .VecComponents import VecComponents
+from .VecFromComponents import VecFromComponents
 from .WR2ExplicitExponentialTimeIntegration import WR2ExplicitExponentialTimeIntegration
 from .WR2ImplicitExponentialTimeIntegration import WR2ImplicitExponentialTimeIntegration
 
@@ -223,5 +224,6 @@ __all__ = [
     "R2VariableRate",
     "ScalarVariableRate",
     "VecComponents",
+    "VecFromComponents",
     "VecVariableRate",
 ]

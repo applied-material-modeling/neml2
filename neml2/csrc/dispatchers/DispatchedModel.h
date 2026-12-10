@@ -27,6 +27,7 @@
 #include <filesystem>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -158,6 +159,10 @@ public:
   /// Same as @ref neml2::aoti::Model::derivative_forms.
   const std::map<std::string, std::map<std::string, std::string>> &
   derivative_forms() const noexcept;
+  /// Largest dynamic batch the artifact was compiled for (see
+  /// @ref neml2::aoti::Model::batch_max). Each chunk is capped at it, whatever
+  /// the scheduler's batch size, so a larger call is always split.
+  std::optional<int64_t> batch_max() const noexcept;
   /// Per-promoted-parameter natural base shape, keyed by qualified name (the
   /// unified parameter surface; forwards to the primary device copy, all agree).
   const std::map<std::string, std::vector<int64_t>> & parameter_base_shapes() const noexcept;

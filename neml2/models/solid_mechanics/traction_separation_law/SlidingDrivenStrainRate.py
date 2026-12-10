@@ -27,8 +27,8 @@
 from __future__ import annotations
 
 from ....factory import register_neml2_object
-from ....schema import HitSchema, input, output, parameter
-from ....types import Scalar, sign
+from ....schema import HitSchema, output, parameter, var_inputs
+from ....types import Scalar, gt, sign, sqrt, where
 from ....types import abs as tensor_abs
 from ...chain_rule import ChainRuleAction, ChainRuleDict
 from ...model import Model
@@ -44,6 +44,14 @@ class SlidingDrivenStrainRate(Model):
 
     with $d$ a characteristic grain or grain boundary length scale.
 
+    On a 3D interface the sliding has two tangential components; list both
+    (``viscous_sliding_rate = 'rate_1 rate_2'``) and the magnitude is their
+    Euclidean norm, $\left| \dot{[\![u]\!]}_t^v \right| = \sqrt{\sum_i
+    (\dot{[\![u]\!]}_{t,i}^v)^2}$. The norm is exact (no regularization), so it
+    stays meaningful for the very slow sliding of long creep tests; its
+    gradient at zero sliding is taken as zero, the symmetric subgradient, as
+    for the single component.
+
     The bulk strain rate is the only non-local quantity in the original
     Sham-Needleman model. Assuming nucleation is driven by sliding stress
     concentrations replaces it with this purely local expression, which is
@@ -57,10 +65,13 @@ class SlidingDrivenStrainRate(Model):
     """
 
     hit = HitSchema(
-        input(
+        var_inputs(
             "viscous_sliding_rate",
             Scalar,
-            "Rate of the viscous part of the sliding jump",
+            "Rate(s) of the viscous part of the sliding jump: one name for a 2D interface, "
+            "or the two tangential components on a 3D interface",
+            default=["viscous_sliding_rate"],
+            attr="_rate_vars",
         ),
         output("strain_rate", Scalar, "Effective strain rate driving cavity nucleation"),
         parameter(
@@ -73,26 +84,51 @@ class SlidingDrivenStrainRate(Model):
     )
 
     d: Scalar
+    _rate_vars: list[str]
+
+    def __post_init__(self) -> None:
+        # One sliding component on a 2D interface, two tangential components on a 3D one.
+        if len(self._rate_vars) not in (1, 2):
+            raise ValueError(
+                f"{type(self).__name__}: viscous_sliding_rate must list one (2D interface) or "
+                f"two (3D interface) tangential components, got {len(self._rate_vars)}: "
+                f"{self._rate_vars!r}"
+            )
 
     def forward(  # type: ignore[override]
         self,
-        slip_rate: Scalar,
-        *promoted_params: Scalar,
+        *args: Scalar,
         v: ChainRuleDict | None = None,
     ) -> Scalar | tuple[Scalar, ChainRuleDict]:
+        n = len(self._rate_vars)
+        rates, promoted_params = args[:n], args[n:]
         d = self._get_param("d", promoted_params, Scalar)
 
-        rate = tensor_abs(slip_rate) / d
+        if n == 1:
+            magnitude = tensor_abs(rates[0])
+            # d|x|/dx = sign(x); sign(0) = 0 picks the subgradient at the kink,
+            # which is the symmetric choice and keeps the pushforward bounded.
+            slopes = [sign(rates[0])]
+        else:
+            squares = rates[0] * rates[0]
+            for r in rates[1:]:
+                squares = squares + r * r
+            moving = gt(squares, 0.0)
+            one = Scalar.from_value(1.0, like=squares)
+            # sqrt of a safe base, so neither the value nor autograd sees sqrt(0)
+            safe = sqrt(where(moving, squares, one))
+            magnitude = where(moving, safe, squares)
+            zero = Scalar.from_value(0.0, like=squares)
+            slopes = [where(moving, r / safe, zero) for r in rates]
+
+        rate = magnitude / d
 
         if v is None:
             return rate
 
-        # d|x|/dx = sign(x); sign(0) = 0 picks the subgradient at the kink,
-        # which is the symmetric choice and keeps the pushforward bounded.
-        dr_dslip = sign(slip_rate) / d
-
         actions: dict[str, ChainRuleAction] = {
-            "viscous_sliding_rate": lambda V, c=dr_dslip: c * V,
+            name: (lambda V, c=slope / d: c * V)
+            for name, slope in zip(self._rate_vars, slopes, strict=True)
         }
         if "d" in self._promoted_params:
             dr_dd = -rate / d

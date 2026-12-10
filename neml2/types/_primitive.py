@@ -215,7 +215,7 @@ class PrimitiveTensor(TensorWrapper):
         device: torch.device | str | None = None,
     ) -> Self:
         """Zero-filled wrapper of dynamic shape ``batch`` and base ``cls.BASE_SHAPE``."""
-        return cls(torch.zeros(*batch, *cls.BASE_SHAPE, dtype=dtype, device=device))
+        return cls(torch.zeros((*batch, *cls.BASE_SHAPE), dtype=dtype, device=device))
 
     @classmethod
     def zeros_like(
@@ -262,7 +262,7 @@ class PrimitiveTensor(TensorWrapper):
         device: torch.device | str | None = None,
     ) -> Self:
         """Ones-filled wrapper of dynamic shape ``batch`` and base ``cls.BASE_SHAPE``."""
-        return cls(torch.ones(*batch, *cls.BASE_SHAPE, dtype=dtype, device=device))
+        return cls(torch.ones((*batch, *cls.BASE_SHAPE), dtype=dtype, device=device))
 
     @classmethod
     def full(
@@ -283,7 +283,7 @@ class PrimitiveTensor(TensorWrapper):
         device: torch.device | str | None = None,
     ) -> Self:
         """Wrapper of given shape with undefined data."""
-        return cls(torch.empty(*batch, *cls.BASE_SHAPE, dtype=dtype, device=device))
+        return cls(torch.empty((*batch, *cls.BASE_SHAPE), dtype=dtype, device=device))
 
     # ---- generic fill template ----
 
