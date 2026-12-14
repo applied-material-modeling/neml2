@@ -91,14 +91,11 @@ N0 = 1e24
 []
 
 [Solvers]
-  # abs_tol is in units of the number density per unit radius (1/um^4); the
-  # smallest bins are 2.5e-4 um wide, so per-bin values (and the residual
-  # round-off floor) are up to ~4e3 times larger than a count per bin.
   [newton]
     type = Newton
     linear_solver = 'lu'
     rel_tol = 1e-10
-    abs_tol = 1e-5
+    abs_tol = 1e-10
     max_its = 100
   []
   [lu]
