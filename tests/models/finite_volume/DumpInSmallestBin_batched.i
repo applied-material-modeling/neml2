@@ -1,7 +1,8 @@
 # Batched-magnitude variant of DumpInSmallestBin.i: ``magnitude`` carries a
 # leading batch axis (size 3, e.g. a per-temperature KWN sweep) while
-# cell_centers stays a global per-cell sub-batch (3 cells). The output must be
-# batched (3, 3) with the magnitude in the first cell of each batch entry. This
+# cell_centers and cell_width stay global per-cell sub-batches (3 cells). The
+# output must be batched (3, 3) with magnitude / dx_0 in the first cell of each
+# batch entry. This
 # guards the zero-tail broadcast in DumpInSmallestBin.forward -- sourcing the
 # tail from cell_centers (no batch dim) regressed the value path on a cat rank
 # mismatch.
@@ -25,9 +26,13 @@
     type = Python
     expr = 'Scalar(torch.tensor([0.1, 0.5, 1.0]), sub_batch_ndim=1)'
   []
+  [dx]
+    type = Python
+    expr = 'Scalar(torch.tensor([0.5, 1.0, 2.0]), sub_batch_ndim=1)'
+  []
   [source]
     type = Python
-    expr = 'Scalar(torch.tensor([[2.5, 0.0, 0.0], [3.5, 0.0, 0.0], [5.0, 0.0, 0.0]]), sub_batch_ndim=1)'
+    expr = 'Scalar(torch.tensor([[5.0, 0.0, 0.0], [7.0, 0.0, 0.0], [10.0, 0.0, 0.0]]), sub_batch_ndim=1)'
   []
 []
 
@@ -36,6 +41,7 @@
     type = DumpInSmallestBin
     magnitude = 'state/mag'
     cell_centers = 'centers'
+    cell_width = 'dx'
     dumped_source = 'state/source'
   []
 []

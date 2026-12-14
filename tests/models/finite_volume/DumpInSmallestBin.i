@@ -1,6 +1,6 @@
-# Translated from tests/unit/models/finite_volume/DumpInSmallestBin.i.
-# magnitude is a global Scalar (no sub-batch); cell_centers and the
-# dumped_source output carry sub_batch_ndim=1 (3 cells).
+# magnitude is a global Scalar (no sub-batch); cell_centers, cell_width and the
+# dumped_source output carry sub_batch_ndim=1 (3 cells). The source is the cell
+# average magnitude / dx_0 = 2.5 / 0.5 in the first cell.
 [Drivers]
   [unit]
     type = ModelUnitTest
@@ -21,9 +21,13 @@
     type = Python
     expr = 'Scalar(torch.tensor([0.1, 0.5, 1.0]), sub_batch_ndim=1)'
   []
+  [dx]
+    type = Python
+    expr = 'Scalar(torch.tensor([0.5, 1.0, 2.0]), sub_batch_ndim=1)'
+  []
   [source]
     type = Python
-    expr = 'Scalar(torch.tensor([2.5, 0.0, 0.0]), sub_batch_ndim=1)'
+    expr = 'Scalar(torch.tensor([5.0, 0.0, 0.0]), sub_batch_ndim=1)'
   []
 []
 
@@ -32,6 +36,7 @@
     type = DumpInSmallestBin
     magnitude = 'state/mag'
     cell_centers = 'centers'
+    cell_width = 'dx'
     dumped_source = 'state/source'
   []
 []

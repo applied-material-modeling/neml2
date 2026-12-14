@@ -57,6 +57,7 @@
     number_density = 'z'
     volume_fraction = 'vf'
     radius = 'R'
+    cell_width = 1.0
   []
   [model]
     type = ComposedModel

@@ -20,6 +20,7 @@
     number_density = 'x'
     volume_fraction = 'vf'
     radius = 'R'
+    cell_width = 1.0
   []
   [rate]
     type = ScalarLinearCombination
@@ -46,6 +47,7 @@
     number_density = 'x'
     volume_fraction = 'vf'
     radius = 'R'
+    cell_width = 1.0
   []
   [model]
     type = ComposedModel

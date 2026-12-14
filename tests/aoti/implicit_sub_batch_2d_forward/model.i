@@ -55,12 +55,14 @@
     number_density = 'z'
     volume_fraction = 'vf_inner'
     radius = 'R_inner'
+    cell_width = 1.0
   []
   [vf]
     type = PrecipitateVolumeFraction
     number_density = 'vf_inner'
     volume_fraction = 'vf'
     radius = 'R_outer'
+    cell_width = 1.0
   []
   [model]
     type = ComposedModel
