@@ -71,20 +71,19 @@ class DumpInSmallestBin(Model):
     def forward(self, *inputs, v: ChainRuleDict | None = None):  # type: ignore[override]
         mag = inputs[0]
         promoted_params = inputs[1:]
-        # cell_centers and cell_width carry an N-cell axis. The HIT-stored
-        # parameter loses its declared sub_batch_ndim metadata (the tensor is
-        # stored as a bare nn.Parameter and re-wrapped with sub_batch_ndim=0 on
-        # access), so retag here to view that trailing axis as the per-cell
-        # sub-batch.
+        # A per-cell parameter read back from HIT may surface without its
+        # sub_batch_ndim tag; retag so the trailing axis is the cell axis. A
+        # scalar width (uniform grid) has no cell axis and is used as is.
         centers = self._get_param("cell_centers", promoted_params, Scalar)
         if centers.sub_batch_ndim == 0:
             centers = centers.sub_batch.retag(1)
         N = int(centers.sub_batch_shape[-1])
         dx = self._get_param("cell_width", promoted_params, Scalar)
-        if dx.sub_batch_ndim == 0:
+        if dx.sub_batch_ndim == 0 and dx.ndim > 0:
             dx = dx.sub_batch.retag(1)
+        per_cell = dx.sub_batch_ndim > 0
         # Width of the first cell as a global Scalar (sub_batch=0).
-        inv_dx0 = 1.0 / dx.sub_batch[0]
+        inv_dx0 = 1.0 / (dx.sub_batch[0] if per_cell else dx)
 
         # Lift mag / dx_0 (sub_batch=0) to a per-cell Scalar of size 1 and
         # append a zero tail occupying cells [1, N). The tail is built from
@@ -116,7 +115,7 @@ class DumpInSmallestBin(Model):
             coef = -mag * inv_dx0 * inv_dx0
 
             def dx_action(V: Scalar) -> Scalar:
-                return lift(coef * fullify(V).sub_batch[0])
+                return lift(coef * (fullify(V).sub_batch[0] if per_cell else V))
 
             actions[dx_nlp.input_name] = dx_action
 
