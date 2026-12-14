@@ -47,7 +47,7 @@ clang_format:
     - .pre-commit-config.yaml
 
 ruff:
-  version: "0.17.6"
+  version: "0.17.7"
   files:
     - .pre-commit-config.yaml
     - pyproject.toml
