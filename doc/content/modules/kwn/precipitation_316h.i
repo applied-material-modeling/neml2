@@ -180,12 +180,14 @@ N_a = 6.02214076e23
   [vol_fraction_C]
     type = PrecipitateVolumeFraction
     radius = 'centers'
+    cell_width = 'dx'
     number_density = 'number_density_C'
     volume_fraction = 'vf_C'
   []
   [vol_fraction_L]
     type = PrecipitateVolumeFraction
     radius = 'centers'
+    cell_width = 'dx'
     number_density = 'number_density_L'
     volume_fraction = 'vf_L'
   []
@@ -324,12 +326,14 @@ N_a = 6.02214076e23
     type = DumpInSmallestBin
     magnitude = 'J_C'
     cell_centers = 'centers'
+    cell_width = 'dx'
     dumped_source = 'nuc_flux_C'
   []
   [nuc_flux_L]
     type = DumpInSmallestBin
     magnitude = 'J_L'
     cell_centers = 'centers'
+    cell_width = 'dx'
     dumped_source = 'nuc_flux_L'
   []
 

@@ -33,13 +33,23 @@ concentrations are stored as mole fractions $x_k$ over the union
 $\mathcal{S} = \bigcup_j \mathcal{S}_j$ of species that participate in
 any precipitate reaction.
 
+The number density $n^{(j)}_i$ is a density per unit radius: the cell
+average of $n^{(j)}(R)$ over bin $i$, with units of $L^{-4}$ (number per
+unit volume per unit radius). This is the quantity the finite-volume
+operators advect, so on any grid, uniform or not, the number of
+precipitates per unit volume is
+
+$$
+N^{(j)} = \sum_i n_i^{(j)} \, \Delta R_i^{(j)}.
+$$
+
 ### Mass conservation
 
 The volume fraction of precipitate $(j)$ is the third moment of its
 number-density distribution,
 
 $$
-f^{(j)} = \sum_i \tfrac{4}{3}\pi \left(R_i^{(j)}\right)^3 n_i^{(j)},
+f^{(j)} = \sum_i \tfrac{4}{3}\pi \left(R_i^{(j)}\right)^3 n_i^{(j)} \, \Delta R_i^{(j)},
 $$
 
 and the current matrix concentration of species $k$ follows from the
@@ -178,7 +188,8 @@ For most systems $R_{\text{crit}}$ is much smaller than the smallest
 cell size used in a practical finite-volume discretization. The Dirac
 delta at $R^{(j)}_{\text{crit}}$ is therefore approximated discretely
 by `DumpInSmallestBin` from the [](modules-finite-volume) module,
-which deposits the entire flux magnitude into the smallest bin.
+which deposits the cell average $J^{(j)} / \Delta R^{(j)}_0$ into the
+smallest bin, so that $N^{(j)}$ grows by exactly $J^{(j)}$ per unit time.
 :::
 
 ## Catalog
@@ -190,7 +201,7 @@ used in isolation.
 
 | Type                                                       | Role                                                                                       |
 | :--------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
-| [](models-PrecipitateVolumeFraction)                       | Sums $\tfrac{4}{3}\pi (R_i^{(j)})^3 n_i^{(j)}$ over bins to obtain $f^{(j)}$               |
+| [](models-PrecipitateVolumeFraction)                       | Sums $\tfrac{4}{3}\pi (R_i^{(j)})^3 n_i^{(j)} \Delta R_i^{(j)}$ over bins to obtain $f^{(j)}$ |
 | [](models-CurrentConcentration)                            | Mass-balance closure for $x^\infty_k$ given the precipitate populations                    |
 | [](models-ProjectedDiffusivitySum)                         | Computes the multi-species sum $S^{(j)}$ shared by SFFK and nucleation                     |
 | [](models-ChemicalGibbsFreeEnergyDifference)               | Assembles $\Delta G^{(j)}_{\text{chem}}$ from per-species potentials                       |
@@ -219,12 +230,16 @@ advanced in time by an `ImplicitUpdate` Newton solve.
 
 ### Walkthrough
 
+- The solution variable `number_density` is the density per unit
+  $\xi$, $\tilde{n} = n \, \mathrm{d}R/\mathrm{d}\xi$, so
+  $n \, \Delta R = \tilde{n} \, \Delta \xi$ and the initial condition is
+  the initial count per bin divided by `dx`.
 - [](models-PrecipitateVolumeFraction) (`volume_fraction`) integrates
-  the *physical* number density `true_number_density` over the
+  `number_density` against the uniform $\xi$ widths `dx` at the
   physical bin centers `true_centers` to give the precipitate volume
-  fraction `vf`. The unscale step below converts the solution variable
-  `number_density` (which lives on the scaled grid) into
-  `true_number_density` by multiplying by the inverse Jacobian.
+  fraction `vf`. The outer `unscale` step converts `number_density`
+  into the physical density per unit radius `true_number_density` by
+  multiplying by the inverse Jacobian, for post-processing.
 - [](models-CurrentConcentration) (`x_Cu`) closes the matrix
   composition with $x^\infty_{\text{Cu}} = (x_{0,\text{Cu}} - f\,
   x^{(j)}_{\text{Cu}}) / (1 - f)$, given the initial Cu mole fraction
@@ -263,7 +278,8 @@ To add nucleation, the same skeleton is augmented with
 [](models-NucleationBarrierAndCriticalRadius),
 [](models-ZeldovichFactor), [](models-KineticFactor), and
 [](models-NucleationFluxMagnitude); the source term is then dumped
-into the smallest bin and added to the flux divergence via a
+into the smallest bin (as $J / \Delta\xi_0$, since the unknown is a
+density per unit $\xi$) and added to the flux divergence via a
 `ScalarLinearCombination`. The full composition lives in
 `tests/regression/kwn/growth-nucleation-scaled/model.i`.
 
