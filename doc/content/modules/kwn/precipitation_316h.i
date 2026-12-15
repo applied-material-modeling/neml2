@@ -27,13 +27,14 @@ N_a = 6.02214076e23
     type = Python
     expr = 'Scalar(torch.tensor([773.0, 773.15, 823.15, 873.15, 923.15], dtype=torch.float64), sub_batch_ndim=1)'
   []
+  # Carbide tables: FCC + M23C6 equilibrium at the initial matrix composition (Thermo-Calc, TCFE13)
   [Cr_eq_y]
     type = Python
-    expr = 'Scalar(torch.tensor([0.1564, 0.1564, 0.1569, 0.1575, 0.1583], dtype=torch.float64), sub_batch_ndim=1)'
+    expr = 'Scalar(torch.tensor([0.15856, 0.15856, 0.15862, 0.15868, 0.15876], dtype=torch.float64), sub_batch_ndim=1)'
   []
   [C_eq_y]
     type = Python
-    expr = 'Scalar(torch.tensor([7.25e-8, 7.25e-8, 2.92e-7, 9.48e-7, 2.97e-6], dtype=torch.float64), sub_batch_ndim=1)'
+    expr = 'Scalar(torch.tensor([4.2159e-08, 4.2159e-08, 1.9893e-07, 7.7916e-07, 2.6079e-06], dtype=torch.float64), sub_batch_ndim=1)'
   []
   [Mo_eq_y]
     type = Python
@@ -41,11 +42,11 @@ N_a = 6.02214076e23
   []
   [Cr_p_C_y]
     type = Python
-    expr = 'Scalar(torch.tensor([0.6985, 0.6985, 0.6905, 0.6832, 0.6752], dtype=torch.float64), sub_batch_ndim=1)'
+    expr = 'Scalar(torch.tensor([0.69815, 0.69815, 0.69044, 0.68263, 0.67488], dtype=torch.float64), sub_batch_ndim=1)'
   []
   [C_p_C_y]
     type = Python
-    expr = 'Scalar(torch.tensor([0.0513, 0.0513, 0.0513, 0.0513, 0.0513], dtype=torch.float64), sub_batch_ndim=1)'
+    expr = 'Scalar(torch.tensor([0.051335, 0.051335, 0.051321, 0.051317, 0.051329], dtype=torch.float64), sub_batch_ndim=1)'
   []
   [Mo_p_L_y]
     type = Python
@@ -53,7 +54,7 @@ N_a = 6.02214076e23
   []
   [dx_C_Cr_y]
     type = Python
-    expr = 'Scalar(torch.tensor([0.5421, 0.5421, 0.5336, 0.5257, 0.5169], dtype=torch.float64), sub_batch_ndim=1)'
+    expr = 'Scalar(torch.tensor([0.53959, 0.53959, 0.53182, 0.52395, 0.51613], dtype=torch.float64), sub_batch_ndim=1)'
   []
   [dx_L_Mo_y]
     type = Python
