@@ -5,19 +5,22 @@
 
 Compute the precipitate volume fraction from a discrete size distribution.
 
-For a discrete distribution with per-bin radius $R_i$ and per-bin
-number density $n_i$, the precipitate volume fraction is
+The number density $n_i$ is a density per unit radius (units of
+$L^{-4}$), the cell average over bin $i$ of radius $R_i$ and width
+$\Delta R_i$. The precipitate volume fraction is
 
 $$
-f = \sum_i \tfrac{4}{3} \pi R_i^3 \, n_i
+f = \sum_i \tfrac{4}{3} \pi R_i^3 \, n_i \, \Delta R_i
 $$
 
-where the sum runs over all precipitate size bins.
+where the sum runs over all precipitate size bins. On a transformed grid
+pass the transformed density and widths with the true radii, since
+$n \, \Delta R = \tilde{n} \, \Delta \xi$.
 
 ## Inputs
 
 `number_density` &mdash; `input` &middot; `Scalar` &middot; **required**
-: Number density per size bin
+: Number density per unit radius in each size bin
 
 
 ## Outputs
@@ -30,4 +33,7 @@ where the sum runs over all precipitate size bins.
 
 `radius` &mdash; `parameter` &middot; `Scalar` &middot; **required**
 : Precipitate radius per size bin
+
+`cell_width` &mdash; `parameter` &middot; `Scalar` &middot; **required**
+: Width of each size bin in the radius coordinate
 

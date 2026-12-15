@@ -450,12 +450,15 @@ data-aria-dark="Switch to auto color mode">
           <section class="tex2jax_ignore mathjax_ignore" id="dumpinsmallestbin">
 <span id="models-dumpinsmallestbin"></span><h1>DumpInSmallestBin<a class="headerlink" href="#dumpinsmallestbin" title="Link to this heading">#</a></h1>
 <p><strong>Source:</strong> <code class="docutils literal notranslate"><span class="pre">models/finite_volume/DumpInSmallestBin.py</span></code></p>
-<p>Dump the source magnitude into the smallest cell-center bin.</p>
-<p><code class="docutils literal notranslate"><span class="pre">magnitude</span></code> is a global Scalar (no sub-batch); <code class="docutils literal notranslate"><span class="pre">cell_centers</span></code> carries
-the per-cell sub-batch axis (<code class="docutils literal notranslate"><span class="pre">sub_batch_ndim=1</span></code>, size <span class="math notranslate nohighlight">\(N\)</span>); the output
-<code class="docutils literal notranslate"><span class="pre">dumped_source</span></code> has the same per-cell sub-batch with first-cell value =
-<code class="docutils literal notranslate"><span class="pre">magnitude</span></code> and zero elsewhere. <code class="docutils literal notranslate"><span class="pre">magnitude</span></code> therefore couples densely
-with the per-cell output – declared in <code class="docutils literal notranslate"><span class="pre">list_deriv</span></code>.</p>
+<p>Dump a point source into the smallest cell as its cell average.</p>
+<p>A source <span class="math notranslate nohighlight">\(m \, \delta(x - x_0)\)</span> located in the first cell, of width
+<span class="math notranslate nohighlight">\(\Delta x_0\)</span>, has cell average <span class="math notranslate nohighlight">\(m / \Delta x_0\)</span> there and zero elsewhere,
+so the cell-averaged field gains <span class="math notranslate nohighlight">\(m\)</span> per unit time when integrated over
+<span class="math notranslate nohighlight">\(x\)</span> (<span class="math notranslate nohighlight">\(\sum_i s_i \Delta x_i = m\)</span>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">magnitude</span></code> is a global Scalar (no sub-batch); <code class="docutils literal notranslate"><span class="pre">cell_centers</span></code> and
+<code class="docutils literal notranslate"><span class="pre">cell_width</span></code> carry the per-cell sub-batch axis (<code class="docutils literal notranslate"><span class="pre">sub_batch_ndim=1</span></code>,
+size <span class="math notranslate nohighlight">\(N\)</span>); the output <code class="docutils literal notranslate"><span class="pre">dumped_source</span></code> has the same per-cell sub-batch.
+<code class="docutils literal notranslate"><span class="pre">magnitude</span></code> therefore couples densely with the per-cell output.</p>
 <section id="inputs">
 <h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">#</a></h2>
 <dl class="simple myst">
@@ -474,6 +477,8 @@ with the per-cell output – declared in <code class="docutils literal notransla
 <h2>Parameters<a class="headerlink" href="#parameters" title="Link to this heading">#</a></h2>
 <dl class="simple myst">
 <dt><code class="docutils literal notranslate"><span class="pre">cell_centers</span></code> — <code class="docutils literal notranslate"><span class="pre">parameter</span></code> · <code class="docutils literal notranslate"><span class="pre">Scalar</span></code> · <strong>required</strong></dt><dd><p>Cell center locations.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">cell_width</span></code> — <code class="docutils literal notranslate"><span class="pre">parameter</span></code> · <code class="docutils literal notranslate"><span class="pre">Scalar</span></code> · <strong>required</strong></dt><dd><p>Cell widths.</p>
 </dd>
 </dl>
 </section>

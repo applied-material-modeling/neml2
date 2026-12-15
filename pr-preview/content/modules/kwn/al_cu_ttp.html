@@ -455,7 +455,7 @@ data-aria-dark="Switch to auto color mode">
 for the <span class="math notranslate nohighlight">\(\theta\)</span>-phase <span class="math notranslate nohighlight">\(\mathrm{Al}_2\mathrm{Cu}\)</span> precipitate forming from a
 dilute Al–Cu matrix (4 wt% Cu), using the <a class="reference internal" href="index.html#modules-kwn"><span class="std std-ref">KWN (precipitation kinetics)</span></a> catalog. A TTP diagram
 is a contour plot of precipitate volume fraction over temperature and time — so
-we run a batched KWN simulation across a grid of temperatures and read off the
+we run a KWN simulation at each temperature of a grid and read off the
 contours.</p>
 <p>The example has two parts:</p>
 <ol class="arabic simple">
@@ -516,9 +516,24 @@ so you can skip straight there. Uncomment to regenerate them.</p>
 </span><span data-line="37"><span class="c1">#     (matrix_chemical_potential - eq_chemical_potential[:, None]) * eq_concentration_difference[:, None]</span>
 </span><span data-line="38"><span class="c1"># )</span>
 </span><span data-line="39"><span class="c1">#</span>
-</span><span data-line="40"><span class="c1"># # These four arrays (temperatures, eq_X_Cu_precipitate, eq_concentration_difference,</span>
-</span><span data-line="41"><span class="c1"># # matrix_cu_concentrations) plus the chemical_driving_force grid are exactly the</span>
-</span><span data-line="42"><span class="c1"># # [Tensors] tables baked into model.i below.</span>
+</span><span data-line="40"><span class="c1">#</span>
+</span><span data-line="41"><span class="c1"># # Solubility points. pycalphad evaluates X_CU = 0 at its composition floor 1e-10.</span>
+</span><span data-line="42"><span class="c1"># # The driving force is zero at the matrix solubility eq_X_Cu_matrix(T), which lies</span>
+</span><span data-line="43"><span class="c1"># # below the first grid point 2.5e-4 for T &lt;= 440 K. Add those solubilities as grid</span>
+</span><span data-line="44"><span class="c1"># # points so that growth stops there. Each row uses the dilute (Henry) limit of the</span>
+</span><span data-line="45"><span class="c1"># # matrix, dg = dx RT ln(x / x_eq(T)), at the added points; it is exactly 0 at the</span>
+</span><span data-line="46"><span class="c1"># # row's own solubility and matches the CALPHAD values at 1e-10 and 2.5e-4 to &lt; 1 %.</span>
+</span><span data-line="47"><span class="c1"># R = 8.314</span>
+</span><span data-line="48"><span class="c1"># matrix_cu_concentrations[0] = 1e-10</span>
+</span><span data-line="49"><span class="c1"># x_sol = np.sort(eq_X_Cu_matrix[eq_X_Cu_matrix &lt; matrix_cu_concentrations[1]])</span>
+</span><span data-line="50"><span class="c1"># dg_sol = (eq_concentration_difference[:, None] * R * temperatures[:, None]</span>
+</span><span data-line="51"><span class="c1">#           * np.log(x_sol[None, :] / eq_X_Cu_matrix[:, None]))</span>
+</span><span data-line="52"><span class="c1"># cu_for_interpolation = np.concatenate([matrix_cu_concentrations[:1], x_sol, matrix_cu_concentrations[1:]])</span>
+</span><span data-line="53"><span class="c1"># chem_potential_y = np.concatenate(</span>
+</span><span data-line="54"><span class="c1">#     [chemical_driving_force[:, :1], dg_sol, chemical_driving_force[:, 1:]], axis=1)</span>
+</span><span data-line="55"><span class="c1">#</span>
+</span><span data-line="56"><span class="c1"># # temperatures, eq_X_Cu_precipitate, eq_concentration_difference, cu_for_interpolation</span>
+</span><span data-line="57"><span class="c1"># # and chem_potential_y are the [Tensors] tables baked into al_cu_ttp.i below.</span>
 </span></pre></div>
 </div>
 </div>
@@ -530,7 +545,9 @@ so you can skip straight there. Uncomment to regenerate them.</p>
 <code class="docutils literal notranslate"><span class="pre">al_cu_ttp.i</span></code> (next to this notebook) — <code class="docutils literal notranslate"><span class="pre">temperatures_for_interpolation</span></code>,
 <code class="docutils literal notranslate"><span class="pre">cu_for_interpolation</span></code>, <code class="docutils literal notranslate"><span class="pre">chem_potential_y</span></code>, … — read by a
 <code class="docutils literal notranslate"><span class="pre">ScalarBilinearInterpolation</span></code> of the chemical driving force against temperature
-and matrix Cu concentration. The rest is the standard KWN nucleation +
+and matrix Cu concentration. The table includes the matrix solubility
+<span class="math notranslate nohighlight">\(x_\mathrm{eq}(T)\)</span>, where the driving force is zero, so precipitation stops at the
+equilibrium volume fraction. The rest is the standard KWN nucleation +
 SFFK-growth composition wrapped in an <code class="docutils literal notranslate"><span class="pre">ImplicitUpdate</span></code>.</p>
 <section id="set-up-and-load-the-model">
 <h3>Set up and load the model<a class="headerlink" href="#set-up-and-load-the-model" title="Link to this heading">#</a></h3>
@@ -553,7 +570,7 @@ SFFK-growth composition wrapped in an <code class="docutils literal notranslate"
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">Running on cuda:0
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">Running on cpu
 </span></pre></div>
 </div>
 </div>
@@ -563,7 +580,9 @@ SFFK-growth composition wrapped in an <code class="docutils literal notranslate"
 <h3>The temperature–time grid<a class="headerlink" href="#the-temperaturetime-grid" title="Link to this heading">#</a></h3>
 <p>A TTP diagram needs many KWN runs: one per temperature, each integrated over the
 full time history. We use 50 temperatures from 300–450 K and 500 log-spaced time
-points from <span class="math notranslate nohighlight">\(10^{-4}\)</span> to <span class="math notranslate nohighlight">\(10^2\)</span> hr, starting from a tiny seed number density.</p>
+points from <span class="math notranslate nohighlight">\(10^{-4}\)</span> to <span class="math notranslate nohighlight">\(10^2\)</span> hr, starting from a tiny seed. The number
+density <span class="math notranslate nohighlight">\(n_i\)</span> is a density per unit radius (1/μm⁴), so the seed count per bin is
+divided by the bin width <span class="math notranslate nohighlight">\(\Delta R_i\)</span>.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">nsteps</span> <span class="o">=</span> <span class="mi">500</span>
@@ -572,11 +591,12 @@ points from <span class="math notranslate nohighlight">\(10^{-4}\)</span> to <sp
 </span><span data-line="4">
 </span><span data-line="5"><span class="n">times</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">nsteps</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
 </span><span data-line="6"><span class="n">temperatures</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">300</span><span class="p">,</span> <span class="mi">450</span><span class="p">,</span> <span class="n">ntemps</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
-</span><span data-line="7"><span class="n">ic</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="n">nbins</span><span class="p">,),</span> <span class="mf">1e-12</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>  <span class="c1"># tiny initial number density</span>
-</span><span data-line="8">
-</span><span data-line="9"><span class="c1"># radius grid (mirrors the [Tensors] `edges`/`centers`) for the distribution plot</span>
-</span><span data-line="10"><span class="n">edges</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="mf">1.25</span><span class="p">,</span> <span class="n">nbins</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
-</span><span data-line="11"><span class="n">radii</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">edges</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">edges</span><span class="p">[</span><span class="mi">1</span><span class="p">:]))</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+</span><span data-line="7"><span class="c1"># radius grid (mirrors the [Tensors] `edges`/`centers`/`dx`)</span>
+</span><span data-line="8"><span class="n">edges</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="mf">1.25</span><span class="p">,</span> <span class="n">nbins</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+</span><span data-line="9"><span class="n">radii</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">edges</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">edges</span><span class="p">[</span><span class="mi">1</span><span class="p">:]))</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>
+</span><span data-line="10"><span class="n">dR</span> <span class="o">=</span> <span class="n">edges</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">-</span> <span class="n">edges</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+</span><span data-line="11">
+</span><span data-line="12"><span class="n">ic</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="n">nbins</span><span class="p">,),</span> <span class="mf">1e-12</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span> <span class="o">/</span> <span class="n">dR</span>  <span class="c1"># tiny seed count per bin</span>
 </span></pre></div>
 </div>
 </div>
@@ -584,69 +604,27 @@ points from <span class="math notranslate nohighlight">\(10^{-4}\)</span> to <sp
 </section>
 <section id="run-the-sweep">
 <h3>Run the sweep<a class="headerlink" href="#run-the-sweep" title="Link to this heading">#</a></h3>
-<p>Running all 50 temperatures at once is memory-hungry, so we step through them in
-small chunks. Each chunk advances its whole batch through the time history at
-once. We keep the temperatures within a chunk close together: on this stiff
-population balance, the shared Newton convergence test is best behaved when the
-batched temperatures are at similar stages of precipitation.</p>
+<p>The temperatures form a plain batch axis, so all 50 temperatures advance through
+the time history together, in one batched implicit solve per time step.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">temp_chunk</span> <span class="o">=</span> <span class="mi">5</span>
-</span><span data-line="2">
-</span><span data-line="3"><span class="n">vf_cols</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># one (nsteps-1, chunk) block per chunk -&gt; volume fraction history</span>
-</span><span data-line="4"><span class="n">N_final</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># final-step number density per temperature</span>
-</span><span data-line="5">
-</span><span data-line="6"><span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">ntemps</span><span class="p">,</span> <span class="n">temp_chunk</span><span class="p">):</span>
-</span><span data-line="7">    <span class="n">T</span> <span class="o">=</span> <span class="n">Scalar</span><span class="p">(</span><span class="n">temperatures</span><span class="p">[</span><span class="n">j</span> <span class="p">:</span> <span class="n">j</span> <span class="o">+</span> <span class="n">temp_chunk</span><span class="p">])</span>
-</span><span data-line="8">    <span class="n">N_old</span> <span class="o">=</span> <span class="n">Scalar</span><span class="p">(</span><span class="n">ic</span><span class="p">,</span> <span class="n">sub_batch_ndim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-</span><span data-line="9">    <span class="n">vf_hist</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="10">    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">nsteps</span><span class="p">):</span>
-</span><span data-line="11">        <span class="n">outs</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">N_old</span><span class="p">,</span> <span class="n">Scalar</span><span class="p">(</span><span class="n">times</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">clone</span><span class="p">()),</span> <span class="n">Scalar</span><span class="p">(</span><span class="n">times</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">clone</span><span class="p">()))</span>
-</span><span data-line="12">        <span class="n">res</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">out_names</span><span class="p">,</span> <span class="n">outs</span><span class="p">))</span>
-</span><span data-line="13">        <span class="n">N_old</span> <span class="o">=</span> <span class="n">res</span><span class="p">[</span><span class="s2">"number_density"</span><span class="p">]</span>
-</span><span data-line="14">        <span class="n">vf_hist</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">res</span><span class="p">[</span><span class="s2">"vf"</span><span class="p">]</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">())</span>
-</span><span data-line="15">    <span class="n">vf_cols</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">vf_hist</span><span class="p">))</span>  <span class="c1"># (nsteps-1, chunk)</span>
-</span><span data-line="16">    <span class="n">N_final</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">N_old</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">())</span>  <span class="c1"># (chunk, nbins)</span>
-</span><span data-line="17">    <span class="nb">print</span><span class="p">(</span>
-</span><span data-line="18">        <span class="sa">f</span><span class="s2">"  temperatures </span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">temperatures</span><span class="p">[</span><span class="n">j</span><span class="p">])</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">temperatures</span><span class="p">[</span><span class="nb">min</span><span class="p">(</span><span class="n">j</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">temp_chunk</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">ntemps</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)])</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> K done"</span>
-</span><span data-line="19">    <span class="p">)</span>
-</span><span data-line="20">
-</span><span data-line="21"><span class="n">vf_full</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span><span class="n">vf_cols</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>  <span class="c1"># (nsteps-1, ntemps)</span>
-</span><span data-line="22"><span class="n">N_final</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">(</span><span class="n">N_final</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>  <span class="c1"># (ntemps, nbins)</span>
-</span><span data-line="23"><span class="nb">print</span><span class="p">(</span><span class="s2">"sweep complete:"</span><span class="p">,</span> <span class="n">vf_full</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">T</span> <span class="o">=</span> <span class="n">Scalar</span><span class="p">(</span><span class="n">temperatures</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">N_old</span> <span class="o">=</span> <span class="n">Scalar</span><span class="p">(</span><span class="n">ic</span><span class="p">,</span> <span class="n">sub_batch_ndim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="3"><span class="n">vf_hist</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="4"><span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">nsteps</span><span class="p">):</span>
+</span><span data-line="5">    <span class="n">outs</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">N_old</span><span class="p">,</span> <span class="n">Scalar</span><span class="p">(</span><span class="n">times</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">clone</span><span class="p">()),</span> <span class="n">Scalar</span><span class="p">(</span><span class="n">times</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">clone</span><span class="p">()))</span>
+</span><span data-line="6">    <span class="n">res</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">out_names</span><span class="p">,</span> <span class="n">outs</span><span class="p">))</span>
+</span><span data-line="7">    <span class="n">N_old</span> <span class="o">=</span> <span class="n">res</span><span class="p">[</span><span class="s2">"number_density"</span><span class="p">]</span>
+</span><span data-line="8">    <span class="n">vf_hist</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">res</span><span class="p">[</span><span class="s2">"vf"</span><span class="p">]</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">())</span>
+</span><span data-line="9">
+</span><span data-line="10"><span class="n">vf_full</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">vf_hist</span><span class="p">)</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>  <span class="c1"># (nsteps-1, ntemps)</span>
+</span><span data-line="11"><span class="n">N_final</span> <span class="o">=</span> <span class="n">N_old</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">()</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span>  <span class="c1"># (ntemps, nbins)</span>
+</span><span data-line="12"><span class="nb">print</span><span class="p">(</span><span class="s2">"sweep complete:"</span><span class="p">,</span> <span class="n">vf_full</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
 </span></pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">  temperatures 300-312 K done
-</span></pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">  temperatures 315-328 K done
-</span></pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">  temperatures 331-343 K done
-</span></pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">  temperatures 346-358 K done
-</span></pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">  temperatures 361-373 K done
-</span></pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">  temperatures 377-389 K done
-</span></pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">  temperatures 392-404 K done
-</span></pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">  temperatures 407-419 K done
-</span></pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">  temperatures 422-435 K done
-</span></pre></div>
-</div>
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">  temperatures 438-450 K done
-</span><span data-line="2">sweep complete: (499, 50)
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">sweep complete: (499, 50)
 </span></pre></div>
 </div>
 </div>
@@ -665,7 +643,7 @@ the qualitative C-curve is there.</p>
 </span><span data-line="2"><span class="n">CS</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">contour</span><span class="p">(</span><span class="n">mesh_t</span><span class="p">,</span> <span class="n">mesh_T</span><span class="p">,</span> <span class="n">vf_full</span><span class="o">.</span><span class="n">T</span><span class="p">,</span> <span class="n">levels</span><span class="o">=</span><span class="p">[</span><span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.02</span><span class="p">,</span> <span class="mf">0.03</span><span class="p">,</span> <span class="mf">0.04</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">],</span> <span class="n">colors</span><span class="o">=</span><span class="s2">"k"</span><span class="p">)</span>
 </span><span data-line="3"><span class="n">plt</span><span class="o">.</span><span class="n">clabel</span><span class="p">(</span><span class="n">CS</span><span class="p">,</span> <span class="n">inline</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">9</span><span class="p">)</span>
 </span><span data-line="4"><span class="n">plt</span><span class="o">.</span><span class="n">xscale</span><span class="p">(</span><span class="s2">"log"</span><span class="p">)</span>
-</span><span data-line="5"><span class="n">plt</span><span class="o">.</span><span class="n">xlim</span><span class="p">([</span><span class="mf">1e-1</span><span class="p">,</span> <span class="mf">5e1</span><span class="p">])</span>
+</span><span data-line="5"><span class="n">plt</span><span class="o">.</span><span class="n">xlim</span><span class="p">([</span><span class="mf">1e-2</span><span class="p">,</span> <span class="mf">1e1</span><span class="p">])</span>
 </span><span data-line="6"><span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">"Time (hr)"</span><span class="p">)</span>
 </span><span data-line="7"><span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">"Temperature (K)"</span><span class="p">)</span>
 </span><span data-line="8"><span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="sa">r</span><span class="s2">"$\mathrm</span><span class="si">{Al}</span><span class="s2">_2\mathrm</span><span class="si">{Cu}</span><span class="s2">$ TTP diagram"</span><span class="p">)</span>
@@ -674,21 +652,21 @@ the qualitative C-curve is there.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="../../../_images/adaa4d79f9ba5bfec9d1f1e06d4e3a4bd0782b796ac787c2944627842bf792d5.png" src="../../../_images/adaa4d79f9ba5bfec9d1f1e06d4e3a4bd0782b796ac787c2944627842bf792d5.png" />
+<img alt="../../../_images/7343eba740e7fdbec934621307b7cbf07f89d5637257793898e94155e3fffc14.png" src="../../../_images/7343eba740e7fdbec934621307b7cbf07f89d5637257793898e94155e3fffc14.png" />
 </div>
 </div>
 </section>
 <section id="final-size-distributions">
 <h3>Final size distributions<a class="headerlink" href="#final-size-distributions" title="Link to this heading">#</a></h3>
 <p>The number-density distribution <span class="math notranslate nohighlight">\(n(R)\)</span> at the last time step, for a subset of
-temperatures. The largest precipitate fraction develops near the nose
-temperature, tailing off above and below it.</p>
+temperatures. The lower temperatures end with many fine precipitates; at higher
+temperatures fewer, coarser precipitates form.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">ntemps</span><span class="p">,</span> <span class="mi">5</span><span class="p">):</span>
 </span><span data-line="2">    <span class="n">plt</span><span class="o">.</span><span class="n">semilogx</span><span class="p">(</span><span class="n">radii</span><span class="p">,</span> <span class="n">N_final</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">temperatures</span><span class="p">[</span><span class="n">k</span><span class="p">])</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> K"</span><span class="p">)</span>
 </span><span data-line="3"><span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s2">"Particle radius (μm)"</span><span class="p">)</span>
-</span><span data-line="4"><span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">"Number density (1/μm³)"</span><span class="p">)</span>
+</span><span data-line="4"><span class="n">plt</span><span class="o">.</span><span class="n">ylabel</span><span class="p">(</span><span class="s2">"Number density per unit radius (1/μm⁴)"</span><span class="p">)</span>
 </span><span data-line="5"><span class="n">plt</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">fontsize</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">ncol</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
 </span><span data-line="6"><span class="n">plt</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"Final size distributions"</span><span class="p">)</span>
 </span><span data-line="7"><span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
@@ -696,7 +674,7 @@ temperature, tailing off above and below it.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="../../../_images/f5773629a542415acad3c3dc5499b8efb74486e4a4c1f31faaff8a2ef6c7289d.png" src="../../../_images/f5773629a542415acad3c3dc5499b8efb74486e4a4c1f31faaff8a2ef6c7289d.png" />
+<img alt="../../../_images/b0100c0e08db800d733d61108af8b58778738bfad7b590613bdab9063bd1c534.png" src="../../../_images/b0100c0e08db800d733d61108af8b58778738bfad7b590613bdab9063bd1c534.png" />
 </div>
 </div>
 </section>
