@@ -463,7 +463,12 @@ solver names it through its <code class="docutils literal notranslate"><span cla
 and its Jacobian and takes one linear solve; it stops when the relative or
 absolute residual norm falls below <code class="docutils literal notranslate"><span class="pre">rel_tol</span></code> / <code class="docutils literal notranslate"><span class="pre">abs_tol</span></code>, or errors at
 <code class="docutils literal notranslate"><span class="pre">max_its</span></code>. Set <code class="docutils literal notranslate"><span class="pre">NEML2_LOGS=newton=info</span></code> (or <code class="docutils literal notranslate"><span class="pre">=debug</span></code> for the per-iteration
-convergence history); see <a class="reference internal" href="../deployment/verbosity.html#verbosity-control"><span class="std std-ref">Controlling verbosity</span></a>. This is the default choice.</p></li>
+convergence history); see <a class="reference internal" href="../deployment/verbosity.html#verbosity-control"><span class="std std-ref">Controlling verbosity</span></a>. This is the default choice.
+<code class="docutils literal notranslate"><span class="pre">abs_tol</span></code> is in the units of the residual, so it can fall below round-off when
+the unknowns are large. Setting <code class="docutils literal notranslate"><span class="pre">step_tol</span></code> (off by default; e.g. <code class="docutils literal notranslate"><span class="pre">1e-12</span></code>) also
+accepts an element once the full Newton step is negligible relative to the
+solution, <span class="math notranslate nohighlight">\(\lVert\Delta u\rVert \le\)</span> <code class="docutils literal notranslate"><span class="pre">step_tol</span></code> <span class="math notranslate nohighlight">\(\lVert u\rVert\)</span> in every
+unknown group, whatever the units.</p></li>
 <li><p><a class="reference internal" href="../../generated/syntax/Solvers/NewtonWithLineSearch.html#solvers-newtonwithlinesearch"><span class="std std-ref">NewtonWithLineSearch</span></a> — Newton with a globalized step. When the
 full Newton step overshoots (stiff or far-from-solution problems), a line
 search (<code class="docutils literal notranslate"><span class="pre">BACKTRACKING</span></code> or <code class="docutils literal notranslate"><span class="pre">STRONG_WOLFE</span></code>) scales it back to guarantee residual

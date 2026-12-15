@@ -3,17 +3,13 @@
 
 **Source:** `models/finite_volume/DumpInSmallestBin.py`
 
-Dump a point source into the smallest cell as its cell average.
+Dump the source magnitude into the smallest cell-center bin.
 
-A source $m \, \delta(x - x_0)$ located in the first cell, of width
-$\Delta x_0$, has cell average $m / \Delta x_0$ there and zero elsewhere,
-so the cell-averaged field gains $m$ per unit time when integrated over
-$x$ ($\sum_i s_i \Delta x_i = m$).
-
-``magnitude`` is a global Scalar (no sub-batch); ``cell_centers`` and
-``cell_width`` carry the per-cell sub-batch axis (``sub_batch_ndim=1``,
-size $N$); the output ``dumped_source`` has the same per-cell sub-batch.
-``magnitude`` therefore couples densely with the per-cell output.
+``magnitude`` is a global Scalar (no sub-batch); ``cell_centers`` carries
+the per-cell sub-batch axis (``sub_batch_ndim=1``, size $N$); the output
+``dumped_source`` has the same per-cell sub-batch with first-cell value =
+``magnitude`` and zero elsewhere. ``magnitude`` therefore couples densely
+with the per-cell output -- declared in `list_deriv`.
 
 ## Inputs
 
@@ -31,7 +27,4 @@ size $N$); the output ``dumped_source`` has the same per-cell sub-batch.
 
 `cell_centers` &mdash; `parameter` &middot; `Scalar` &middot; **required**
 : Cell center locations.
-
-`cell_width` &mdash; `parameter` &middot; `Scalar` &middot; **required**
-: Cell widths.
 
