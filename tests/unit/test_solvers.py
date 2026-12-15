@@ -24,6 +24,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 import torch
 
@@ -149,7 +151,7 @@ def test_newton_step_tol_is_independent_of_units(cls):
 
 
 def _run_shared_newton(fn, u0, residual, step, **overrides):
-    cfg = {
+    cfg: dict[str, Any] = {
         "atol": 1e-10,
         "rtol": 0.0,
         "miters": 10,
@@ -212,7 +214,7 @@ def test_newton_step_tol_masked():
 
     u0 = [torch.tensor([[2.0e16**0.5 * (1.0 + 1e-10)], [0.7]], dtype=torch.float64)]
     layout = [("dense", [])]
-    kwargs = dict(
+    kwargs: dict[str, Any] = dict(
         residual_fn=residual,
         step_fn=step,
         unknown_layout=layout,
