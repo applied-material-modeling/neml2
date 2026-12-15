@@ -43,9 +43,10 @@ class DumpInSmallestBin(Model):
     so the cell-averaged field gains $m$ per unit time when integrated over
     $x$ ($\sum_i s_i \Delta x_i = m$).
 
-    ``magnitude`` is a global Scalar (no sub-batch); ``cell_centers`` and
-    ``cell_width`` carry the per-cell sub-batch axis (``sub_batch_ndim=1``,
-    size $N$); the output ``dumped_source`` has the same per-cell sub-batch.
+    ``magnitude`` is a global Scalar (no sub-batch); ``cell_centers`` and the
+    output ``dumped_source`` carry the per-cell sub-batch axis
+    (``sub_batch_ndim=1``, size $N$). ``cell_width`` is either per-cell or,
+    on a uniform grid, a single width without a sub-batch axis.
     ``magnitude`` therefore couples densely with the per-cell output.
     """
 
@@ -58,7 +59,12 @@ class DumpInSmallestBin(Model):
             default="state/dumped_source",
         ),
         parameter("cell_centers", Scalar, "Cell center locations.", allow_promotion=True),
-        parameter("cell_width", Scalar, "Cell widths.", allow_promotion=True),
+        parameter(
+            "cell_width",
+            Scalar,
+            "Cell widths, per cell or a single width for a uniform grid.",
+            allow_promotion=True,
+        ),
     )
 
     # magnitude is a global Scalar (sub_batch=0); the output carries the
@@ -71,17 +77,22 @@ class DumpInSmallestBin(Model):
     def forward(self, *inputs, v: ChainRuleDict | None = None):  # type: ignore[override]
         mag = inputs[0]
         promoted_params = inputs[1:]
-        # A per-cell parameter read back from HIT may surface without its
-        # sub_batch_ndim tag; retag so the trailing axis is the cell axis. A
-        # scalar width (uniform grid) has no cell axis and is used as is.
         centers = self._get_param("cell_centers", promoted_params, Scalar)
-        if centers.sub_batch_ndim == 0:
-            centers = centers.sub_batch.retag(1)
-        N = int(centers.sub_batch_shape[-1])
         dx = self._get_param("cell_width", promoted_params, Scalar)
-        if dx.sub_batch_ndim == 0 and dx.ndim > 0:
-            dx = dx.sub_batch.retag(1)
+        # The sub-batch tag tells a per-cell width from a uniform one, which may
+        # carry a dynamic batch (a different grid per batch entry).
+        if centers.sub_batch_ndim != 1:
+            raise ValueError(
+                "DumpInSmallestBin: cell_centers must have one sub-batch (cell) axis, "
+                f"got sub_batch_ndim={centers.sub_batch_ndim}."
+            )
+        N = int(centers.sub_batch_shape[-1])
         per_cell = dx.sub_batch_ndim > 0
+        if per_cell and tuple(dx.sub_batch_shape) != (N,):
+            raise ValueError(
+                f"DumpInSmallestBin: cell_width must be uniform or have {N} cells to match "
+                f"cell_centers, got sub-batch shape {tuple(dx.sub_batch_shape)}."
+            )
         # Width of the first cell as a global Scalar (sub_batch=0).
         inv_dx0 = 1.0 / (dx.sub_batch[0] if per_cell else dx)
 

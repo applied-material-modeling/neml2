@@ -90,14 +90,6 @@ class PrecipitateVolumeFraction(Model):
     ) -> Scalar | tuple[Scalar, ChainRuleDict]:
         R = self._get_param("R", promoted_params, Scalar)
         dR = self._get_param("dR", promoted_params, Scalar)
-        # ``register_typed_parameter`` only stores the raw tensor data, so a
-        # per-bin parameter round-trips with ``sub_batch_ndim=0`` even when the
-        # user declared it as a per-bin Scalar. Re-tag to match the per-bin
-        # layout of ``n`` so the bin-wise product and the trailing sub-batch
-        # sum line up. A true scalar (no per-bin axis) has data shape ``()``
-        # and falls through unchanged — broadcast handles it.
-        R = self._align_bins(R, n)
-        dR = self._align_bins(dR, n)
 
         # Forward: f = sum_i (4/3) π R_i^3 n_i ΔR_i, reduced along the trailing
         # size-bin sub-batch axis to a sub_batch_ndim=0 scalar.
@@ -140,12 +132,6 @@ class PrecipitateVolumeFraction(Model):
             actions[dR_nlp.input_name] = dR_action
 
         return f, self.apply_chain_rule(v, "volume_fraction", actions, output=f)
-
-    @staticmethod
-    def _align_bins(p: Scalar, n: Scalar) -> Scalar:
-        if n.sub_batch_ndim > p.sub_batch_ndim and p.ndim >= n.sub_batch_ndim:
-            return p.sub_batch.retag(n.sub_batch_ndim)
-        return p
 
 
 __all__ = ["PrecipitateVolumeFraction"]
