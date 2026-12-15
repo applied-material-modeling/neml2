@@ -451,22 +451,19 @@ data-aria-dark="Switch to auto color mode">
 <span id="models-precipitatevolumefraction"></span><h1>PrecipitateVolumeFraction<a class="headerlink" href="#precipitatevolumefraction" title="Link to this heading">#</a></h1>
 <p><strong>Source:</strong> <code class="docutils literal notranslate"><span class="pre">models/kwn/PrecipitateVolumeFraction.py</span></code></p>
 <p>Compute the precipitate volume fraction from a discrete size distribution.</p>
-<p>The number density <span class="math notranslate nohighlight">\(n_i\)</span> is a density per unit radius (units of
-<span class="math notranslate nohighlight">\(L^{-4}\)</span>), the cell average over bin <span class="math notranslate nohighlight">\(i\)</span> of radius <span class="math notranslate nohighlight">\(R_i\)</span> and width
-<span class="math notranslate nohighlight">\(\Delta R_i\)</span>. The precipitate volume fraction is</p>
+<p>For a discrete distribution with per-bin radius <span class="math notranslate nohighlight">\(R_i\)</span> and per-bin
+number density <span class="math notranslate nohighlight">\(n_i\)</span>, the precipitate volume fraction is</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[
-f = \sum_i \tfrac{4}{3} \pi R_i^3 \, n_i \, \Delta R_i
+f = \sum_i \tfrac{4}{3} \pi R_i^3 \, n_i
 \]</div>
 </div>
-<p>where the sum runs over all precipitate size bins. On a transformed grid
-pass the transformed density and widths with the true radii, since
-<span class="math notranslate nohighlight">\(n \, \Delta R = \tilde{n} \, \Delta \xi\)</span>.</p>
+<p>where the sum runs over all precipitate size bins.</p>
 <section id="inputs">
 <h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">#</a></h2>
 <dl class="simple myst">
-<dt><code class="docutils literal notranslate"><span class="pre">number_density</span></code> — <code class="docutils literal notranslate"><span class="pre">input</span></code> · <code class="docutils literal notranslate"><span class="pre">Scalar</span></code> · <strong>required</strong></dt><dd><p>Number density per unit radius in each size bin</p>
+<dt><code class="docutils literal notranslate"><span class="pre">number_density</span></code> — <code class="docutils literal notranslate"><span class="pre">input</span></code> · <code class="docutils literal notranslate"><span class="pre">Scalar</span></code> · <strong>required</strong></dt><dd><p>Number density per size bin</p>
 </dd>
 </dl>
 </section>
@@ -481,8 +478,6 @@ pass the transformed density and widths with the true radii, since
 <h2>Parameters<a class="headerlink" href="#parameters" title="Link to this heading">#</a></h2>
 <dl class="simple myst">
 <dt><code class="docutils literal notranslate"><span class="pre">radius</span></code> — <code class="docutils literal notranslate"><span class="pre">parameter</span></code> · <code class="docutils literal notranslate"><span class="pre">Scalar</span></code> · <strong>required</strong></dt><dd><p>Precipitate radius per size bin</p>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">cell_width</span></code> — <code class="docutils literal notranslate"><span class="pre">parameter</span></code> · <code class="docutils literal notranslate"><span class="pre">Scalar</span></code> · <strong>required</strong></dt><dd><p>Width of each size bin in the radius coordinate</p>
 </dd>
 </dl>
 </section>
