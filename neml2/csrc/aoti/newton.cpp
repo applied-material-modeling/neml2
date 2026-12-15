@@ -64,10 +64,17 @@ enum class StopStatus
 };
 
 inline StopStatus
-check_stop(const at::Tensor & b_norm, const at::Tensor & b0_norm, double atol, double rtol)
+check_stop(const at::Tensor & b_norm,
+           const at::Tensor & b0_norm,
+           double atol,
+           double rtol,
+           const at::Tensor & step_ok)
 {
   auto diverged = at::any(at::logical_not(at::isfinite(b_norm)));
-  auto converged = at::all(at::logical_or(b_norm < atol, b_norm / b0_norm < rtol));
+  auto elem_converged = at::logical_or(b_norm < atol, b_norm / b0_norm < rtol);
+  if (step_ok.defined())
+    elem_converged = at::logical_or(elem_converged, step_ok);
+  auto converged = at::all(elem_converged);
   // Stack on-device into a (2,) bool tensor and pull both bits over in one
   // d2h memcpy. The two reductions feed the same downstream sync, so this is
   // not strictly more sync than the original single-condition check.
@@ -148,6 +155,26 @@ pergroup_dot(const std::vector<at::Tensor> & a_groups,
   return acc;
 }
 
+// Optional step test: ||du_k|| <= step_tol * ||u_k|| for every unknown group k, so
+// a large group cannot hide a still-moving small one. `<=` lets an identically
+// zero group pass. Returns the per-element mask (dynamic-batch shape).
+at::Tensor
+step_converged(const std::vector<at::Tensor> & du,
+               const std::vector<at::Tensor> & u,
+               const std::vector<GroupLayout> & layout,
+               double step_tol)
+{
+  at::Tensor ok;
+  for (std::size_t k = 0; k < du.size(); ++k)
+  {
+    const auto du_norm = pergroup_norm_sq({du[k]}, {layout[k]}).sqrt();
+    const auto u_norm = pergroup_norm_sq({u[k]}, {layout[k]}).sqrt();
+    const auto ok_k = du_norm <= step_tol * u_norm;
+    ok = ok.defined() ? at::logical_and(ok, ok_k) : ok_k;
+  }
+  return ok;
+}
+
 // Reshape `(*B,)` alpha-per-batch to broadcast against a per-group tensor by
 // appending `group_trail` trailing size-1 axes.
 at::Tensor
@@ -165,7 +192,9 @@ alpha_for_group(const at::Tensor & alpha, const GroupLayout & g)
 // return the new per-element residual norm (dynamic-batch shape). Shared by
 // solve() and solve_masked() so the two differ only in stop/return handling.
 // `log` non-null collects the convergence lines (the collect_log data path);
-// `console_debug` also emits them on the `newton` channel at debug.
+// `console_debug` also emits them on the `newton` channel at debug. When
+// cfg.step_tol > 0, `step_ok` receives the per-element step test, evaluated on the
+// full step so that a line-search cutback cannot satisfy it.
 at::Tensor
 newton_iterate(const SolverConfig & cfg,
                const NonlinearSystem & sys,
@@ -177,6 +206,7 @@ newton_iterate(const SolverConfig & cfg,
                std::size_t i,
                bool console_debug,
                std::vector<std::string> * log,
+               at::Tensor & step_ok,
                const at::Tensor & frozen = {})
 {
   auto step_result = sys.step(u);
@@ -195,6 +225,9 @@ newton_iterate(const SolverConfig & cfg,
   if (frozen.defined())
     for (std::size_t k = 0; k < du.size(); ++k)
       du[k] = at::where(alpha_for_group(frozen, unknown_layout[k]), at::zeros_like(du[k]), du[k]);
+
+  if (cfg.step_tol > 0.0)
+    step_ok = step_converged(du, u, unknown_layout, cfg.step_tol);
 
   auto alpha = at::ones_like(b0_norm);
   const auto b_dot_du = pergroup_dot(b_outs, du, unknown_layout);
@@ -274,12 +307,16 @@ newton_iterate(const SolverConfig & cfg,
 }
 
 // Which convergence criterion the batch met (all-reduced): abs_tol, rel_tol,
-// both, or a mix (different elements by different criteria). One extra pair of
+// both, step_tol, or a mix (different elements by different criteria). One extra pair of
 // d2h reductions, paid once at the converged point. Diagnostic-only (feeds the
 // end-of-solve summary line), so excluded from coverage.
 // LCOV_EXCL_START
 std::string
-convergence_reason(const at::Tensor & b_norm, const at::Tensor & b0_norm, double atol, double rtol)
+convergence_reason(const at::Tensor & b_norm,
+                   const at::Tensor & b0_norm,
+                   double atol,
+                   double rtol,
+                   const at::Tensor & step_ok = {})
 {
   const bool abs_all = at::all(b_norm < atol).item<bool>();
   const bool rel_all = at::all(b_norm / b0_norm < rtol).item<bool>();
@@ -289,6 +326,8 @@ convergence_reason(const at::Tensor & b_norm, const at::Tensor & b0_norm, double
     return "abs_tol";
   if (rel_all)
     return "rel_tol";
+  if (step_ok.defined() && at::all(step_ok).item<bool>())
+    return "step_tol";
   return "mixed";
 }
 // LCOV_EXCL_STOP
@@ -369,9 +408,19 @@ Newton::solve(const NonlinearSystem & sys, const std::vector<at::Tensor> & u0) c
 
   for (std::size_t i = 1; i < _cfg.miters; ++i)
   {
-    const auto b_norm = newton_iterate(
-        _cfg, sys, unknown_layout, residual_layout, u, b_outs, b0_norm, i, console_debug, logp);
-    const auto status = check_stop(b_norm, b0_norm, _cfg.atol, _cfg.rtol);
+    at::Tensor step_ok;
+    const auto b_norm = newton_iterate(_cfg,
+                                       sys,
+                                       unknown_layout,
+                                       residual_layout,
+                                       u,
+                                       b_outs,
+                                       b0_norm,
+                                       i,
+                                       console_debug,
+                                       logp,
+                                       step_ok);
+    const auto status = check_stop(b_norm, b0_norm, _cfg.atol, _cfg.rtol, step_ok);
     if (status == StopStatus::Diverged)
     {
       // LCOV_EXCL_START -- diagnostic divergence summary
@@ -395,7 +444,7 @@ Newton::solve(const NonlinearSystem & sys, const std::vector<at::Tensor> & u0) c
         nlog::emit(nlog::Channel::Newton,
                    nlog::Level::Info,
                    "converged (iters=" + std::to_string(i) + ", reason=" +
-                       convergence_reason(b_norm, b0_norm, _cfg.atol, _cfg.rtol) + ")");
+                       convergence_reason(b_norm, b0_norm, _cfg.atol, _cfg.rtol, step_ok) + ")");
         nlog::end_solve(nlog::Channel::Newton, "newton solve");
       }
       // LCOV_EXCL_STOP
@@ -497,7 +546,8 @@ Newton::solve_masked(const NonlinearSystem & sys, const std::vector<at::Tensor> 
   // mid-trajectory waypoint (large step -- rejected, so the sub-step bisects and
   // the iteration continues to the physical root). The absolute branch
   // (``||b|| < atol``) is unconditional. A non-finite norm makes every branch
-  // false, so a diverged row is never "converged".
+  // false, so a diverged row is never "converged". The optional step test (step_tol)
+  // is an additional, independent branch.
   const auto per_elem_converged =
       [&](const at::Tensor & bn, const at::Tensor & du_norm, const at::Tensor & u_norm)
   {
@@ -522,6 +572,7 @@ Newton::solve_masked(const NonlinearSystem & sys, const std::vector<at::Tensor> 
     // gate the relative-convergence branch. `newton_iterate` rebuilds `u` from
     // fresh tensors (u = move(u_trial)), so `u_prev` keeps the old values.
     std::vector<at::Tensor> u_prev = u;
+    at::Tensor step_ok;
     const auto b_norm = newton_iterate(_cfg,
                                        sys,
                                        unknown_layout,
@@ -532,6 +583,7 @@ Newton::solve_masked(const NonlinearSystem & sys, const std::vector<at::Tensor> 
                                        i,
                                        console_debug,
                                        logp,
+                                       step_ok,
                                        frozen);
     reached = i;
     std::vector<at::Tensor> du(u.size());
@@ -540,6 +592,8 @@ Newton::solve_masked(const NonlinearSystem & sys, const std::vector<at::Tensor> 
     const auto du_norm = pergroup_norm_sq(du, unknown_layout).sqrt();
     const auto u_norm = pergroup_norm_sq(u, unknown_layout).sqrt();
     converged = per_elem_converged(b_norm, du_norm, u_norm);
+    if (step_ok.defined())
+      converged = at::logical_or(converged, at::logical_and(step_ok, at::isfinite(b_norm)));
     frozen = frozen.defined() ? at::logical_or(frozen, converged) : converged;
     // Stop once every row is converged or non-finite: a non-finite row cannot
     // recover, so iterating further only wastes work on the (sliced) batch.

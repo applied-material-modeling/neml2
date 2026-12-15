@@ -95,6 +95,15 @@ class Newton:
             "the pure relative test. Ignored by the single-shot (non-substepping) solve.",
             default=1.0e-6,
         ),
+        option(
+            "step_tol",
+            float,
+            "Relative step tolerance. If positive, a batch element also converges once the full "
+            "Newton step satisfies ||du|| <= step_tol*||u|| in every unknown group. Use it when "
+            "the unknowns are so large that abs_tol is below the round-off level of the "
+            "residual. Zero disables it.",
+            default=0.0,
+        ),
     )
 
     @classmethod
@@ -105,12 +114,14 @@ class Newton:
         rtol = node.param_optional_float("rel_tol", 1.0e-8)
         miters = int(node.param_optional_int("max_its", 25))
         substep_del_tol = node.param_optional_float("substep_del_tol", 1.0e-6)
+        step_tol = node.param_optional_float("step_tol", 0.0)
         return cls(
             linear_solver=linear_solver,
             atol=atol,
             rtol=rtol,
             miters=miters,
             substep_del_tol=substep_del_tol,
+            step_tol=step_tol,
         )
 
     def __init__(
@@ -121,12 +132,14 @@ class Newton:
         rtol: float = 1.0e-8,
         miters: int = 25,
         substep_del_tol: float = 1.0e-6,
+        step_tol: float = 0.0,
     ) -> None:
         self.linear_solver = linear_solver if linear_solver is not None else DenseLU()
         self.atol = atol
         self.rtol = rtol
         self.miters = miters
         self.substep_del_tol = substep_del_tol
+        self.step_tol = step_tol
 
     def _solver_config(self) -> dict:
         """Per-group Newton config forwarded to the C++ solver.
@@ -140,6 +153,7 @@ class Newton:
             "rtol": self.rtol,
             "miters": self.miters,
             "substep_del_tol": self.substep_del_tol,
+            "step_tol": self.step_tol,
             "ls_type": "BACKTRACKING",
             "ls_max_iters": 1,
             "ls_cutback": 2.0,

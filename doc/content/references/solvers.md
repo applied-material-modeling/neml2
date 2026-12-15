@@ -23,6 +23,11 @@ Two kinds compose:
   absolute residual norm falls below `rel_tol` / `abs_tol`, or errors at
   `max_its`. Set `NEML2_LOGS=newton=info` (or `=debug` for the per-iteration
   convergence history); see [](verbosity-control). This is the default choice.
+  `abs_tol` is in the units of the residual, so it can fall below round-off when
+  the unknowns are large. Setting `step_tol` (off by default; e.g. `1e-12`) also
+  accepts an element once the full Newton step is negligible relative to the
+  solution, $\lVert\Delta u\rVert \le$ `step_tol` $\lVert u\rVert$ in every
+  unknown group, whatever the units.
 - [](solvers-NewtonWithLineSearch) — Newton with a globalized step. When the
   full Newton step overshoots (stiff or far-from-solution problems), a line
   search (`BACKTRACKING` or `STRONG_WOLFE`) scales it back to guarantee residual

@@ -63,7 +63,7 @@ struct NewtonResult
   /// Populated by ``solve_masked`` (the masking path); left undefined by the
   /// throwing ``solve`` (where a returned result is converged for every element
   /// by construction). ``true`` where ``||b|| < atol`` or ``||b||/||b0|| < rtol``
-  /// -- a non-finite element is ``false`` (never converged).
+  /// or the optional step test holds -- a non-finite element is ``false`` (never converged).
   at::Tensor converged_mask;
   std::size_t iterations = 0;
   /// Per-iteration convergence log lines (populated only when
@@ -76,7 +76,8 @@ struct NewtonResult
 
 /// Per-group Newton-Raphson solver with optional backtracking line search.
 /// Convergence is the elementwise ``||b|| < atol OR ||b||/||b0|| < rtol``
-/// all-reduce. Both failure modes -- divergence (non-finite residual) and
+/// all-reduce, plus the optional step test ``||du|| <= step_tol * ||u||`` (see
+/// SolverConfig::step_tol). Both failure modes -- divergence (non-finite residual) and
 /// exhausting ``miters`` without converging -- throw ``ConvergenceError`` (a
 /// *recoverable* error: a time-stepping consumer can cut its step and retry).
 /// The all-reduce means a solve fails if *any* batch member is unconverged.
