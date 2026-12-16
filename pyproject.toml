@@ -226,6 +226,9 @@ reportMissingModuleSource = "none"
 # `ModuleNotFoundError: No module named 'neml2.aoti._aoti'` once any AOTI
 # test actually runs. importlib mode leaves sys.path alone.
 addopts = "--import-mode=importlib"
+markers = [
+  "cuda_coverage: include this test in the selective CUDA coverage run",
+]
 
 # pyzag lowers torch._functorch.config.donated_buffer process-wide and announces it
 # at solver construction (expected pyzag behavior). It is a pyzag-owned notice

@@ -1886,10 +1886,12 @@ _SQRT2 = math.sqrt(2.0)
 def matmul_3x3(a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
     """3×3 matrix product on the trailing two axes; device-dispatched.
 
-    On **CUDA**, dispatches to a hand-rolled pointwise implementation
-    (27 multiplies + 18 adds + a final stack). Equivalent to ``a @ b``
-    semantically, but emits explicit pointwise ops instead of a
-    ``torch.matmul`` kernel — so Inductor / Triton can fuse the whole
+    On **eager CUDA**, evaluates three outer products over the trailing
+    matrix axes and adds them in contraction order. This reduces launches
+    while keeping the leading batch dimensions broadcastable.
+
+    On **compiled CUDA**, expands the product into scalar multiplications,
+    additions, and stacks so Inductor / Triton can fuse the whole
     rotation chain (e.g. ``R @ S @ R.T``) into a single kernel together
     with surrounding pointwise ops. Eliminates the intermediate-tensor
     HBM round trip a separate cuBLAS dispatch would force. Measured
@@ -1910,6 +1912,11 @@ def matmul_3x3(a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
     """
     if a.device.type != "cuda":
         return a @ b
+    if not torch.compiler.is_compiling():
+        first = a[..., :, 0, None] * b[..., None, 0, :]
+        second = a[..., :, 1, None] * b[..., None, 1, :]
+        third = a[..., :, 2, None] * b[..., None, 2, :]
+        return (first + second) + third
     a00, a01, a02 = a[..., 0, 0], a[..., 0, 1], a[..., 0, 2]
     a10, a11, a12 = a[..., 1, 0], a[..., 1, 1], a[..., 1, 2]
     a20, a21, a22 = a[..., 2, 0], a[..., 2, 1], a[..., 2, 2]
