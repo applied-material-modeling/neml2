@@ -62,7 +62,8 @@ class DumpInSmallestBin(Model):
         parameter(
             "cell_width",
             Scalar,
-            "Cell widths, per cell or a single width for a uniform grid.",
+            "Cell widths, per cell or a single width for a uniform grid. Per-cell widths need "
+            "a sub-batch axis; without one, the values are read as a batch of uniform widths.",
             allow_promotion=True,
         ),
     )
@@ -130,7 +131,15 @@ class DumpInSmallestBin(Model):
 
             actions[dx_nlp.input_name] = dx_action
 
-        return src, self.apply_chain_rule(v, "dumped_source", actions, output=src)
+        # Only the number of cells is read from ``cell_centers``.
+        centers_nlp = self._promoted_params.get("cell_centers")
+        return src, self.apply_chain_rule(
+            v,
+            "dumped_source",
+            actions,
+            output=src,
+            structural_zeros=() if centers_nlp is None else (centers_nlp.input_name,),
+        )
 
 
 __all__ = ["DumpInSmallestBin"]

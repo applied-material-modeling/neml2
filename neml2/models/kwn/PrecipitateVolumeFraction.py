@@ -58,14 +58,15 @@ class PrecipitateVolumeFraction(Model):
         parameter(
             "radius",
             Scalar,
-            "Precipitate radius per size bin",
+            "Precipitate radius per size bin, with the bins on a sub-batch axis",
             attr="R",
             allow_promotion=True,
         ),
         parameter(
             "cell_width",
             Scalar,
-            "Width of each size bin in the radius coordinate",
+            "Width of each size bin in the radius coordinate. Per-bin widths need a "
+            "sub-batch axis; without one, the values are read as a batch of uniform widths.",
             attr="dR",
             allow_promotion=True,
         ),
@@ -90,6 +91,12 @@ class PrecipitateVolumeFraction(Model):
     ) -> Scalar | tuple[Scalar, ChainRuleDict]:
         R = self._get_param("R", promoted_params, Scalar)
         dR = self._get_param("dR", promoted_params, Scalar)
+        # Without the tag the bins would be read as a dynamic batch and not summed.
+        if R.sub_batch_ndim == 0:
+            raise ValueError(
+                "PrecipitateVolumeFraction: radius must have a sub-batch (size-bin) axis, "
+                "got sub_batch_ndim=0."
+            )
 
         # Forward: f = sum_i (4/3) π R_i^3 n_i ΔR_i, reduced along the trailing
         # size-bin sub-batch axis to a sub_batch_ndim=0 scalar.
