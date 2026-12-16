@@ -117,7 +117,9 @@ Dirichlet and Neumann boundary conditions are imposed by appending
 a prescribed value to the left or right end of an intermediate
 tensor with [](models-FiniteVolumeAppendBoundaryCondition). Applied
 to the flux array $J$, this realizes a Neumann condition; applied
-to $u$ on a ghost edge, it realizes a Dirichlet condition. The two
+to $u$ on a ghost edge, it realizes a Dirichlet condition. With
+upwinded advection, appending $u = 0$ gives an outflow boundary:
+material can leave the domain but none enters. The two
 ends are configured by chaining the primitive twice, once per side.
 
 ## Example: combined advection-diffusion-reaction
