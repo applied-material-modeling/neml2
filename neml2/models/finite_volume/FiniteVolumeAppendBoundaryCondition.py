@@ -29,7 +29,7 @@ from __future__ import annotations
 from ...factory import register_neml2_object
 from ...schema import HitSchema, input, option, output, parameter
 from ...types import Scalar
-from ...types.functions import cat
+from ...types.functions import cat, fullify
 from ..chain_rule import ChainRuleDict
 from ..model import Model
 
@@ -121,6 +121,9 @@ class FiniteVolumeAppendBoundaryCondition(Model):
             # The chain rule contribution appends a zero tail (the BC
             # value is a parameter, not an unknown -- it doesn't
             # contribute to ``d output / d input``).
+            # Appending shifts the cells relative to K, so a K-paired tangent
+            # (``input`` is itself an unknown) must be expanded first.
+            V_in = fullify(V_in)
             zero_tail = Scalar.zeros_like(V_in, sub_batch_shape=(1,))
             if side == "left":
                 return cat([zero_tail.sub_batch, V_in.sub_batch], dim=0)
