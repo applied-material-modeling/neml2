@@ -76,7 +76,7 @@ struct NewtonResult
 
 /// Per-group Newton-Raphson solver with optional backtracking line search.
 /// Convergence is the elementwise ``||b|| < atol OR ||b||/||b0|| < rtol``
-/// all-reduce, plus the optional step test ``||du|| <= step_tol * ||u||`` (see
+/// all-reduce, plus the optional step test ``max|du| <= step_tol * max|u|`` (see
 /// SolverConfig::step_tol). Both failure modes -- divergence (non-finite residual) and
 /// exhausting ``miters`` without converging -- throw ``ConvergenceError`` (a
 /// *recoverable* error: a time-stepping consumer can cut its step and retry).

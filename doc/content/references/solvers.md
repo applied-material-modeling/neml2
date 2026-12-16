@@ -26,8 +26,12 @@ Two kinds compose:
   `abs_tol` is in the units of the residual, so it can fall below round-off when
   the unknowns are large. Setting `step_tol` (off by default; e.g. `1e-12`) also
   accepts an element once the full Newton step is negligible relative to the
-  solution, $\lVert\Delta u\rVert \le$ `step_tol` $\lVert u\rVert$ in every
-  unknown group, whatever the units.
+  solution, $\max|\Delta u| \le$ `step_tol` $\max|u|$ in every unknown group,
+  whatever the units. Do not confuse it with `substep_del_tol`, which guards the
+  masked (substepping) solve against false convergence: there `rel_tol` counts
+  only if the step actually taken, over all groups together, is also small. That
+  option makes convergence stricter and is far too loose (`1e-6`) to accept a
+  solution by itself; `step_tol` adds a way to converge.
 - [](solvers-NewtonWithLineSearch) — Newton with a globalized step. When the
   full Newton step overshoots (stiff or far-from-solution problems), a line
   search (`BACKTRACKING` or `STRONG_WOLFE`) scales it back to guarantee residual

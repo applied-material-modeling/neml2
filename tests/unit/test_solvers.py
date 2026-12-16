@@ -235,6 +235,81 @@ def test_newton_step_tol_masked():
     assert float(u[0][0, 0]) == pytest.approx(2.0e16**0.5, rel=1e-14)
 
 
+@pytest.mark.parametrize(
+    ("dtype", "scale"),
+    [
+        (torch.float64, 1e170),
+        (torch.float64, 1e-170),
+        (torch.float32, 1e25),
+        (torch.float32, 1e-25),
+    ],
+)
+def test_newton_step_tol_extreme_magnitudes(dtype, scale):
+    """The squares of these values overflow or underflow; a moving step must still not pass."""
+    from neml2.aoti._aoti import newton_solve_eager_masked
+
+    def residual(u):  # root 0; converges slowly, du = -u/3
+        return [-((u[0] / scale) ** 3)]
+
+    def step(u):
+        return [-u[0] / 3.0], residual(u)
+
+    layout = [("dense", [])]
+    _, mask, _ = newton_solve_eager_masked(
+        residual_fn=residual,
+        step_fn=step,
+        unknown_layout=layout,
+        residual_layout=layout,
+        u0=[torch.full((1, 1), scale, dtype=dtype)],
+        atol=0.0,
+        rtol=0.0,
+        miters=5,
+        ls_type="BACKTRACKING",
+        ls_max_iters=1,
+        ls_cutback=2.0,
+        ls_c=1e-3,
+        step_tol=1e-6,
+    )
+    assert mask.tolist() == [False]
+
+
+@pytest.mark.parametrize("with_dense", [False, True])
+def test_newton_step_tol_block_groups(with_dense):
+    """BLOCK groups (3 sites), alone or next to a large settled DENSE group: one moving
+    site must hold back its own batch element only."""
+    from neml2.aoti._aoti import newton_solve_eager_masked
+
+    def residual(u):  # never below atol, so only the step test can converge
+        return [torch.ones_like(v) for v in u]
+
+    def step(u):  # a site at 1 is settled; any other keeps moving by a third of itself
+        du = [torch.where(u[0] == 1.0, torch.zeros_like(u[0]), -u[0] / 3.0)]
+        return du + [torch.zeros_like(v) for v in u[1:]], residual(u)
+
+    # Batch of 2, 3 sites, 1 base entry; the second element has one moving site.
+    u0 = [torch.tensor([[1.0, 1.0, 1.0], [1.0, 0.5, 1.0]], dtype=torch.float64).unsqueeze(-1)]
+    layout: list[tuple[str, list[int]]] = [("block", [3])]
+    if with_dense:
+        u0.append(torch.full((2, 1), 1e12, dtype=torch.float64))
+        layout.append(("dense", []))
+    _, mask, _ = newton_solve_eager_masked(
+        residual_fn=residual,
+        step_fn=step,
+        unknown_layout=layout,
+        residual_layout=layout,
+        u0=u0,
+        atol=1e-10,
+        rtol=0.0,
+        miters=10,
+        ls_type="BACKTRACKING",
+        ls_max_iters=1,
+        ls_cutback=2.0,
+        ls_c=1e-3,
+        step_tol=1e-6,
+    )
+    assert mask.tolist() == [True, False]
+
+
 def test_newton_with_linesearch_converges_same_as_newton():
     """Linesearch should converge the well-behaved x^2 - c = 0 case identically."""
     sys = ModelNonlinearSystem(ScalarResidual(), unknowns=[["x"]])

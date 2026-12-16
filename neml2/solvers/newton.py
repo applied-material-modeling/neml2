@@ -99,9 +99,10 @@ class Newton:
             "step_tol",
             float,
             "Relative step tolerance. If positive, a batch element also converges once the full "
-            "Newton step satisfies ||du|| <= step_tol*||u|| in every unknown group. Use it when "
+            "Newton step satisfies max|du| <= step_tol*max|u| in every unknown group. Use it when "
             "the unknowns are so large that abs_tol is below the round-off level of the "
-            "residual. Zero disables it.",
+            "residual. Zero disables it. Independent of substep_del_tol, which does not accept a "
+            "step by itself but restricts when rel_tol may.",
             default=0.0,
         ),
     )
