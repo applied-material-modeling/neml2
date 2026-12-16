@@ -61,7 +61,11 @@ $$
 
 which the catalog reconstructs in three pieces — edge values,
 gradients, and advective fluxes — each provided by its own
-primitive.
+primitive. With zero boundary fluxes the update conserves
+$\sum_i \bar{u}_i \Delta x_i$ on any grid. Sources are cell averages
+$\bar{R}_i$ as well: [](models-SmearedDeltaSource) is normalized as a
+density, and [](models-DumpInSmallestBin) deposits a point source of
+magnitude $m$ as $m / \Delta x_0$ in the first cell.
 
 ### Cell-edge interpolation
 
