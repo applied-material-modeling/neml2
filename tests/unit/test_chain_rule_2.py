@@ -305,3 +305,14 @@ def test_apply_action_2_broadcast_matches_per_pair_loop():
         assert isinstance(out, Scalar)
         assert out.data.shape == ref.shape
         torch.testing.assert_close(out.data, ref)
+
+
+def test_apply_action_2_empty_seed_axis_raises():
+    import pytest
+
+    from neml2.models.model import _apply_action_2
+
+    Va = SR2(torch.rand(0, 6, dtype=torch.float64))
+    Vb = SR2(torch.rand(2, 6, dtype=torch.float64))
+    with pytest.raises(ValueError, match="empty seed axis"):
+        _apply_action_2(lambda a, b: a, Va, Vb)
