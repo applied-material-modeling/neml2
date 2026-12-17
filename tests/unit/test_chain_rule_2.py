@@ -264,3 +264,44 @@ def test_composed_v2_without_v_raises():
 
     with pytest.raises(ValueError, match="v2/vh was provided without v"):
         flow(M, h, v2={})
+
+
+def test_apply_action_2_broadcast_matches_per_pair_loop():
+    """``_apply_action_2`` evaluates all seed pairs in one broadcast call. It
+    must match evaluating each ``(k_a, k_b)`` pair separately, including when
+    the tangents carry fewer dynamic-batch axes than the closed-over operands
+    (the unbatched-seed case that SR2Invariant hits in a Normality solve)."""
+    from neml2.models.model import _apply_action_2
+    from neml2.types import dev, inner
+
+    torch.manual_seed(0)
+    N = SR2(torch.rand(B, 6, dtype=torch.float64))
+    inv_r = Scalar(torch.rand(B, dtype=torch.float64))
+
+    def action_2(Va: SR2, Vb: SR2) -> Scalar:
+        return inv_r * (1.5 * inner(Va, dev(Vb)) - inner(N, Va) * inner(N, Vb))
+
+    def reference(Va: SR2, Vb: SR2) -> torch.Tensor:
+        rs = [
+            action_2(SR2(Va.data[i]), SR2(Vb.data[j])).data
+            for i in range(Va.data.shape[0])
+            for j in range(Vb.data.shape[0])
+        ]
+        return torch.stack(rs).reshape(Va.data.shape[0], Vb.data.shape[0], *rs[0].shape)
+
+    unbatched = SR2(torch.rand(6, 6, dtype=torch.float64))
+    singleton = SR2(torch.rand(6, 1, 6, dtype=torch.float64))
+    batched = SR2(torch.rand(3, B, 6, dtype=torch.float64))
+    one = SR2(torch.rand(1, B, 6, dtype=torch.float64))
+    for Va, Vb in [
+        (unbatched, unbatched),
+        (unbatched, singleton),
+        (batched, unbatched),
+        (batched, batched),
+        (one, one),
+    ]:
+        out = _apply_action_2(action_2, Va, Vb)
+        ref = reference(Va, Vb)
+        assert isinstance(out, Scalar)
+        assert out.data.shape == ref.shape
+        torch.testing.assert_close(out.data, ref)

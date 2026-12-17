@@ -1691,22 +1691,35 @@ def _apply_action_2(
     """
     N_a = int(Va.data.shape[0])
     N_b = int(Vb.data.shape[0])
+    if N_a == 0 or N_b == 0:  # defensive
+        raise ValueError("action_2 evaluated with empty seed axis")
     Va_type, Vb_type = type(Va), type(Vb)
     sb_a, sb_b = Va.sub_batch_ndim, Vb.sub_batch_ndim
-    results: list[TensorWrapper] = []
-    for ka in range(N_a):
-        Va_one = Va_type(Va.data[ka], sub_batch_ndim=sb_a)
-        for kb in range(N_b):
-            Vb_one = Vb_type(Vb.data[kb], sub_batch_ndim=sb_b)
-            results.append(action_2(Va_one, Vb_one))
-    if not results:  # defensive — N_a or N_b == 0
-        raise ValueError("action_2 evaluated with empty seed axis")
-    first = results[0]
+    # One seed pair gives the per-pair result shape. Its dynamic-batch rank is
+    # the max over both tangents and everything the action closes over.
+    first = action_2(
+        Va_type(Va.data[0], sub_batch_ndim=sb_a), Vb_type(Vb.data[0], sub_batch_ndim=sb_b)
+    )
     out_type = type(first)
     out_sb = first.sub_batch_ndim
-    stacked = torch.stack([r.data for r in results], dim=0)
-    stacked = stacked.reshape(N_a, N_b, *first.data.shape)
-    return out_type(stacked, sub_batch_ndim=out_sb)
+    if N_a * N_b == 1:
+        return out_type(first.data.reshape(1, 1, *first.data.shape), sub_batch_ndim=out_sb)
+    # Evaluate every remaining pair in one broadcast call rather than N_a * N_b
+    # Python-level calls (each a handful of tiny kernel launches). The seed axes
+    # sit left of a dynamic-batch region padded to the per-pair result's rank,
+    # so they cannot misalign against closed-over operands of higher rank.
+    dyn = first.data.ndim - out_sb - out_type.BASE_NDIM
+
+    def _seeded(V: TensorWrapper, sb: int, seed_shape: tuple[int, int]) -> torch.Tensor:
+        pad = dyn - (V.data.ndim - 1 - sb - type(V).BASE_NDIM)
+        return V.data.reshape(*seed_shape, *(1,) * max(pad, 0), *V.data.shape[1:])
+
+    out = action_2(
+        Va_type(_seeded(Va, sb_a, (N_a, 1)), sub_batch_ndim=sb_a),
+        Vb_type(_seeded(Vb, sb_b, (1, N_b)), sub_batch_ndim=sb_b),
+    )
+    data = out.data.broadcast_to(N_a, N_b, *first.data.shape).contiguous()
+    return out_type(data, sub_batch_ndim=out_sb)
 
 
 def _retag_to_output(contribution: TensorWrapper, output: TensorWrapper) -> TensorWrapper:
