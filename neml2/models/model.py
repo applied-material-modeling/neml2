@@ -1597,13 +1597,12 @@ class Model(nn.Module, ABC):
             bucket[b] = contribution if b not in bucket else bucket[b] + contribution
 
         # g'' · (f'[a], f'[b]) — Hessian action on incoming first-order tangents.
-        # the framework now iterates over each
-        # incoming tangent's leading seed axis (N_a, N_b indices) and hands the
-        # leaf ``action_2`` a single ``(Va_one, Vb_one)`` pair shaped like the
-        # primal (no leading seed dim), so the bilinear can be written in pure
-        # typed-wrapper algebra. The framework restacks the K_a × K_b results
-        # into a single ``(N_a, N_b, *dyn, *sub, *base)`` tangent — this is the
-        # only place that materializes the seed-pair outer; leaves never see it.
+        # ``_apply_action_2`` evaluates the leaf ``action_2`` over every
+        # (N_a, N_b) seed pair in one broadcast call, so the bilinear is written
+        # in pure typed-wrapper algebra as if on one primal-shaped pair, but must
+        # broadcast over extra leading dynamic-batch dims. The result is a single
+        # ``(N_a, N_b, *dyn, *sub, *base)`` tangent — this is the only place that
+        # materializes the seed-pair outer.
         for (input_i, input_j), action_2 in actions_2.items():
             v_i = v.get(renames.get(input_i, input_i), {})
             v_j = v_slot_b.get(renames.get(input_j, input_j), {})
@@ -1676,13 +1675,17 @@ def _apply_action_2(
 ) -> TensorWrapper:
     """Evaluate the leaf's bilinear ``action_2`` over every (k_a, k_b) seed pair.
 
-    The leaf-side ``action_2(Va_one, Vb_one)``
-    receives a single tangent slice per slot — both shaped like the primal
-    (no leading seed dim) — and returns a single typed-wrapper bilinear of
-    the same primal shape. This helper handles the framework side: iterates
-    the ``(N_a, N_b)`` seed-index outer, stitches the results back into the
-    single ``(N_a, N_b, *dyn, *sub, *base)`` typed-wrapper tangent the
-    chain-rule machinery expects.
+    The leaf-side ``action_2(Va, Vb)`` is written as if it received a single
+    tangent slice per slot, shaped like the primal (no leading seed dim), and
+    returns a typed-wrapper bilinear of the same primal shape. It must,
+    however, broadcast over additional leading dynamic-batch dims: this helper
+    calls it once on one seed pair, then once more with ``Va`` carrying
+    ``(N_a, 1, ...)`` and ``Vb`` carrying ``(1, N_b, ...)`` leading seed dims,
+    and reads the ``(N_a, N_b)`` outer off the broadcast result. Elementwise
+    typed-wrapper algebra satisfies this; an action that indexes, reshapes or
+    reduces over the dynamic batch does not. The result is the single
+    ``(N_a, N_b, *dyn, *sub, *base)`` typed-wrapper tangent the chain-rule
+    machinery expects.
 
     Concentrating the seed-outer here is the entire point of the refactor:
     leaves no longer reach into ``.data`` to unsqueeze + broadcast two
