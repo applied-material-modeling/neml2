@@ -95,13 +95,16 @@ if(TARGET torch::cuda)
       # The pip torch wheel ships the CUDA libs in the same lib dir as c10.
       string(APPEND _torch_pc_libs " -lc10_cuda -ltorch_cuda -ltorch_cuda_linalg")
 endif()
+# torch's headers require C++20. pkg-config has no compile-feature concept, so
+# carry the -std flag here -- the counterpart of aoti's INTERFACE cxx_std_20,
+# without which a consumer compiles at its compiler's default standard.
 neml2_pkgconfig_generate_dep_pc(
       OUTPUT_NAME  neml2-torch
       NAME         "neml2-torch"
       DESCRIPTION  "LibTorch dependency for NEML2"
       VERSION      ""
       LIBS         "${_torch_pc_libs}"
-      CFLAGS       "-I${torch_INCLUDE_DIR} -I${torch_csrc_INCLUDE_DIR}"
+      CFLAGS       "-std=c++20 -I${torch_INCLUDE_DIR} -I${torch_csrc_INCLUDE_DIR}"
       BUNDLED      FALSE
 )
 
