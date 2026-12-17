@@ -110,7 +110,7 @@ if(NOT TARGET torch::core)
         COMPILE_DEFINITIONS -D_GLIBCXX_USE_CXX11_ABI=1
         LINK_OPTIONS -L${torch_LINK_DIR}
         LINK_LIBRARIES ${c10_LIBRARY}
-        CXX_STANDARD 17
+        CXX_STANDARD 20
       )
       try_compile(
         torch_GLIBCXX_USE_PRE_CXX11_ABI
@@ -120,7 +120,7 @@ if(NOT TARGET torch::core)
         COMPILE_DEFINITIONS -D_GLIBCXX_USE_CXX11_ABI=0
         LINK_OPTIONS -L${torch_LINK_DIR}
         LINK_LIBRARIES ${c10_LIBRARY}
-        CXX_STANDARD 17
+        CXX_STANDARD 20
       )
 
       # One and only one of the two should succeed

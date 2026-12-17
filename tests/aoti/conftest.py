@@ -59,23 +59,16 @@ def _isolate_aoti_extract_temp(monkeypatch):
     *system* temp keyed by the artifact's **content hash**, and re-extracts on
     every load. Two tests whose compiled graphs are byte-identical -- e.g. models
     differing only in runtime solver config, whose residual/step ``.pt2`` are the
-    same -- therefore share one extraction dir, which collides two ways:
+    same -- therefore share one extraction dir. In a parallel run (``pytest -n
+    auto``) two xdist workers extract into the same content-hash dir concurrently
+    and one reads a half-written file -- surfacing as torch's own nlohmann
+    ``parse error ... empty input`` on the ``.pt2``'s metadata.
 
-    * **Windows (any run):** the first test's loaded ``.pyd`` stays locked for the
-      process lifetime, so the second's extraction fails with a sharing violation
-      ("error code: 32 ... file open failed").
-    * **Parallel run (``pytest -n auto``, any OS):** two xdist workers extract
-      into the same content-hash dir concurrently and one reads a half-written
-      file -- surfacing as torch's own nlohmann ``parse error ... empty input`` on
-      the ``.pt2``'s metadata.
-
-    The Windows *within-a-single-test* variant of the collision (one test loads
-    two byte-identical model variants -- e.g. a direct vs. iterative sensitivity
-    solve of the same physics -- so the two ``.pyd`` extract to the same path and
-    the second sharing-violates) is handled at the C++ loader instead: ``make_loader``
-    (``neml2/csrc/aoti/Model.cpp``) gives every ``.pt2`` load its own unique temp
-    dir on Windows, which a per-*test* fixture cannot. This fixture stays for the
-    cross-test + parallel (POSIX metadata-race) isolation above and for cleanup.
+    Skipped on Windows. torch extracts every load into its own fresh directory
+    there, named with ``tmpnam_s``, and the UCRT fixes the temp prefix on the
+    first call in the process. Redirecting ``%TMP%`` to a scratch dir that is
+    removed after the test would break every later load in that worker with
+    ``Error generating temporary directory``.
 
     Point the system temp at a per-test scratch dir so each test (and each worker)
     extracts in isolation; torch reads the temp dir fresh per extraction, so the
@@ -83,17 +76,15 @@ def _isolate_aoti_extract_temp(monkeypatch):
     the deeply-nested pytest ``tmp_path``: Python's multiprocessing puts its
     AF_UNIX socket under ``$TMPDIR`` too, and a long ``tmp_path`` blows the
     ~108-char socket limit (``OSError: AF_UNIX path too long``) in tests that use a
-    process pool (e.g. the multidevice parallel-compile grid). Skipped for a plain
-    sequential run off Windows, where re-extracting over a loaded ``.so`` is
-    permitted and the shared cache is a harmless speedup.
+    process pool (e.g. the multidevice parallel-compile grid). Also skipped for a
+    plain sequential run, where re-extracting over a loaded ``.so`` is permitted
+    and the shared cache is a harmless speedup.
     """
-    if sys.platform != "win32" and not os.environ.get("PYTEST_XDIST_WORKER"):
+    if sys.platform == "win32" or not os.environ.get("PYTEST_XDIST_WORKER"):
         yield
         return
     extract = tempfile.mkdtemp(prefix="nml_aoti_")  # short, unique per test/worker
-    # torch/tempfile honors TMPDIR on POSIX and TMP/TEMP on Windows.
-    for var in ("TMPDIR", "TMP", "TEMP"):
-        monkeypatch.setenv(var, extract)
+    monkeypatch.setenv("TMPDIR", extract)
     try:
         yield
     finally:

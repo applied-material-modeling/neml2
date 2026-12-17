@@ -45,7 +45,7 @@ jobs:
           # dependencies: cmake.version_min
           cmake-version: "3.26.1"
           # dependencies: torch.version
-          torch-version: "2.12.1"
+          torch-version: "2.14.1"
           cpu-torch: ${{ matrix.runner != 'gpu_runner' && 'true' || 'false' }}
       - name: Configure
         if: matrix.btype == 'Release'
@@ -89,7 +89,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install scikit-build-core
           # dependencies: torch.version
-          pip install torch==2.12.1 --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+          pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
           # dependencies: nmhit.version_min
           pip install "nmhit>=0.3.6"
       - name: Build + install neml2
@@ -135,7 +135,7 @@ jobs:
           # dependencies: cmake.version_min
           cmake-version: "3.26.1"
           # dependencies: torch.version
-          torch-version: "2.12.1"
+          torch-version: "2.14.1"
           cpu-torch: true
       - name: Install neml2 (editable)
         # The editable install builds libneml2 + the pybind bindings + the C++
@@ -178,7 +178,7 @@ jobs:
           # dependencies: cmake.version_min
           cmake-version: "3.26.1"
           # dependencies: torch.version
-          torch-version: "2.12.1"
+          torch-version: "2.14.1"
           cpu-torch: ${{ matrix.runner != 'gpu_runner' && 'true' || 'false' }}
       - name: Install neml2 (editable, builds the C++ tests)
         # Builds libneml2 + the pybind bindings + the C++ test executables, and
@@ -211,7 +211,7 @@ jobs:
           # dependencies: cmake.version_min
           cmake-version: "3.26.1"
           # dependencies: torch.version
-          torch-version: "2.12.1"
+          torch-version: "2.14.1"
           cpu-torch: true
       - name: Build + install the wheel
         run: |
@@ -235,7 +235,9 @@ jobs:
         run: |
           PREFIX="$(python -c 'import sysconfig; print(sysconfig.get_path("platlib"))')/neml2"
           export PKG_CONFIG_PATH="$PREFIX/share/pkgconfig"
-          c++ tests/downstream/main.cpp -o consumer_pc $(pkg-config --cflags --libs neml2)
+          # torch's headers require C++20. Unlike find_package (cxx_std_20), the
+          # .pc files carry no -std flag, so the consumer sets it.
+          c++ -std=c++20 tests/downstream/main.cpp -o consumer_pc $(pkg-config --cflags --libs neml2)
           ./consumer_pc
 
   # C++ source-based coverage (clang). Builds the runtime + tests under
@@ -273,7 +275,7 @@ jobs:
           # dependencies: cmake.version_min
           cmake-version: "3.26.1"
           # dependencies: torch.version
-          torch-version: "2.12.1"
+          torch-version: "2.14.1"
           cpu-torch: ${{ matrix.runner != 'gpu_runner' && 'true' || 'false' }}
       - name: Install neml2 (editable, Coverage, clang)
         # The C++ runtime + tests build under source-based coverage; `neml2` is
@@ -319,7 +321,7 @@ jobs:
           # dependencies: cmake.version_min
           cmake-version: "3.26.1"
           # dependencies: torch.version
-          torch-version: "2.12.1"
+          torch-version: "2.14.1"
           cpu-torch: true
       - name: Install neml2 (editable, ThreadSanitizer, clang)
         env:
