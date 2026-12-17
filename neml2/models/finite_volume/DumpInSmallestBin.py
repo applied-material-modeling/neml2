@@ -29,20 +29,25 @@ from __future__ import annotations
 from ...factory import register_neml2_object
 from ...schema import HitSchema, input, output, parameter
 from ...types import Scalar
-from ...types.functions import cat
-from ..chain_rule import ChainRuleDict
+from ...types.functions import cat, fullify
+from ..chain_rule import ChainRuleAction, ChainRuleDict
 from ..model import Model
 
 
 @register_neml2_object("DumpInSmallestBin")
 class DumpInSmallestBin(Model):
-    """Dump the source magnitude into the smallest cell-center bin.
+    r"""Dump a point source into the smallest cell as its cell average.
 
-    ``magnitude`` is a global Scalar (no sub-batch); ``cell_centers`` carries
-    the per-cell sub-batch axis (``sub_batch_ndim=1``, size $N$); the output
-    ``dumped_source`` has the same per-cell sub-batch with first-cell value =
-    ``magnitude`` and zero elsewhere. ``magnitude`` therefore couples densely
-    with the per-cell output -- declared in :attr:`list_deriv`.
+    A source $m \, \delta(x - x_0)$ located in the first cell, of width
+    $\Delta x_0$, has cell average $m / \Delta x_0$ there and zero elsewhere,
+    so the cell-averaged field gains $m$ per unit time when integrated over
+    $x$ ($\sum_i s_i \Delta x_i = m$).
+
+    ``magnitude`` is a global Scalar (no sub-batch); ``cell_centers`` and the
+    output ``dumped_source`` carry the per-cell sub-batch axis
+    (``sub_batch_ndim=1``, size $N$). ``cell_width`` is either per-cell or,
+    on a uniform grid, a single width without a sub-batch axis.
+    ``magnitude`` therefore couples densely with the per-cell output.
     """
 
     hit = HitSchema(
@@ -54,6 +59,13 @@ class DumpInSmallestBin(Model):
             default="state/dumped_source",
         ),
         parameter("cell_centers", Scalar, "Cell center locations.", allow_promotion=True),
+        parameter(
+            "cell_width",
+            Scalar,
+            "Cell widths, per cell or a single width for a uniform grid. Per-cell widths need "
+            "a sub-batch axis; without one, the values are read as a batch of uniform widths.",
+            allow_promotion=True,
+        ),
     )
 
     # magnitude is a global Scalar (sub_batch=0); the output carries the
@@ -61,46 +73,73 @@ class DumpInSmallestBin(Model):
     # the ``"cell"`` label on the output.
 
     cell_centers: Scalar
+    cell_width: Scalar
 
     def forward(self, *inputs, v: ChainRuleDict | None = None):  # type: ignore[override]
         mag = inputs[0]
-        # cell_centers carries an N-cell axis. The HIT-stored parameter loses
-        # its declared sub_batch_ndim metadata (the tensor is stored as a bare
-        # nn.Parameter and re-wrapped with sub_batch_ndim=0 on access), so
-        # retag here to view that trailing axis as the per-cell sub-batch.
-        centers = self._get_param(
-            "cell_centers", promoted_params=(), type_cls=Scalar
-        ).sub_batch.retag(1)
+        promoted_params = inputs[1:]
+        centers = self._get_param("cell_centers", promoted_params, Scalar)
+        dx = self._get_param("cell_width", promoted_params, Scalar)
+        # The sub-batch tag tells a per-cell width from a uniform one, which may
+        # carry a dynamic batch (a different grid per batch entry).
+        if centers.sub_batch_ndim != 1:
+            raise ValueError(
+                "DumpInSmallestBin: cell_centers must have one sub-batch (cell) axis, "
+                f"got sub_batch_ndim={centers.sub_batch_ndim}."
+            )
         N = int(centers.sub_batch_shape[-1])
+        per_cell = dx.sub_batch_ndim > 0
+        if per_cell and tuple(dx.sub_batch_shape) != (N,):
+            raise ValueError(
+                f"DumpInSmallestBin: cell_width must be uniform or have {N} cells to match "
+                f"cell_centers, got sub-batch shape {tuple(dx.sub_batch_shape)}."
+            )
+        # Width of the first cell as a global Scalar (sub_batch=0).
+        inv_dx0 = 1.0 / (dx.sub_batch[0] if per_cell else dx)
 
-        # Promote mag (sub_batch=0) to a per-cell Scalar of size 1 along a new
-        # cell axis -- the C++ ``mag_raw.unsqueeze(...)`` branch when
-        # ``_magnitude.intmd_dim() == 0``.
-        mag_cell = mag.sub_batch.unsqueeze(0)  # Scalar(sub_batch=1, size=1)
-        # Zero tail occupying cells [1, N): built from ``mag_cell`` so it inherits
-        # mag's dynamic-batch (and dtype/device), then overrides the sub-batch to
-        # size N-1. Sourcing the tail from ``centers`` instead would drop any
-        # batch dim carried by ``magnitude`` (e.g. a per-temperature sweep),
-        # making the ``cat`` below fail on a rank mismatch. Mirrors the
-        # ``zeros_like(V_cell, ...)`` tail in the pushforward path.
-        zero_tail = Scalar.zeros_like(mag_cell, sub_batch_shape=(N - 1,))
-        src = cat([mag_cell.sub_batch, zero_tail.sub_batch], dim=0)  # (sub_batch=1, size=N)
+        # Lift mag / dx_0 (sub_batch=0) to a per-cell Scalar of size 1 and
+        # append a zero tail occupying cells [1, N). The tail is built from
+        # ``s_cell`` so it inherits any dynamic batch (e.g. a per-temperature
+        # sweep) carried by ``magnitude``; sourcing it from ``centers`` would
+        # make the ``cat`` below fail on a rank mismatch.
+        def lift(s: Scalar) -> Scalar:
+            s_cell = s.sub_batch.unsqueeze(0)  # Scalar(sub_batch=1, size=1)
+            tail = Scalar.zeros_like(s_cell, sub_batch_shape=(N - 1,))
+            return cat([s_cell.sub_batch, tail.sub_batch], dim=0)  # (sub_batch=1, size=N)
+
+        src = lift(mag * inv_dx0)
 
         if v is None:
             return src
 
-        # D-062 pushforward. Forward is linear in ``mag`` (mag occupies cell 0,
-        # zeros elsewhere), so the action mirrors the forward structure on the
-        # tangent ``V``: lift ``V`` to a per-cell Scalar of size 1, concat with
-        # a zero tail. ``V`` has leading-K dynamic axis; both ``sub_batch.unsqueeze``
-        # and the free ``cat`` over region views broadcast over the
-        # dynamic batch (including leading K) cleanly.
+        # The forward is linear in ``mag`` and in 1/dx_0, so each action applies
+        # the forward structure to the tangent ``V`` (leading-K dynamic axis;
+        # ``sub_batch.unsqueeze`` and ``cat`` broadcast over it).
         def mag_action(V: Scalar) -> Scalar:
-            V_cell = V.sub_batch.unsqueeze(0)
-            V_tail = Scalar.zeros_like(V_cell, sub_batch_shape=(N - 1,))
-            return cat([V_cell.sub_batch, V_tail.sub_batch], dim=0)
+            return lift(V * inv_dx0)
 
-        return src, self.apply_chain_rule(v, "dumped_source", {"magnitude": mag_action}, output=src)
+        actions: dict[str, ChainRuleAction] = {"magnitude": mag_action}
+
+        dx_nlp = self._promoted_params.get("cell_width")
+        if dx_nlp is not None:
+            # d src_0 / d dx_0 = -mag / dx_0^2; other cells and widths do not
+            # contribute. Fullify so the per-cell tangent can be sliced.
+            coef = -mag * inv_dx0 * inv_dx0
+
+            def dx_action(V: Scalar) -> Scalar:
+                return lift(coef * (fullify(V).sub_batch[0] if per_cell else V))
+
+            actions[dx_nlp.input_name] = dx_action
+
+        # Only the number of cells is read from ``cell_centers``.
+        centers_nlp = self._promoted_params.get("cell_centers")
+        return src, self.apply_chain_rule(
+            v,
+            "dumped_source",
+            actions,
+            output=src,
+            structural_zeros=() if centers_nlp is None else (centers_nlp.input_name,),
+        )
 
 
 __all__ = ["DumpInSmallestBin"]

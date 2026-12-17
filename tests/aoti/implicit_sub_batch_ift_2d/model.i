@@ -44,6 +44,7 @@
     number_density = 'x'
     volume_fraction = 'vf'
     radius = 'R'
+    cell_width = 1.0
   []
   [y]
     type = ScalarLinearCombination

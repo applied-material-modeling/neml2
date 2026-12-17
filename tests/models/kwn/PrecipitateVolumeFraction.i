@@ -1,6 +1,7 @@
-# Translated from tests/unit/models/kwn/PrecipitateVolumeFraction.i.
-# R and n are per-bin Scalars with sub_batch_ndim=1 (3 size bins); the output
-# f reduces across the bin axis to a sub_batch_ndim=0 Scalar.
+# R, n and dR are per-bin Scalars with sub_batch_ndim=1 (3 size bins) on a
+# non-uniform grid; the output f reduces across the bin axis to a
+# sub_batch_ndim=0 Scalar:
+#   f = 4/3 pi (1^3 * 10 * 0.5 + 2^3 * 20 * 1 + 3^3 * 30 * 2) = 4/3 pi 1785
 [Drivers]
   [unit]
     type = ModelUnitTest
@@ -17,13 +18,17 @@
     type = Python
     expr = "Scalar(torch.tensor([1.0, 2.0, 3.0], dtype=torch.float64), sub_batch_ndim=1)"
   []
+  [dR]
+    type = Python
+    expr = "Scalar(torch.tensor([0.5, 1.0, 2.0], dtype=torch.float64), sub_batch_ndim=1)"
+  []
   [n]
     type = Python
     expr = "Scalar(torch.tensor([10.0, 20.0, 30.0], dtype=torch.float64), sub_batch_ndim=1)"
   []
   [f]
     type = Python
-    expr = "Scalar(torch.tensor(4105.014400690663, dtype=torch.float64))"
+    expr = "Scalar(torch.tensor(7476.990515543707, dtype=torch.float64))"
   []
 []
 
@@ -31,6 +36,7 @@
   [model]
     type = PrecipitateVolumeFraction
     radius = 'R'
+    cell_width = 'dR'
     number_density = 'state/n'
     volume_fraction = 'state/f'
   []

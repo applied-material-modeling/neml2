@@ -50,14 +50,16 @@ D = 297794
     expr = 'Scalar((1.0 - centers.data) ** 2 / scale_factor.data, sub_batch_ndim=1)'
   []
 
-  [unscaled_ic]
+  # Initial particle count per bin; the unknown is the density per unit xi,
+  # n~ = count / dxi.
+  [initial_count]
     type = Python
     expr = 'Scalar(1e-12 * torch.ones(100, dtype=torch.float64), sub_batch_ndim=1)'
   []
 
   [ic]
     type = Python
-    expr = 'Scalar(unscaled_ic.data * center_jacobian.data, sub_batch_ndim=1)'
+    expr = 'Scalar(initial_count.data / dx.data, sub_batch_ndim=1)'
   []
 
   [time]
@@ -123,10 +125,13 @@ D = 297794
     value = ${T}
     parameter = 'forces/T'
   []
+  # n dR = n~ dxi, so f is evaluated from the scaled density and the uniform
+  # xi widths at the true radii.
   [volume_fraction]
     type = PrecipitateVolumeFraction
     radius = 'true_centers'
-    number_density = 'true_number_density'
+    cell_width = 'dx'
+    number_density = 'number_density'
     volume_fraction = 'vf'
   []
   [x_Cu]
@@ -204,7 +209,7 @@ D = 297794
   []
   [implicit_rate]
     type = ComposedModel
-    models = 'input_temperature growth_rate scaled_cell_velocity advection_velocity advective_flux left_bc right_bc flux_divergence integrate_u unscale volume_fraction x_Cu diffusivity_sum'
+    models = 'input_temperature growth_rate scaled_cell_velocity advection_velocity advective_flux left_bc right_bc flux_divergence integrate_u volume_fraction x_Cu diffusivity_sum'
   []
   [predictor]
     type = ConstantExtrapolationPredictor

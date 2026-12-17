@@ -39,24 +39,35 @@ from ..model import Model
 class PrecipitateVolumeFraction(Model):
     r"""Compute the precipitate volume fraction from a discrete size distribution.
 
-    For a discrete distribution with per-bin radius $R_i$ and per-bin
-    number density $n_i$, the precipitate volume fraction is
+    The number density $n_i$ is a density per unit radius (units of
+    $L^{-4}$), the cell average over bin $i$ of radius $R_i$ and width
+    $\Delta R_i$. The precipitate volume fraction is
 
     $$
-    f = \sum_i \tfrac{4}{3} \pi R_i^3 \, n_i
+    f = \sum_i \tfrac{4}{3} \pi R_i^3 \, n_i \, \Delta R_i
     $$
 
-    where the sum runs over all precipitate size bins.
+    where the sum runs over all precipitate size bins. On a transformed grid
+    pass the transformed density and widths with the true radii, since
+    $n \, \Delta R = \tilde{n} \, \Delta \xi$.
     """
 
     hit = HitSchema(
-        input("number_density", Scalar, "Number density per size bin"),
+        input("number_density", Scalar, "Number density per unit radius in each size bin"),
         output("volume_fraction", Scalar, "Precipitate volume fraction"),
         parameter(
             "radius",
             Scalar,
-            "Precipitate radius per size bin",
+            "Precipitate radius per size bin, with the bins on a sub-batch axis",
             attr="R",
+            allow_promotion=True,
+        ),
+        parameter(
+            "cell_width",
+            Scalar,
+            "Width of each size bin in the radius coordinate. Per-bin widths need a "
+            "sub-batch axis; without one, the values are read as a batch of uniform widths.",
+            attr="dR",
             allow_promotion=True,
         ),
     )
@@ -64,11 +75,13 @@ class PrecipitateVolumeFraction(Model):
     # the ``volume_fraction``-vs-``number_density`` edge reduces the ``"bin"``
     # label rather than passing it through diagonally.
 
-    # ``from_hit`` auto-declares the ``radius`` parameter (stored as ``R``).
+    # ``from_hit`` auto-declares the ``radius`` and ``cell_width`` parameters
+    # (stored as ``R`` and ``dR``).
     # Annotate so pyright sees the typed wrapper that ``Model.__getattr__``
     # returns; runtime resolution is via ``_get_param`` so the same code path
     # handles both static and promoted radii.
     R: Scalar
+    dR: Scalar
 
     def forward(  # type: ignore[override]
         self,
@@ -77,32 +90,29 @@ class PrecipitateVolumeFraction(Model):
         v: ChainRuleDict | None = None,
     ) -> Scalar | tuple[Scalar, ChainRuleDict]:
         R = self._get_param("R", promoted_params, Scalar)
-        # ``register_typed_parameter`` only stores the raw tensor data, so a
-        # per-bin radius round-trips through ``self.R`` with ``sub_batch_ndim=0``
-        # even when the user declared it as a per-bin Scalar. Re-tag to match
-        # the per-bin layout of ``n`` so the bin-wise product and the trailing
-        # sub-batch sum line up. A true scalar radius (no per-bin axis) has
-        # data shape ``()`` and falls through unchanged — broadcast handles it.
-        if n.sub_batch_ndim > R.sub_batch_ndim and R.ndim >= n.sub_batch_ndim:
-            R = R.sub_batch.retag(n.sub_batch_ndim)
+        dR = self._get_param("dR", promoted_params, Scalar)
+        # Without the tag the bins would be read as a dynamic batch and not summed.
+        if R.sub_batch_ndim == 0:
+            raise ValueError(
+                "PrecipitateVolumeFraction: radius must have a sub-batch (size-bin) axis, "
+                "got sub_batch_ndim=0."
+            )
 
-        # Forward: f = sum_i (4/3) π R_i^3 n_i. Typed Scalar algebra; both R
-        # and n carry sub_batch_ndim>=1 over the size-bin axis, then we reduce
-        # along the trailing sub-batch axis to a sub_batch_ndim=0 scalar.
-        coef_n = (4.0 / 3.0) * math.pi * pow(R, 3.0)
-        volume = coef_n * n
-        f = sum(volume.sub_batch, -1)
+        # Forward: f = sum_i (4/3) π R_i^3 n_i ΔR_i, reduced along the trailing
+        # size-bin sub-batch axis to a sub_batch_ndim=0 scalar.
+        vol = (4.0 / 3.0) * math.pi * pow(R, 3.0)
+        coef_n = vol * dR
+        f = sum((coef_n * n).sub_batch, -1)
 
         if v is None:
             return f
 
-        # Differential pushforward. The forward is linear in n and in
-        # any promoted R, so each action is the same reduction applied to
+        # Differential pushforward. The forward is linear in n and in any
+        # promoted R^3 or ΔR, so each action is the same reduction applied to
         # the per-bin coefficient times the input tangent:
-        #   df/dn_i = (4/3) π R_i^3
-        #   df/dR_i = 4 π R_i^2 n_i
-        # No Jacobian materialization; the sub_batch_sum collapses the size-bin
-        # axis on the tangent the same way it does on the forward.
+        #   df/dn_i  = (4/3) π R_i^3 ΔR_i
+        #   df/dR_i  = 4 π R_i^2 n_i ΔR_i
+        #   df/dΔR_i = (4/3) π R_i^3 n_i
         actions: dict[str, ChainRuleAction] = {}
 
         def n_action(V: Scalar) -> Scalar:
@@ -112,12 +122,21 @@ class PrecipitateVolumeFraction(Model):
 
         R_nlp = self._promoted_params.get("R")
         if R_nlp is not None:
-            coef_R = 4.0 * math.pi * pow(R, 2.0) * n
+            coef_R = 4.0 * math.pi * pow(R, 2.0) * n * dR
 
             def R_action(V: Scalar) -> Scalar:
                 return sum((coef_R * V).sub_batch, -1)
 
             actions[R_nlp.input_name] = R_action
+
+        dR_nlp = self._promoted_params.get("dR")
+        if dR_nlp is not None:
+            coef_dR = vol * n
+
+            def dR_action(V: Scalar) -> Scalar:
+                return sum((coef_dR * V).sub_batch, -1)
+
+            actions[dR_nlp.input_name] = dR_action
 
         return f, self.apply_chain_rule(v, "volume_fraction", actions, output=f)
 

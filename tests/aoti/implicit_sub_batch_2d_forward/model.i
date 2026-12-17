@@ -26,11 +26,11 @@
 [Tensors]
   [R_inner]
     type = Python
-    expr = 'Scalar(torch.linspace(0.1, 1.0, 6, dtype=torch.float64).reshape(2, 3))'
+    expr = 'Scalar(torch.linspace(0.1, 1.0, 6, dtype=torch.float64).reshape(2, 3), sub_batch_ndim=2)'
   []
   [R_outer]
     type = Python
-    expr = 'Scalar(torch.linspace(0.5, 1.5, 2, dtype=torch.float64))'
+    expr = 'Scalar(torch.linspace(0.5, 1.5, 2, dtype=torch.float64), sub_batch_ndim=1)'
   []
 []
 
@@ -55,12 +55,14 @@
     number_density = 'z'
     volume_fraction = 'vf_inner'
     radius = 'R_inner'
+    cell_width = 1.0
   []
   [vf]
     type = PrecipitateVolumeFraction
     number_density = 'vf_inner'
     volume_fraction = 'vf'
     radius = 'R_outer'
+    cell_width = 1.0
   []
   [model]
     type = ComposedModel
