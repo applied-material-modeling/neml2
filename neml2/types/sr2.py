@@ -45,6 +45,18 @@ from neml2.types._primitive import PrimitiveTensor
 from neml2.types._pytree import register
 
 
+def _mandel_identity(dtype: torch.dtype | None, device: torch.device | str | None) -> torch.Tensor:
+    """``(1, 1, 1, 0, 0, 0)``, the Mandel-packed identity, as a raw ``(6,)`` tensor.
+
+    Built on-device with fills rather than ``torch.tensor([...])``: a
+    list literal is a pageable host-to-device copy that blocks the host on
+    CUDA, and ``vol`` / ``dev`` build this on every call.
+    """
+    I = torch.zeros(6, dtype=dtype, device=device)
+    I[:3] = 1.0
+    return I
+
+
 @dataclass(frozen=True, eq=False)
 class SR2(PrimitiveTensor):
     """Wraps a `torch.Tensor` of shape ``(..., 6)`` in Mandel packing."""
@@ -63,7 +75,7 @@ class SR2(PrimitiveTensor):
     def identity(
         cls, *, dtype: torch.dtype | None = None, device: torch.device | str | None = None
     ) -> SR2:
-        return cls(torch.tensor([1.0, 1.0, 1.0, 0.0, 0.0, 0.0], dtype=dtype, device=device))
+        return cls(_mandel_identity(dtype, device))
 
     @classmethod
     def fill(

@@ -45,7 +45,7 @@ import torch
 from neml2.types._base import UNSET, align_sub_batch, combine_sub_batch_state
 from neml2.types._primitive import PrimitiveTensor
 from neml2.types._pytree import register
-from neml2.types.sr2 import SR2
+from neml2.types.sr2 import SR2, _mandel_identity
 
 
 @dataclass(frozen=True, eq=False)
@@ -75,7 +75,7 @@ class SSR4(PrimitiveTensor):
         i.e. it acts as ``A -> tr(A) * I`` rather than ``A -> A``.
         Distinct from :meth:`identity_sym` (which is the (6,6) eye).
         """
-        I = torch.tensor([1.0, 1.0, 1.0, 0.0, 0.0, 0.0], dtype=dtype, device=device)
+        I = _mandel_identity(dtype, device)
         return cls(I.unsqueeze(-1) * I.unsqueeze(-2))
 
     @classmethod
@@ -90,7 +90,7 @@ class SSR4(PrimitiveTensor):
         cls, *, dtype: torch.dtype | None = None, device: torch.device | str | None = None
     ) -> SSR4:
         """Volumetric projection ``vol(A) = I_vol : A``."""
-        I = torch.tensor([1.0, 1.0, 1.0, 0.0, 0.0, 0.0], dtype=dtype, device=device).unsqueeze(-1)
+        I = _mandel_identity(dtype, device).unsqueeze(-1)
         return cls((I @ I.transpose(-2, -1)) / 3.0)
 
     @classmethod
