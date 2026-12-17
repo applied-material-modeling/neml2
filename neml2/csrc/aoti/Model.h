@@ -67,6 +67,14 @@ struct SolverConfig
   /// large to recover the pure relative test. Only the masking/substepping path
   /// (`solve_masked`) consults it; the single-shot `solve` is unaffected.
   double substep_del_tol = 1.0e-6;
+  /// Relative step tolerance: a batch element also converges once the full
+  /// Newton step (before any line-search cutback) satisfies
+  /// max|du| <= step_tol * max|u| in every unknown group. Near a root the step
+  /// estimates the error in u, so this test is independent of the units of u and
+  /// stays reachable when atol is below the round-off level of the residual.
+  /// 0 disables it. Unlike substep_del_tol, which restricts the relative branch of
+  /// the masked solve, this is an additional way to converge, in both solves.
+  double step_tol = 0.0;
   /// When true, the Newton solve records its per-iteration convergence log
   /// (the same `ITERATION ...` / `LS ITERATION ...` lines the `newton` log
   /// channel emits at debug; see log.h) into `NewtonResult::log` so a caller can

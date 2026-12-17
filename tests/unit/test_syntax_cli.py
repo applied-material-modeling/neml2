@@ -96,6 +96,7 @@ def test_schema_backed_solver_emits_option_metadata():
         "rel_tol",
         "max_its",
         "substep_del_tol",
+        "step_tol",
     }
 
 

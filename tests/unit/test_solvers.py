@@ -24,8 +24,12 @@
 
 from __future__ import annotations
 
+from typing import Any
+
+import pytest
 import torch
 
+from neml2.aoti import ConvergenceError
 from neml2.es import (
     AssembledMatrix,
     AssembledVector,
@@ -118,6 +122,229 @@ def test_newton_converges_batched_scalar_system():
     assert _allclose(solved, torch.tensor([2.0, 3.0], dtype=torch.float64), atol=1e-12)
 
 
+def _solve_square_root(c, solver):
+    """Solve x^2 = c from a guess that is off by 1e-10 relative."""
+    c = torch.tensor(c, dtype=torch.float64)
+    x0 = torch.sqrt(c) * (1.0 + 1e-10)
+    sys = ModelNonlinearSystem(ScalarResidual(), unknowns=[["x"]])
+    sys.initialize(
+        u=SparseVector(sys.ulayout, {"x": Scalar(x0)}),
+        g=SparseVector(sys.glayout, {"c": Scalar(c)}),
+    )
+    solver.solve(sys)
+    return sys.u().disassemble()["x"].data, torch.sqrt(c)
+
+
+@pytest.mark.parametrize("cls", [Newton, NewtonWithLineSearch])
+def test_newton_step_tol_is_independent_of_units(cls):
+    """The same equation in two units. For x ~ 1e8 the residual cannot drop below its
+    round-off (~1), far above abs_tol, and rel_tol is out of reach from a good guess."""
+    x, ref = _solve_square_root([2.0], cls())
+    torch.testing.assert_close(x, ref, rtol=1e-14, atol=0.0)
+
+    with pytest.raises(ConvergenceError):
+        _solve_square_root([2.0e16], cls())
+
+    # Both magnitudes in one batch.
+    x, ref = _solve_square_root([2.0, 2.0e16], cls(step_tol=1e-12))
+    torch.testing.assert_close(x, ref, rtol=1e-14, atol=0.0)
+
+
+def _run_shared_newton(fn, u0, residual, step, **overrides):
+    cfg: dict[str, Any] = {
+        "atol": 1e-10,
+        "rtol": 0.0,
+        "miters": 10,
+        "ls_type": "BACKTRACKING",
+        "ls_max_iters": 1,
+        "ls_cutback": 2.0,
+        "ls_c": 1e-3,
+        "step_tol": 1e-6,
+    }
+    layout = [("dense", [])] * len(u0)
+    return fn(
+        residual_fn=residual,
+        step_fn=step,
+        unknown_layout=layout,
+        residual_layout=layout,
+        u0=[torch.tensor([[v]], dtype=torch.float64) for v in u0],
+        **{**cfg, **overrides},
+    )
+
+
+def test_newton_step_tol_checks_every_group():
+    """A large settled group must not hide a small group that is still moving."""
+    from neml2.aoti._aoti import newton_solve_eager
+
+    def residual(u):  # root (1e12, 0); u[1]^3 converges slowly, du = -u/3
+        return [1e12 - u[0], -(u[1] ** 3)]
+
+    def step(u):
+        return [1e12 - u[0], -u[1] / 3.0], residual(u)
+
+    with pytest.raises(ConvergenceError):
+        _run_shared_newton(newton_solve_eager, [1e12, 1.0], residual, step, atol=1e-30)
+
+
+def test_newton_step_tol_ignores_linesearch_cutback():
+    """A step that is small only because the line search cut it must not converge."""
+    from neml2.aoti._aoti import newton_solve_eager
+
+    def residual(u):  # no root
+        return [-(1.0 + u[0] ** 2)]
+
+    def step(u):  # a full step of the size of u, in a direction that never helps
+        return [u[0].clone()], residual(u)
+
+    with pytest.raises(ConvergenceError):
+        _run_shared_newton(newton_solve_eager, [1.0], residual, step, ls_max_iters=40, miters=5)
+
+
+def test_newton_step_tol_masked():
+    """The masked solve applies the step test per batch element."""
+    from neml2.aoti._aoti import newton_solve_eager_masked
+
+    c = torch.tensor([[2.0e16], [-1.0]], dtype=torch.float64)  # the second has no root
+
+    def residual(u):
+        return [c - u[0] ** 2]
+
+    def step(u):
+        return [(c - u[0] ** 2) / (2.0 * u[0])], residual(u)
+
+    u0 = [torch.tensor([[2.0e16**0.5 * (1.0 + 1e-10)], [0.7]], dtype=torch.float64)]
+    layout = [("dense", [])]
+    kwargs: dict[str, Any] = dict(
+        residual_fn=residual,
+        step_fn=step,
+        unknown_layout=layout,
+        residual_layout=layout,
+        u0=u0,
+        atol=1e-10,
+        rtol=1e-8,
+        miters=25,
+        ls_type="BACKTRACKING",
+        ls_max_iters=1,
+        ls_cutback=2.0,
+        ls_c=1e-3,
+    )
+    _, mask, _ = newton_solve_eager_masked(**kwargs)
+    assert mask.tolist() == [False, False]
+    u, mask, _ = newton_solve_eager_masked(**kwargs, step_tol=1e-12)
+    assert mask.tolist() == [True, False]
+    assert float(u[0][0, 0]) == pytest.approx(2.0e16**0.5, rel=1e-14)
+
+
+@pytest.mark.parametrize(
+    ("dtype", "scale"),
+    [
+        (torch.float64, 1e170),
+        (torch.float64, 1e-170),
+        (torch.float32, 1e25),
+        (torch.float32, 1e-25),
+    ],
+)
+def test_newton_step_tol_extreme_magnitudes(dtype, scale):
+    """The squares of these values overflow or underflow; a moving step must still not pass."""
+    from neml2.aoti._aoti import newton_solve_eager_masked
+
+    def residual(u):  # root 0; converges slowly, du = -u/3
+        return [-((u[0] / scale) ** 3)]
+
+    def step(u):
+        return [-u[0] / 3.0], residual(u)
+
+    layout = [("dense", [])]
+    _, mask, _ = newton_solve_eager_masked(
+        residual_fn=residual,
+        step_fn=step,
+        unknown_layout=layout,
+        residual_layout=layout,
+        u0=[torch.full((1, 1), scale, dtype=dtype)],
+        atol=0.0,
+        rtol=0.0,
+        miters=5,
+        ls_type="BACKTRACKING",
+        ls_max_iters=1,
+        ls_cutback=2.0,
+        ls_c=1e-3,
+        step_tol=1e-6,
+    )
+    assert mask.tolist() == [False]
+
+
+@pytest.mark.parametrize(("dtype", "scale"), [(torch.float64, 2e154), (torch.float32, 3e19)])
+@pytest.mark.parametrize("masked", [False, True])
+def test_newton_rel_tol_needs_a_finite_initial_norm(masked, dtype, scale):
+    """If only the initial residual norm overflows, the next iterate must not pass rel_tol."""
+    from neml2.aoti._aoti import newton_solve_eager, newton_solve_eager_masked
+
+    def residual(u):  # root 0; converges slowly, du = -u/3
+        return [-scale * u[0] ** 3]
+
+    def step(u):
+        return [-u[0] / 3.0], residual(u)
+
+    layout = [("dense", [])]
+    kwargs: dict[str, Any] = dict(
+        residual_fn=residual,
+        step_fn=step,
+        unknown_layout=layout,
+        residual_layout=layout,
+        u0=[torch.ones((1, 1), dtype=dtype)],
+        atol=1e-10,
+        rtol=1e-8,
+        miters=5,
+        ls_type="BACKTRACKING",
+        ls_max_iters=1,
+        ls_cutback=2.0,
+        ls_c=1e-3,
+    )
+    if masked:  # open the step gate, which would otherwise hide the overflow
+        _, mask, _ = newton_solve_eager_masked(**kwargs, substep_del_tol=1.0)
+        assert mask.tolist() == [False]
+    else:
+        with pytest.raises(ConvergenceError):
+            newton_solve_eager(**kwargs)
+
+
+@pytest.mark.parametrize("with_dense", [False, True])
+def test_newton_step_tol_block_groups(with_dense):
+    """BLOCK groups (3 sites), alone or next to a large settled DENSE group: one moving
+    site must hold back its own batch element only."""
+    from neml2.aoti._aoti import newton_solve_eager_masked
+
+    def residual(u):  # never below atol, so only the step test can converge
+        return [torch.ones_like(v) for v in u]
+
+    def step(u):  # a site at 1 is settled; any other keeps moving by a third of itself
+        du = [torch.where(u[0] == 1.0, torch.zeros_like(u[0]), -u[0] / 3.0)]
+        return du + [torch.zeros_like(v) for v in u[1:]], residual(u)
+
+    # Batch of 2, 3 sites, 1 base entry; the second element has one moving site.
+    u0 = [torch.tensor([[1.0, 1.0, 1.0], [1.0, 0.5, 1.0]], dtype=torch.float64).unsqueeze(-1)]
+    layout: list[tuple[str, list[int]]] = [("block", [3])]
+    if with_dense:
+        u0.append(torch.full((2, 1), 1e12, dtype=torch.float64))
+        layout.append(("dense", []))
+    _, mask, _ = newton_solve_eager_masked(
+        residual_fn=residual,
+        step_fn=step,
+        unknown_layout=layout,
+        residual_layout=layout,
+        u0=u0,
+        atol=1e-10,
+        rtol=0.0,
+        miters=10,
+        ls_type="BACKTRACKING",
+        ls_max_iters=1,
+        ls_cutback=2.0,
+        ls_c=1e-3,
+        step_tol=1e-6,
+    )
+    assert mask.tolist() == [True, False]
+
+
 def test_newton_with_linesearch_converges_same_as_newton():
     """Linesearch should converge the well-behaved x^2 - c = 0 case identically."""
     sys = ModelNonlinearSystem(ScalarResidual(), unknowns=[["x"]])
@@ -154,7 +381,6 @@ def test_newton_with_linesearch_strong_wolfe_variant():
 
 
 def test_newton_with_linesearch_rejects_bad_linesearch_type():
-    import pytest
 
     with pytest.raises(ValueError, match="linesearch_type"):
         NewtonWithLineSearch(linesearch_type="HERMES")
@@ -359,7 +585,6 @@ def test_assembled_matrix_transpose_roundtrip():
 
 
 def test_assembled_matrix_transpose_rejects_two_intmd():
-    import pytest  # noqa: PLC0415
 
     lay = AxisLayout([["a"]], {"a": Scalar}, {}, ("dense",))
     blk = Tensor(torch.zeros(4, 2, 3, 3, 2, 2, dtype=torch.float64), batch_ndim=2, sub_batch_ndim=2)
