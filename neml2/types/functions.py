@@ -1996,8 +1996,18 @@ def r2_from_sr2(s: SR2) -> R2:
     select+stack chain below into a single Triton kernel. The pointwise
     form is the deliberate CUDA-favourable choice — see the note in the
     README under the CP single-crystal bench.
+
+    Eager mode has no fusion to protect, so it scales the shear entries
+    once and stacks all nine views in one call (two launches instead of
+    seven, same values).
     """
     d = s.data
+    if not torch.compiler.is_compiling():
+        off = d[..., 3:] * _INV_SQRT2
+        yz, xz, xy = off[..., 0], off[..., 1], off[..., 2]
+        a, b, c = d[..., 0], d[..., 1], d[..., 2]
+        full = torch.stack([a, xy, xz, xy, b, yz, xz, yz, c], dim=-1)
+        return wrap_like(R2, full.unflatten(-1, (3, 3)), s)
     a, b, c = d[..., 0], d[..., 1], d[..., 2]
     yz = d[..., 3] * _INV_SQRT2
     xz = d[..., 4] * _INV_SQRT2
@@ -2015,10 +2025,16 @@ def r2_from_wr2(w: WR2) -> R2:
     same as ``R2::skew(Vec)``: ``W = [[0,-w2,w1],[w2,0,-w0],[-w1,w0,0]]``.
     See :func:`r2_from_sr2` for why the explicit select+stack chain is
     preferred over a matmul-against-fixed-projection form (CUDA fusion).
+    In eager mode the negation and the nine-entry stack are one launch each.
     """
     d = w.data
     w0, w1, w2 = d[..., 0], d[..., 1], d[..., 2]
     z = torch.zeros_like(w0)
+    if not torch.compiler.is_compiling():
+        n = -d
+        n0, n1, n2 = n[..., 0], n[..., 1], n[..., 2]
+        full = torch.stack([z, n2, w1, w2, z, n0, n1, w0, z], dim=-1)
+        return wrap_like(R2, full.unflatten(-1, (3, 3)), w)
     row0 = torch.stack([z, -w2, w1], dim=-1)
     row1 = torch.stack([w2, z, -w0], dim=-1)
     row2 = torch.stack([-w1, w0, z], dim=-1)
@@ -2030,8 +2046,17 @@ def sym(t: R2) -> SR2:
 
     Equivalent to $full_to_mandel((T + T^T) / 2)$: diagonals are kept as-is,
     off-diagonals carry the symmetric average times ``sqrt(2)``.
+
+    In eager mode the three off-diagonal sums come from one ``T + T^T`` and
+    one stack (four launches instead of seven, same values); the compiled
+    form keeps per-entry pointwise ops for fusion.
     """
     m = t.data
+    if not torch.compiler.is_compiling():
+        p = m + m.transpose(-2, -1)
+        off = torch.stack([p[..., 1, 2], p[..., 0, 2], p[..., 0, 1]], dim=-1) * (_SQRT2 / 2.0)
+        diag = m.diagonal(dim1=-2, dim2=-1)
+        return wrap_like(SR2, torch.cat([diag, off], dim=-1), t)
     a = m[..., 0, 0]
     b = m[..., 1, 1]
     c = m[..., 2, 2]
@@ -2047,8 +2072,16 @@ def skew(t: R2) -> WR2:
     $w0 = (m[2,1] - m[1,2]) / 2$, $w1 = (m[0,2] - m[2,0]) / 2$,
     $w2 = (m[1,0] - m[0,1]) / 2$ (matches the ``W = [[0,-w2,w1],
     [w2,0,-w0],[-w1,w0,0]]`` convention).
+
+    In eager mode the differences come from one ``T - T^T`` (three launches
+    instead of seven, same values).
     """
     m = t.data
+    if not torch.compiler.is_compiling():
+        q = m - m.transpose(-2, -1)
+        return wrap_like(
+            WR2, torch.stack([q[..., 2, 1], q[..., 0, 2], q[..., 1, 0]], dim=-1) / 2.0, t
+        )
     w0 = (m[..., 2, 1] - m[..., 1, 2]) / 2.0
     w1 = (m[..., 0, 2] - m[..., 2, 0]) / 2.0
     w2 = (m[..., 1, 0] - m[..., 0, 1]) / 2.0
