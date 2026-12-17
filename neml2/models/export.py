@@ -50,57 +50,6 @@ from .._warnings import TORCH_JIT_PY314, TORCH_TREESPEC_LEAFSPEC, ignore_warning
 from ..types._boundary import reattach_wrapper_metadata, wrapper_metadata_to_restore
 
 
-def _patch_inductor_int_array_cache_key() -> None:
-    """Backport pytorch/pytorch#178147 onto torch 2.12's inductor cpp_wrapper.
-
-    ``CppWrapperCpu.codegen_int_array_var`` caches the emitted ``int_array_N``
-    name keyed on ``(int_array, id(writeline), known_statically, id(graph))``.
-    ``writeline`` is typically a bound method (``self.wrapper_call.writeline``);
-    Python builds a fresh bound-method instance on every attribute access, so
-    ``id(writeline)`` is transient and the allocator routinely recycles the
-    same address for a different writeline scope. The cache then returns an
-    ``int_array_N`` name without re-emitting its declaration in the new scope,
-    producing wrapper.cpp lines like ``aoti_torch_cpu_bmm_out(..., int_array_0,
-    ...)`` with no matching ``static const int64_t int_array_0[]`` declaration.
-    The C++ build fails with ``'int_array_0' was not declared in this scope``.
-
-    The upstream fix keys on ``id(writeline.__self__)`` instead so the cache
-    survives bound-method recreation. This patch applies the same change in
-    place at import time; remove it once we move past torch 2.12.
-
-    Triggered in NEML2 by ``scpdecoup`` (two sequential ``ImplicitUpdate``
-    segments produce a ``linalg_solve`` proxy-executor fallback that takes the
-    cache-corrupting path); will also fire on any future model with similar
-    structure.
-    """
-    try:
-        from torch._inductor.codegen import cpp_wrapper_cpu as _ccw  # noqa: PLC0415
-    except ImportError:
-        return  # nothing to patch; downstream torch reshuffle
-    cls = getattr(_ccw, "CppWrapperCpu", None)
-    if cls is None or not hasattr(cls, "codegen_int_array_var"):
-        return
-    if getattr(cls, "_neml2_int_array_patched", False):
-        return
-    _orig = cls.codegen_int_array_var
-
-    def codegen_int_array_var(self, int_array: str, writeline, known_statically=False, graph=None):
-        writeline_key = id(writeline.__self__) if hasattr(writeline, "__self__") else id(writeline)
-        cache_key = (int_array, writeline_key, known_statically, id(graph) if graph else None)
-        if cache_key not in self.codegen_int_array_var_cache:
-            self.codegen_int_array_var_cache[cache_key] = self._codegen_int_array_var_impl(
-                int_array, writeline, known_statically
-            )
-        return self.codegen_int_array_var_cache[cache_key]
-
-    codegen_int_array_var.__doc__ = _orig.__doc__
-    cls.codegen_int_array_var = codegen_int_array_var
-    cls._neml2_int_array_patched = True
-
-
-_patch_inductor_int_array_cache_key()
-
-
 def _clear_elf_execstack(data: bytes) -> bytes:
     """Clear the PF_X (executable) bit from the GNU_STACK segment of an ELF SO.
 
@@ -403,22 +352,11 @@ def compile_model(
         # downstream Triton kernels then issue out-of-bounds pointer arithmetic
         # when called at batch=1. Marking the dim as unbacked tells torch to
         # treat its value as data-dependent and emit a true dynamic kernel.
-        #
-        # ``min`` / ``max`` constraint kwargs landed in a torch 2.12 point
-        # release; older 2.12 wheels (some CI runners pick those up via
-        # cache or constraint ordering) reject them. Detect the signature
-        # and pass them only when supported -- losing the range
-        # constraints is a soft degradation: the dim stays unbacked, so
-        # Triton still emits a dynamic kernel.
-        import inspect as _inspect  # noqa: PLC0415
-
         _mark_unbacked = torch._dynamo.decorators.mark_unbacked
-        _has_min_max = "min" in _inspect.signature(_mark_unbacked).parameters
-        _bound_kwargs = {"min": 1, "max": batch_max} if _has_min_max else {}
         for a in example_inputs:
             for t in _walk_tensors(a):
                 if t.dim() > dynamic_batch_dim:
-                    _mark_unbacked(t, dynamic_batch_dim, **_bound_kwargs)
+                    _mark_unbacked(t, dynamic_batch_dim, min=1, max=batch_max)
 
     package_path = Path(package_path).resolve()
     package_path.parent.mkdir(parents=True, exist_ok=True)

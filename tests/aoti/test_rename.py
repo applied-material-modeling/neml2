@@ -33,11 +33,9 @@ key use the RENAMED boundary names, while the values are byte-for-byte identical
 to an unrenamed compile of the same model. The internal wiring keeps the original
 authored names -- verified indirectly by the numerical parity.
 
-Input / output / promoted-parameter *name* renaming (forward, jvp, jacobian,
-named_parameters, set_parameter) runs on every torch. The parameter-*derivative*
-blocks (param_jacobian / param_vjp) additionally need reverse-mode AD to lower
-through AOTInductor (torch >= 2.11), so that case is skipped on the exact
-predicate the exporter guards on.
+Covers input / output / promoted-parameter *name* renaming (forward, jvp,
+jacobian, named_parameters, set_parameter) and the parameter-*derivative* blocks
+(param_jacobian / param_vjp), which lower reverse-mode AD through AOTInductor.
 """
 
 from __future__ import annotations
@@ -49,7 +47,6 @@ import pytest
 import torch
 
 import neml2  # noqa: F401 — registers models
-from neml2.cli.aoti_export import _reverse_ad_aoti_unsupported_reason
 
 _TESTS_ROOT = Path(__file__).resolve().parents[1]
 # Forward model: structural input `x` (Scalar) -> output `out` (Scalar), with a
@@ -62,11 +59,6 @@ _RENAMES = {
     "parameters": {"ys.C": "Cbar"},
 }
 
-_PARAM_DERIV_UNSUPPORTED = _reverse_ad_aoti_unsupported_reason()
-_REQUIRES_PARAM_DERIV_TORCH = pytest.mark.skipif(
-    _PARAM_DERIV_UNSUPPORTED is not None,
-    reason=f"reverse-mode AD AOTI compilation {_PARAM_DERIV_UNSUPPORTED}",
-)
 
 # These tests load the plain and renamed artifacts (identical content hash, so
 # the same extracted ``.pyd``) in one process. On Windows torch re-extracts to a
@@ -149,11 +141,9 @@ def test_rename_names_and_value_derivatives_match_plain(tmp_path):
 
 
 @_skip_win_reextract
-@_REQUIRES_PARAM_DERIV_TORCH
 def test_rename_parameter_derivatives_match_plain(tmp_path):
     """The renamed parameter-derivative blocks (param_jacobian / param_vjp) key by
-    the boundary parameter name and match the unrenamed compile. Needs reverse-mode
-    AD lowering (torch >= 2.11)."""
+    the boundary parameter name and match the unrenamed compile."""
     deriv = [":", "out:ys.C"]  # structural + the d(out)/d(ys.C) parameter pair
     plain, _ = _compile(tmp_path, "plain", derivatives=deriv)
     ren, _ = _compile(tmp_path, "ren", derivatives=deriv, renames=_RENAMES)
