@@ -38,7 +38,7 @@ from neml2.types import (
     tan,
     triu,
 )
-from neml2.types.functions import matmul_3x3
+from neml2.types.functions import matmul_3x3, matvec_3x3
 from tests.unit._cuda import cpu_and_cuda_coverage
 
 # ---------------------------------------------------------------------------
@@ -98,6 +98,32 @@ def test_matmul_3x3_broadcast_values_and_gradients(device: str) -> None:
     for multiply in implementations:
         result = multiply(a, b)
         gradients = torch.autograd.grad(result.square().sum(), (a, b))
+        torch.testing.assert_close(result, reference, rtol=1e-12, atol=1e-12)
+        torch.testing.assert_close(gradients, expected, rtol=1e-12, atol=1e-12)
+
+
+@cpu_and_cuda_coverage
+def test_matvec_3x3_broadcast_values_and_gradients(device: str) -> None:
+    generator = torch.Generator(device=device).manual_seed(4)
+    opts = {"dtype": torch.float64, "device": device, "generator": generator}
+    m = torch.randn(1, 5, 3, 3, **opts).transpose(-2, -1).requires_grad_()
+    v = torch.randn(4, 1, 3, **opts).requires_grad_()
+
+    reference = (m @ v.unsqueeze(-1)).squeeze(-1)
+    expected = torch.autograd.grad(reference.square().sum(), (m, v))
+    implementations = [matvec_3x3, torch.compile(matvec_3x3, backend="eager", fullgraph=True)]
+    if device == "cuda":
+
+        class Matvec(torch.nn.Module):
+            def forward(self, m: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
+                return matvec_3x3(m, v)
+
+        # Non-strict export executes the compiler branch in Python under coverage.
+        implementations.append(torch.export.export(Matvec(), (m, v), strict=False).module())
+
+    for multiply in implementations:
+        result = multiply(m, v)
+        gradients = torch.autograd.grad(result.square().sum(), (m, v))
         torch.testing.assert_close(result, reference, rtol=1e-12, atol=1e-12)
         torch.testing.assert_close(gradients, expected, rtol=1e-12, atol=1e-12)
 
