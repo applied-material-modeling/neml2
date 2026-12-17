@@ -273,6 +273,41 @@ def test_newton_step_tol_extreme_magnitudes(dtype, scale):
     assert mask.tolist() == [False]
 
 
+@pytest.mark.parametrize(("dtype", "scale"), [(torch.float64, 2e154), (torch.float32, 3e19)])
+@pytest.mark.parametrize("masked", [False, True])
+def test_newton_rel_tol_needs_a_finite_initial_norm(masked, dtype, scale):
+    """If only the initial residual norm overflows, the next iterate must not pass rel_tol."""
+    from neml2.aoti._aoti import newton_solve_eager, newton_solve_eager_masked
+
+    def residual(u):  # root 0; converges slowly, du = -u/3
+        return [-scale * u[0] ** 3]
+
+    def step(u):
+        return [-u[0] / 3.0], residual(u)
+
+    layout = [("dense", [])]
+    kwargs: dict[str, Any] = dict(
+        residual_fn=residual,
+        step_fn=step,
+        unknown_layout=layout,
+        residual_layout=layout,
+        u0=[torch.ones((1, 1), dtype=dtype)],
+        atol=1e-10,
+        rtol=1e-8,
+        miters=5,
+        ls_type="BACKTRACKING",
+        ls_max_iters=1,
+        ls_cutback=2.0,
+        ls_c=1e-3,
+    )
+    if masked:  # open the step gate, which would otherwise hide the overflow
+        _, mask, _ = newton_solve_eager_masked(**kwargs, substep_del_tol=1.0)
+        assert mask.tolist() == [False]
+    else:
+        with pytest.raises(ConvergenceError):
+            newton_solve_eager(**kwargs)
+
+
 @pytest.mark.parametrize("with_dense", [False, True])
 def test_newton_step_tol_block_groups(with_dense):
     """BLOCK groups (3 sites), alone or next to a large settled DENSE group: one moving

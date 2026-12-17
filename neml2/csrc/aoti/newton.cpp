@@ -87,6 +87,15 @@ check_stop(const at::Tensor & b_norm,
   return StopStatus::Continue;
 }
 
+// Initial norm as the reference of the relative test. A non-finite one (overflow of the
+// squares) becomes 0, which the strict test never passes; otherwise any finite residual
+// would pass against `rtol * inf`.
+at::Tensor
+relative_reference(const at::Tensor & b0_norm)
+{
+  return at::where(at::isfinite(b0_norm), b0_norm, at::zeros_like(b0_norm));
+}
+
 // Number of trailing axes a per-group tensor carries beyond the dynamic-batch
 // leading axes. BLOCK: sub_batch axes + 1 folded base axis. DENSE: 1.
 int64_t
@@ -383,6 +392,7 @@ Newton::solve(const NonlinearSystem & sys, const std::vector<at::Tensor> & u0) c
           residual_layout.size(),
           ")");
   auto b0_norm = pergroup_norm_sq(b_outs, residual_layout).sqrt();
+  const auto b0_ref = relative_reference(b0_norm);
 
   const bool console_debug = nlog::enabled(nlog::Channel::Newton, nlog::Level::Debug);
   const bool console_info = nlog::enabled(nlog::Channel::Newton, nlog::Level::Info);
@@ -437,7 +447,7 @@ Newton::solve(const NonlinearSystem & sys, const std::vector<at::Tensor> & u0) c
                                        console_debug,
                                        logp,
                                        step_converged_mask);
-    const auto status = check_stop(b_norm, b0_norm, _cfg.atol, _cfg.rtol, step_converged_mask);
+    const auto status = check_stop(b_norm, b0_ref, _cfg.atol, _cfg.rtol, step_converged_mask);
     if (status == StopStatus::Diverged)
     {
       // LCOV_EXCL_START -- diagnostic divergence summary
@@ -462,7 +472,7 @@ Newton::solve(const NonlinearSystem & sys, const std::vector<at::Tensor> & u0) c
             nlog::Channel::Newton,
             nlog::Level::Info,
             "converged (iters=" + std::to_string(i) + ", reason=" +
-                convergence_reason(b_norm, b0_norm, _cfg.atol, _cfg.rtol, step_converged_mask) +
+                convergence_reason(b_norm, b0_ref, _cfg.atol, _cfg.rtol, step_converged_mask) +
                 ")");
         nlog::end_solve(nlog::Channel::Newton, "newton solve");
       }
@@ -526,6 +536,7 @@ Newton::solve_masked(const NonlinearSystem & sys, const std::vector<at::Tensor> 
           residual_layout.size(),
           ")");
   auto b0_norm = pergroup_norm_sq(b_outs, residual_layout).sqrt();
+  const auto b0_ref = relative_reference(b0_norm);
 
   // Materialize broadcast initial guesses to the residual's dynamic batch.
   // Without an iteration to broadcast u through a Newton update, solve_masked
@@ -570,7 +581,7 @@ Newton::solve_masked(const NonlinearSystem & sys, const std::vector<at::Tensor> 
   const auto per_elem_converged =
       [&](const at::Tensor & bn, const at::Tensor & du_norm, const at::Tensor & u_norm)
   {
-    auto rel = at::logical_and(bn < _cfg.rtol * b0_norm,
+    auto rel = at::logical_and(bn < _cfg.rtol * b0_ref,
                                du_norm < _cfg.substep_del_tol * (u_norm + _cfg.atol));
     return at::logical_or(bn < _cfg.atol, rel);
   };
