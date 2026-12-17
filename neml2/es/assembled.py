@@ -1536,7 +1536,9 @@ def _cat_along_base(parts: list[Tensor]) -> Tensor:
         raise RuntimeError(
             f"_cat_along_base: broadcast failed with parts shapes {shapes}; original error: {e}"
         ) from e
-    broadcasted = [d.expand(*target, d.shape[-1]).contiguous() for d in padded_data]
+    # ``torch.cat`` reads broadcast (stride-0) views directly; materializing
+    # them first would add one copy kernel per expanded part.
+    broadcasted = [d.expand(*target, d.shape[-1]) for d in padded_data]
     cat_data = torch.cat(broadcasted, dim=-1)
     # batch_ndim grows to match max_ndim - sub_batch_ndim - base_ndim
     # (here base_ndim is the trailing axis we cat on; sub_batch_ndim is
@@ -1571,7 +1573,7 @@ def _cat_along_row(parts: list[Tensor]) -> Tensor:
     for d in padded_data:
         s = d.shape
         full = (*target[:-1], s[-2], target[-1])
-        bcs.append(d.expand(full).contiguous())
+        bcs.append(d.expand(full))
     cat_data = torch.cat(bcs, dim=-2)
     parts_sub = parts[0].sub_batch_ndim
     parts_base = parts[0].base_ndim
