@@ -262,3 +262,29 @@ def test_schur_with_dense_primary_on_banded_group_is_refused():
     with pytest.raises(ValueError, match="BlockTridiagonal"):
         DenseLU().solve(A, b)
     assert isinstance(SchurComplement(primary_solver=BlockTridiagonal()), SchurComplement)
+
+
+def test_py_jit_matches_eager():
+    """``neml2.compile`` (py-jit) on the banded implicit update agrees with eager."""
+    from neml2 import compile as neml2_compile
+
+    text = _system("block_tridiagonal dense", _SCHUR_BANDED.format(method="pcr"), "schur")
+    eager = load_string(text).get_model("model")
+    jitted = load_string(text).get_model("model")
+    neml2_compile(jitted)
+    gen = torch.Generator().manual_seed(5)
+    c_old = torch.rand(B, N, generator=gen, dtype=torch.float64)
+    inputs = {
+        "c": Scalar(c_old.clone(), 1).with_sub_batch_ndim(1),
+        "c~1": Scalar(c_old, 1).with_sub_batch_ndim(1),
+        "v_edge": Scalar(
+            torch.linspace(-0.5, 0.5, N - 1, dtype=torch.float64).expand(B, -1).clone(), 1
+        ).with_sub_batch_ndim(1),
+        "f": Scalar(torch.zeros(B, dtype=torch.float64)),
+        "t": Scalar(torch.full((B,), 0.2, dtype=torch.float64)),
+        "t~1": Scalar(torch.zeros(B, dtype=torch.float64)),
+    }
+    out_e = eager.call_by_name({k: inputs[k] for k in eager.input_spec})
+    out_j = jitted.call_by_name({k: inputs[k] for k in jitted.input_spec})
+    for name in out_e:
+        torch.testing.assert_close(out_j[name].data, out_e[name].data, rtol=1e-12, atol=1e-14)
