@@ -46,12 +46,22 @@ N_SITE = 9
 N_BATCH = 3
 
 
-def _system_string(structure: str, half_bandwidth: str, two_groups: bool) -> str:
+def _system_string(
+    structure: str, half_bandwidth: str, two_groups: bool, direct_sum: bool = False
+) -> str:
     unknowns = "c ; f" if two_groups else "c"
     residuals = "c_residual ; f_residual" if two_groups else "c_residual"
-    rate_from = "flux_div diffusion f" if two_groups else "flux_div diffusion"
-    rate_weights = "-1 1 0.7" if two_groups else "-1 1"
-    extra_models = "total f_residual" if two_groups else ""
+    if two_groups:
+        rate_from, rate_weights, extra_models = (
+            "flux_div diffusion f",
+            "-1 1 0.7",
+            "total f_residual",
+        )
+    elif direct_sum:
+        # the site residual reads the sum over all sites directly: breaks the rule on sums
+        rate_from, rate_weights, extra_models = "flux_div diffusion c_total", "-1 1 0.5", "total"
+    else:
+        rate_from, rate_weights, extra_models = "flux_div diffusion", "-1 1", ""
     fv_models = "advective_flux lbc rbc divergence gradient dlbc drbc diffusion_div"
     hb = f"    half_bandwidth = '{half_bandwidth}'\n" if half_bandwidth else ""
     return f"""
@@ -171,10 +181,12 @@ def _system_string(structure: str, half_bandwidth: str, two_groups: bool) -> str
 """
 
 
-def _initialized_system(structure: str, half_bandwidth: str, two_groups: bool):
-    system = load_string(_system_string(structure, half_bandwidth, two_groups)).get_equation_system(
-        "eq_sys"
-    )
+def _initialized_system(
+    structure: str, half_bandwidth: str, two_groups: bool, direct_sum: bool = False
+):
+    system = load_string(
+        _system_string(structure, half_bandwidth, two_groups, direct_sum)
+    ).get_equation_system("eq_sys")
     gen = torch.Generator().manual_seed(7)
     u = {"c": Scalar(torch.rand(N_BATCH, N_SITE, generator=gen, dtype=torch.float64), 1)}
     sbn = {"c": 1, "c~1": 1, "v_edge": 1, "t": 0, "t~1": 0}
@@ -289,3 +301,21 @@ def test_restrict_leaves_keeps_read_tangents_and_drops_the_rest():
     # ... and the read ones are unchanged
     for res, leaf in (("c_residual", "c:rgroup0"), ("f_residual", "c:rgroup1")):
         torch.testing.assert_close(pruned[res][leaf].data, full[res][leaf].data)
+
+
+@pytest.mark.parametrize("two_groups", [False, True])
+def test_verify_structure_accepts_a_banded_system(two_groups):
+    structure = "block_tridiagonal dense" if two_groups else "block_tridiagonal"
+    system = _initialized_system(structure, "", two_groups=two_groups)
+    assert system.verify_structure() < 1e-12
+
+
+def test_verify_structure_rejects_a_direct_sum_over_sites():
+    system = _initialized_system("block_tridiagonal", "", two_groups=False, direct_sum=True)
+    with pytest.raises(ValueError, match="sum over the sites"):
+        system.verify_structure()
+
+
+def test_verify_structure_is_a_no_op_without_banded_groups():
+    system = _initialized_system("dense", "", two_groups=False)
+    assert system.verify_structure() == 0.0

@@ -182,6 +182,17 @@ class ModelNonlinearSystem(NonlinearSystem):
             default=[],
         ),
         option(
+            "check_structure",
+            bool,
+            "Eager runtimes only: before each nonlinear solve, push one random direction "
+            "through the model and compare it with the product of the stored "
+            "block_tridiagonal pieces; raise if they differ (a stencil wider than "
+            "`half_bandwidth`, or a site residual that reaches a sum over the sites "
+            "without a border unknown). Costs one extra model evaluation per solve. "
+            "Ignored by the compiled routes.",
+            default=False,
+        ),
+        option(
             "half_bandwidth",
             list,
             "Per-group half bandwidth p of a 'block_tridiagonal' group (the residual of "
@@ -206,6 +217,7 @@ class ModelNonlinearSystem(NonlinearSystem):
             # HIT `structure = 'block dense'` -> ['block', 'dense'] (one per group).
             raw = node.param_list_str("structure")
             structure = [k.lower() for k in raw]
+        check_structure = node.param_optional_bool("check_structure", False)
         half_bandwidth: list[int] | None = None
         if node.find("half_bandwidth") is not None:
             half_bandwidth = [int(k) for k in node.param_list_str("half_bandwidth")]
@@ -225,6 +237,7 @@ class ModelNonlinearSystem(NonlinearSystem):
             residuals=residuals,
             structure=structure,
             half_bandwidth=half_bandwidth,
+            check_structure=check_structure,
             declared_sub_batch_shapes=declared,
         )
 
@@ -236,6 +249,7 @@ class ModelNonlinearSystem(NonlinearSystem):
         structure: list[str] | None = None,
         declared_sub_batch_shapes: Mapping[str, torch.Size] | None = None,
         half_bandwidth: list[int] | None = None,
+        check_structure: bool = False,
     ) -> None:
         self.model = model
         #: Per-variable sub-batch extents declared in the input file's
@@ -302,6 +316,8 @@ class ModelNonlinearSystem(NonlinearSystem):
                 f"one half_bandwidth, got {sorted(banded_p)}."
             )
         self._half_bandwidth: tuple[int, ...] = tuple(hb)
+        #: Run :meth:`verify_structure` before each eager solve.
+        self.check_structure = bool(check_structure)
         #: State store keyed by variable name. Typed wrappers
         #: (``Scalar``/``SR2``/...) -- the wrapper-discipline rule
         #: (CLAUDE.md) forbids stashing raw ``torch.Tensor`` here.
@@ -736,6 +752,66 @@ class ModelNonlinearSystem(NonlinearSystem):
                     )
         M = _build_block_matrix(self.model, row_layout, col_layout, v_out, like_by_row)
         return M
+
+    def verify_structure(self, *, seed: int = 0, rtol: float = 1e-8) -> float:
+        """Check the ``block_tridiagonal`` assumptions at the current state.
+
+        Pushes one random direction ``r`` through the model (the exact ``J r``)
+        and compares it with the product of the assembled pieces, which are exact
+        only if every site residual depends on the sites within ``half_bandwidth``
+        and reaches a sum over the sites only through a border unknown. Returns
+        the relative difference; raises :class:`ValueError` above ``rtol``. A
+        no-op (returns 0) for systems without a ``block_tridiagonal`` group.
+        """
+        from neml2.types.banded import (  # noqa: PLC0415
+            probe_direction_seed,
+            probe_direction_value,
+            probe_tangent_value,
+            relative_difference,
+        )
+
+        if "block_tridiagonal" not in self._structure:
+            return 0.0
+        A = self.A()
+        gen = torch.Generator(device="cpu").manual_seed(seed)
+        seeds = {
+            name: probe_direction_seed(
+                self.model.input_spec[name](
+                    self._state[name],
+                    sub_batch_ndim=len(self._sub_batch_shapes.get(name, ())),
+                ),
+                gen,
+            )
+            for name in self.unknown_names
+        }
+        v = {name: {f"{name}:probe": s} for name, s in seeds.items()}
+        v_out = self._call_model(v=v)[-1]
+        r = AssembledVector.from_dict(
+            self.ulayout, {name: probe_direction_value(s) for name, s in seeds.items()}
+        )
+        Ar = A.per_instance_matvec(r).disassemble().values
+        worst = 0.0
+        for res in self.residual_names:
+            jr = None
+            for name in self.unknown_names:
+                t = v_out.get(res, {}).get(f"{name}:probe")
+                if t is None:
+                    continue
+                value = probe_tangent_value(t)
+                jr = value if jr is None else jr + value
+            if jr is None:
+                continue
+            worst = max(worst, relative_difference(jr, Ar[res]))
+        if worst > rtol:
+            raise ValueError(
+                "check_structure: the block_tridiagonal Jacobian does not reproduce the "
+                f"model's directional derivative (relative difference {worst:.1e} > "
+                f"{rtol:.0e}). Either a site residual depends on sites farther than "
+                f"half_bandwidth = {max(self._half_bandwidth)}, or it reaches a sum over "
+                "the sites directly; make such a sum a border unknown with its own "
+                "residual (e.g. f with f - sum_i w_i c_i = 0) in a dense group."
+            )
+        return worst
 
     def assemble(
         self,

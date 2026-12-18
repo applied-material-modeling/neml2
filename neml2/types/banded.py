@@ -414,6 +414,58 @@ def banded_solve(D: Tensor, b: Tensor, method: BandedSolveMethod = "pcr") -> Ten
     return Tensor(x, batch_ndim, 1)
 
 
+# ---------------------------------------------------------------------------
+# Structure probe
+# ---------------------------------------------------------------------------
+
+
+def probe_direction_seed(
+    primal: TensorWrapper, generator: torch.Generator | None = None
+) -> TensorWrapper:
+    """A single random direction (one ``full`` K axis of size 1) shaped like ``primal``.
+
+    Used by the ``check_structure`` probe: pushing it through a model gives the
+    exact ``J r`` to compare with the product of the stored (banded) pieces.
+    """
+    data = torch.rand(primal.data.shape, generator=generator, dtype=primal.dtype, device="cpu").to(
+        primal.device
+    )
+    n_sub = primal.sub_batch_ndim
+    return type(primal)(
+        data.unsqueeze(0),
+        sub_batch_ndim=n_sub,
+        sub_batch_state=("full",) * n_sub,
+        sub_batch_meta=tuple(int(s) for s in primal.sub_batch_shape),
+        k_ndim=1,
+        k_state=("full",),
+        k_pairing=(None,),
+    )
+
+
+def probe_direction_value(seed: TensorWrapper) -> TensorWrapper:
+    """The direction carried by a :func:`probe_direction_seed`, as a plain value."""
+    return type(seed)(seed.data[0], sub_batch_ndim=seed.sub_batch_ndim)
+
+
+def probe_tangent_value(tangent: TensorWrapper) -> TensorWrapper:
+    """A one-direction tangent as a plain value (K and broadcast axes expanded)."""
+    from neml2.types.functions import fullify  # noqa: PLC0415
+
+    t = fullify(tangent)
+    if t.sub_batch_state and any(st == "broadcast" for st in t.sub_batch_state):
+        t = t.materialize()
+    if t.k_ndim != 1 or int(t.data.shape[0]) != 1:
+        raise ValueError(f"probe_tangent_value: expected one direction, got k_ndim={t.k_ndim}")
+    return type(t)(t.data[0], sub_batch_ndim=t.sub_batch_ndim)
+
+
+def relative_difference(a: TensorWrapper, b: TensorWrapper) -> float:
+    """``max |a - b| / max(max |a|, max |b|, tiny)`` after broadcasting."""
+    da, db = torch.broadcast_tensors(a.data.detach(), b.data.detach())
+    scale = max(float(da.abs().max()), float(db.abs().max()), torch.finfo(da.dtype).tiny)
+    return float((da - db).abs().max()) / scale
+
+
 __all__ = [
     "BandedSolveMethod",
     "band_width",
@@ -424,4 +476,8 @@ __all__ = [
     "banded_to_dense",
     "banded_zeros",
     "half_bandwidth_of",
+    "probe_direction_seed",
+    "probe_direction_value",
+    "probe_tangent_value",
+    "relative_difference",
 ]

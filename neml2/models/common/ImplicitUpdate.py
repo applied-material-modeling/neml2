@@ -563,6 +563,8 @@ class ImplicitUpdate(Model):
                 dyn_shape = tuple(val.shape[:dyn_n])
         u_sv, g_sv = self.system.to_sparse(unknowns, givens, full_sbn)
         self.system.initialize(u=u_sv, g=g_sv, dyn_shape=dyn_shape)
+        if getattr(self.system, "check_structure", False):
+            self.system.verify_structure()
         # The shared C++ Newton raises the recoverable ConvergenceError on
         # divergence / max-iterations rather than returning a non-SUCCESS code;
         # translate that into a return code so this probe never unwinds.
