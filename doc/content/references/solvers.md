@@ -53,6 +53,12 @@ factorization cost against per-iteration cost.
   coupled to a global unknown). It inverts the primary block and solves the
   Schur complement, each with its own nested linear solver (`primary_solver` /
   `schur_solver`).
+- [](solvers-BlockTridiagonal) — the solver of a `block_tridiagonal` group:
+  unknowns on one ordered site axis (finite-volume cells, size bins) whose
+  residuals couple each site only to its near neighbours. See
+  [](solvers-banded-sites) below. Use it alone for a single-group system, or as
+  the `primary_solver` of a `SchurComplement` when a few shared unknowns couple
+  to all the sites.
 
 **Matrix-free iterative** — never assemble $J$; apply $J\,v$ directly:
 
@@ -74,6 +80,86 @@ that clusters the spectrum and cuts the iteration count. Each is an authored
 The `cache_strategy` field governs how often the preconditioner is rebuilt
 across Newton iterations — `none` (every step), `chord` (build once, reuse), or
 `max_its` (rebuild when a solve exceeds `cache_max_its` iterations).
+
+(solvers-banded-sites)=
+### Unknowns on one site axis: `block_tridiagonal`
+
+A finite-volume model on $N$ cells, or a population balance (KWN) on $N$ size
+bins, has a site axis: the residual of site $i$ depends only on the sites
+$i-p, \dots, i+p$, because a cell changes only through the fluxes at its edges.
+Its Jacobian is **banded** with half bandwidth $p$ (tridiagonal for $p = 1$).
+Declaring the site group dense ignores that: the Jacobian is built with one
+direction per site and stored as $N \times N$ per batch entry, so its memory grows
+as $N^2$ and the build, not the factorization, dominates. At the batch sizes of a
+finite element run (one size distribution per quadrature point) this limits the
+number of sites to a few hundred.
+
+Declaring the group `block_tridiagonal` uses the band instead:
+
+```ini
+[EquationSystems]
+  [eq_sys]
+    type = NonlinearSystem
+    model = 'implicit_rate'
+    unknowns = 'number_density ; vf'
+    residuals = 'number_density_residual ; vf_residual'
+    structure = 'block_tridiagonal dense'
+    half_bandwidth = '1 0'      # optional, default 1
+  []
+[]
+[Solvers]
+  [newton]
+    type = Newton
+    linear_solver = 'schur'
+  []
+  [schur]
+    type = SchurComplement
+    primary_solver = 'bins'
+    schur_solver = 'lu'
+  []
+  [bins]
+    type = BlockTridiagonal     # method = 'pcr' (default) or 'thomas'
+  []
+  [lu]
+    type = DenseLU
+  []
+[]
+```
+
+- **Shared directions.** Because site $i$ sees only $2p+1$ sites, $2p+1$
+  directions per unknown component recover the band exactly: direction $k$ moves
+  every site $j$ with $j \bmod (2p+1) = k$, and each row picks up exactly one site
+  of its stencil. The build costs $2p+1$ directions instead of $N$, and the
+  models are unchanged.
+- **Storage.** The block of the group with itself is stored as
+  $(\ldots, N, 2p+1, m, m)$ ($m$ unknown components per site); its blocks against
+  other groups are stored as for a `block` group.
+- **Solve.** Grouping $p$ sites per block makes the band block tridiagonal.
+  [](solvers-BlockTridiagonal) solves it by block parallel cyclic reduction
+  ($\lceil \log_2 n \rceil$ steps over all blocks at once) or block Thomas.
+
+**The rule on sums.** A site residual may see a sum over the sites only through
+an unknown of another (border) group, never directly — mixing all the sites
+breaks the shared directions. The volume fraction of a KWN model,
+$f = \sum_i w_i\,n_i$, is such a sum: make it an unknown in a `dense` group with
+its own residual $f - \sum_i w_i n_i = 0$, as above, and let the bin residuals
+read $f$. The crystal-plasticity Taylor model follows the same rule: a grain
+residual sees the global unknowns, not the average over grains.
+
+**Checking it.** Neither the stencil width nor the rule on sums is detected
+automatically. `check_structure = true` on the system pushes one random
+direction through the model before each eager solve and compares it with the
+product of the stored pieces; a stencil wider than `half_bandwidth` or a direct
+sum over the sites raises an error. It costs one extra model evaluation per
+solve and is ignored by the compiled routes, so use it while setting a model up.
+
+**Limits.** One site axis per variable; all `block_tridiagonal` groups of a system
+share one `half_bandwidth`, and a system cannot mix `block` and
+`block_tridiagonal` groups. No pivoting across blocks: the diagonal blocks must
+stay invertible during the elimination (a non-finite result raises the
+recoverable `ConvergenceError`). No periodic ends. `DenseLU` and the iterative
+solvers refuse a `block_tridiagonal` group, and the pyzag adapter does not
+support it yet.
 
 ## Derivative (sensitivity) solvers
 
