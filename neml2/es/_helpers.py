@@ -312,13 +312,11 @@ def banded_seed_plan(
     structures: Sequence[str],
     half_bandwidth: Sequence[int],
 ) -> dict[str, tuple[int, tuple[int, ...]]]:
-    """Which ``(unknown, residual group)`` seeds use the shared banded directions.
+    """``{unknown: (p, residual groups)}`` for the seeds that use shared directions.
 
-    Returns ``{unknown: (p, residual_group_indices)}`` for every unknown of a
-    ``"block_tridiagonal"`` group: its seed for each ``"block_tridiagonal"``
-    residual group is :func:`~neml2.types.banded.banded_shared_seed` with half
-    bandwidth ``p``. Residual groups share the unknown groups' structure (the
-    residual layout mirrors the unknown layout), so ``structures`` indexes both.
+    Every unknown of a ``block_tridiagonal`` group gets
+    :func:`~neml2.types.banded.banded_shared_seed` for each ``block_tridiagonal``
+    residual group (residual groups mirror the unknown groups' structure).
     """
     banded_rgroups = tuple(i for i, k in enumerate(structures) if k == "block_tridiagonal")
     plan: dict[str, tuple[int, tuple[int, ...]]] = {}
@@ -337,15 +335,11 @@ def seed_leaves_per_residual_group(
     residual_groups: Sequence[Sequence[str]],
     structures: Sequence[str],
 ) -> Iterator[None]:
-    """Keep each ``name:rgroup<k>`` seed leaf on the path to group ``k``'s residuals.
+    """Push each ``name:rgroup<k>`` leaf only toward group ``k``'s residuals.
 
-    The tangent along ``name:rgroup<k>`` is read only for the residuals of group
-    ``k`` (see :func:`build_identity_seed`). For a system with a
-    ``block_tridiagonal`` group this restricts the model call
-    (:meth:`~neml2.models.common.ComposedModel.restrict_leaves`) so the border
-    rows' one-direction-per-site seed is not pushed through the stencil models of
-    the site residuals, which would undo the shared-direction saving. Other
-    systems, and models that are not composed, are called unchanged.
+    Only systems with a ``block_tridiagonal`` group: otherwise the border rows'
+    one-direction-per-site seed runs through every stencil model and undoes the
+    saving. See :meth:`~neml2.models.common.ComposedModel.restrict_leaves`.
     """
     restrict = getattr(model, "restrict_leaves", None)
     if restrict is None or len(residual_groups) < 2 or "block_tridiagonal" not in structures:
@@ -388,10 +382,8 @@ def build_identity_seed(
     Leaf keys use the ``"{name}:rgroup{gi}"`` format that
     ``_build_block_matrix`` reads.
 
-    ``banded`` (from :func:`banded_seed_plan`) names the unknowns of
-    ``"block_tridiagonal"`` groups: for their banded residual groups the leaf is
-    the shared-direction seed (:func:`~neml2.types.banded.banded_shared_seed`,
-    ``(2p+1)`` directions per site component instead of one per site).
+    ``banded`` (:func:`banded_seed_plan`) selects the leaves that get the shared
+    banded seed instead.
     """
     from neml2.types.banded import banded_shared_seed  # noqa: PLC0415
 

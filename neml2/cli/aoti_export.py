@@ -162,8 +162,7 @@ def _enumerate_group_infos(system) -> dict:
                 "per_var_info": [_var_info(layout, n) for n in group],
             }
             if structure == "block_tridiagonal":
-                # Informational: the banded storage is baked into the graphs; the
-                # runtime treats the group's vectors like a BLOCK group's.
+                # informational: the runtime packs this group's vectors like "block"
                 info["half_bandwidth"] = int(layout.half_bandwidth[gi])
             infos.append(info)
         return infos

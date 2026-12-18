@@ -754,14 +754,10 @@ class ModelNonlinearSystem(NonlinearSystem):
         return M
 
     def verify_structure(self, *, seed: int = 0, rtol: float = 1e-8) -> float:
-        """Check the ``block_tridiagonal`` assumptions at the current state.
+        """Compare ``J r`` from the model with the assembled pieces, for a random ``r``.
 
-        Pushes one random direction ``r`` through the model (the exact ``J r``)
-        and compares it with the product of the assembled pieces, which are exact
-        only if every site residual depends on the sites within ``half_bandwidth``
-        and reaches a sum over the sites only through a border unknown. Returns
-        the relative difference; raises :class:`ValueError` above ``rtol``. A
-        no-op (returns 0) for systems without a ``block_tridiagonal`` group.
+        Returns the relative difference and raises :class:`ValueError` above
+        ``rtol``. Returns 0 for systems without a ``block_tridiagonal`` group.
         """
         from neml2.types.banded import (  # noqa: PLC0415
             probe_direction_seed,

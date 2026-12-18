@@ -145,9 +145,7 @@ class NEML2PyzagModel(torch.nn.Module, nonlinear.NonlinearFunctionOperatorFactor
             )
 
         if "block_tridiagonal" in sys.ulayout.structure:
-            # The adapter assembles its own time-chunk blocks and factors the diagonal
-            # ones with a dense LU; it does not know the banded storage yet, and must
-            # not treat a banded block as independent (site, band) cells.
+            # The chunk assembly and its dense LU do not know the banded storage.
             raise NotImplementedError(
                 "NEML2PyzagModel: equation systems with a 'block_tridiagonal' group are "
                 "not supported by the pyzag adapter yet; declare that group 'dense' to "

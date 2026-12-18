@@ -24,33 +24,17 @@
 
 r"""Banded Jacobians over one ordered site axis.
 
-A system whose unknowns live on an ordered site axis of length $N$ (finite-volume
-cells, size bins, ...) has a **banded** Jacobian when the residual of site $i$ depends
-only on sites $i-p, \dots, i+p$; $p$ is the half bandwidth. Such a Jacobian is stored
-as
+If the residual of site $i$ depends only on sites $i-p, \dots, i+p$, its Jacobian is
+banded with half bandwidth $p$ and stored as a :class:`~neml2.types.Tensor`
+``(*batch, N, 2p+1, r, c)`` (``sub_batch_ndim = 2``: sites and band) with
+$D_{i,\,p+o} = \partial r_i / \partial x_{i+o}$; entries outside the sites are zero.
 
-$$
-D_{i,\,p+o} = \frac{\partial r_i}{\partial x_{i+o}}, \qquad o = -p, \dots, p,
-$$
-
-a :class:`~neml2.types.Tensor` of shape ``(*batch, N, 2p+1, r, c)`` with
-``sub_batch_ndim = 2`` (the site axis and the band axis) and ``base_ndim = 2``.
-Entries that would reach outside ``0 <= i+o < N`` are zero.
-
-**Shared directions.** Because site $i$ only sees its $2p+1$ neighbours, $2p+1$
-directions per unknown component recover $D$ exactly: direction
-$k\,c_\text{tot} + c$ moves component $c$ of every site $j$ with
-$j \bmod (2p+1) = k$ (:func:`banded_shared_seed`). The tangent of row $i$ along
-that direction picks up exactly one site of its stencil, $j = i + o$ with
-$(i+o) \bmod (2p+1) = k$, and :func:`banded_from_shared_tangent` reads $D$ back.
-The cost of the build is therefore $(2p+1)\,c_\text{tot}$ directions, independent
-of $N$, instead of $N\,c_\text{tot}$.
-
-**Solve.** Grouping $p$ consecutive sites into one block makes $D$ block
-tridiagonal with blocks of size $p\,c$; :func:`banded_solve` solves it by block
-parallel cyclic reduction (``"pcr"``, $\lceil\log_2 n\rceil$ steps over all
-blocks at once) or block Thomas (``"thomas"``, sequential). Neither pivots
-across blocks.
+- **Build.** $2p+1$ directions per component recover $D$: direction $k$ moves every
+  site $j$ with $j \bmod (2p+1) = k$ (:func:`banded_shared_seed`), and row $i$
+  sees exactly one of its stencil sites along it (:func:`banded_from_shared_tangent`).
+- **Solve.** $p$ sites per block make $D$ block tridiagonal; :func:`banded_solve`
+  uses block parallel cyclic reduction (``"pcr"``) or block Thomas (``"thomas"``),
+  without pivoting across blocks.
 """
 
 from __future__ import annotations
@@ -97,13 +81,10 @@ def _check_banded(D: Tensor) -> None:
 
 
 def banded_shared_seed(primal: TensorWrapper, half_bandwidth: int) -> TensorWrapper:
-    """Shared-direction seed for a variable on one site axis.
+    """Seed of ``(2p+1) c`` shared directions for a variable on one site axis.
 
-    ``primal`` carries exactly one sub-batch axis (the sites, length ``N``) and a
-    base of storage size ``c``. Returns a seed with one ``full`` K axis of
-    ``(2p+1) c`` directions; direction ``k c + a`` is 1 on component ``a`` of every
-    site ``j`` with ``j mod (2p+1) = k``. Shape
-    ``((2p+1) c, *dyn, N, *BASE_SHAPE)``.
+    Direction ``k c + a`` moves component ``a`` of every site ``j`` with
+    ``j mod (2p+1) = k``. Shape ``((2p+1) c, *dyn, N, *BASE_SHAPE)``.
     """
     if primal.sub_batch_ndim != 1:
         raise ValueError(
@@ -117,16 +98,13 @@ def banded_shared_seed(primal: TensorWrapper, half_bandwidth: int) -> TensorWrap
     c = math.prod(base_shape) if base_shape else 1
     dyn_shape = tuple(primal.dynamic_batch_shape)
     dtype, device = primal.dtype, primal.device
-    site_class = torch.arange(n_site, device=device) % q  # (N,)
-    k_site = torch.arange(q, device=device)  # (q,)
-    # hit[k, j] = 1 where site j is moved by direction class k
-    hit = (k_site[:, None] == site_class[None, :]).to(dtype)  # (q, N)
-    eye = torch.eye(c, dtype=dtype, device=device)  # (c, c)
-    # data[k, a, j, b] = hit[k, j] * eye[a, b]
+    # hit[k, j] = 1 where direction class k moves site j
+    hit = (torch.arange(q, device=device)[:, None] == torch.arange(n_site, device=device) % q).to(
+        dtype
+    )
+    eye = torch.eye(c, dtype=dtype, device=device)
     data = hit[:, None, :, None] * eye[None, :, None, :]  # (q, c, N, c)
-    data = data.reshape(q * c, *((1,) * len(dyn_shape)), n_site, *(base_shape or ()))
-    if not base_shape:
-        data = data.reshape(q * c, *((1,) * len(dyn_shape)), n_site)
+    data = data.reshape(q * c, *((1,) * len(dyn_shape)), n_site, *base_shape)
     data = data.expand(q * c, *dyn_shape, n_site, *base_shape).contiguous()
     return type_cls(
         data,
@@ -140,12 +118,9 @@ def banded_shared_seed(primal: TensorWrapper, half_bandwidth: int) -> TensorWrap
 
 
 def banded_from_shared_tangent(tangent: Tensor, half_bandwidth: int, n_col: int) -> Tensor:
-    """Read a banded block back from a residual tangent along the shared seed.
+    """Banded block ``(*batch, N, 2p+1, r, n_col)`` from a shared-seed tangent.
 
-    ``tangent`` is in trailing-K form ``(*batch, N, r, K)`` with
-    ``K = (2p+1) n_col`` (one site axis as sub-batch, base ``(r, K)``). Returns the
-    banded block ``(*batch, N, 2p+1, r, n_col)``. Exact when row ``i`` depends only on
-    sites ``i-p .. i+p``.
+    ``tangent`` is in trailing-K form ``(*batch, N, r, (2p+1) n_col)``.
     """
     q = band_width(half_bandwidth)
     if tangent.sub_batch_ndim != 1 or tangent.base_ndim != 2:
@@ -163,16 +138,14 @@ def banded_from_shared_tangent(tangent: Tensor, half_bandwidth: int, n_col: int)
     r = int(tangent.base_shape[0])
     lead = raw.shape[: tangent.batch_ndim]
     V = raw.reshape(*lead, n_site, r, q, n_col)  # (*, N, r, q, c)
-    # sel[i, p+o, k] = 1 where direction class k moved site i+o (inside the range):
-    # a constant selection, so the read-back is one contraction and the dynamic
-    # batch stays symbolic under export.
+    # sel[i, p+o, k] = 1 where class k moved site i+o. A constant selection, not a
+    # gather: a gather specialises the dynamic batch under export.
     i = torch.arange(n_site, device=raw.device)[:, None]
     o = torch.arange(-half_bandwidth, half_bandwidth + 1, device=raw.device)[None, :]
     j = i + o  # (N, q)
     inside = (j >= 0) & (j < n_site)
     k = torch.arange(q, device=raw.device)
     sel = ((j % q)[..., None] == k) & inside[..., None]  # (N, q_offsets, q_classes)
-    # broadcast-multiply-sum over the direction classes k (q is small)
     D = (V.unsqueeze(-4) * sel.to(raw.dtype)[:, :, None, :, None]).sum(dim=-2)  # (*, N, q, r, c)
     return Tensor(D, tangent.batch_ndim, 2)
 
@@ -301,8 +274,8 @@ def _to_block_tridiagonal(
     return L * first, A, U * last
 
 
-#: Blocks up to this size are multiplied by broadcast-multiply-sum: a batched
-#: ``bmm`` of tiny matrices is launch-bound on GPUs and fuses poorly when compiled.
+#: Largest block multiplied by broadcast-multiply-sum; a batched ``bmm`` of tiny
+#: blocks is launch-bound on GPUs and fuses poorly when compiled.
 _SMALL_BLOCK = 8
 
 
@@ -422,11 +395,7 @@ def banded_solve(D: Tensor, b: Tensor, method: BandedSolveMethod = "pcr") -> Ten
 def probe_direction_seed(
     primal: TensorWrapper, generator: torch.Generator | None = None
 ) -> TensorWrapper:
-    """A single random direction (one ``full`` K axis of size 1) shaped like ``primal``.
-
-    Used by the ``check_structure`` probe: pushing it through a model gives the
-    exact ``J r`` to compare with the product of the stored (banded) pieces.
-    """
+    """One random direction (a ``full`` K axis of size 1) shaped like ``primal``."""
     data = torch.rand(primal.data.shape, generator=generator, dtype=primal.dtype, device="cpu").to(
         primal.device
     )

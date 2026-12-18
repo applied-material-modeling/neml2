@@ -47,26 +47,15 @@ if TYPE_CHECKING:
 
 @register_neml2_object("BlockTridiagonal")
 class BlockTridiagonal:
-    r"""Direct solver for a ``block_tridiagonal`` group.
+    r"""Direct solver for a ``block_tridiagonal`` group (:mod:`neml2.types.banded`).
 
-    The group's Jacobian is banded over its site axis, with half bandwidth
-    $p$ (see :mod:`neml2.types.banded`). Grouping $p$ consecutive sites into
-    one block makes it block tridiagonal, which is solved by
+    ``method = 'pcr'`` (default) is block parallel cyclic reduction,
+    $\lceil \log_2 n \rceil$ steps over all blocks at once; ``'thomas'`` is a
+    sequential block sweep. Neither pivots across blocks; a non-finite result raises
+    the recoverable :class:`~neml2.solvers.ConvergenceError`.
 
-    * ``method = 'pcr'`` (default): block parallel cyclic reduction,
-      $\lceil \log_2 n \rceil$ steps, each over all blocks at once;
-    * ``method = 'thomas'``: block Thomas, a sequential sweep over the blocks.
-
-    Both cost $O(N)$ block solves per batch entry instead of one dense LU of
-    size $N m$. Neither pivots across blocks, so the diagonal blocks must stay
-    invertible during the elimination (true for diagonally dominant
-    Jacobians). A non-finite result raises
-    :class:`~neml2.solvers.ConvergenceError`, which Newton's callers treat as
-    a recoverable failure.
-
-    Use it on a single-group system, or as the ``primary_solver`` of a
-    :class:`~neml2.solvers.SchurComplement` whose primary group is the
-    ``block_tridiagonal`` one.
+    Use it alone on a single-group system, or as the ``primary_solver`` of a
+    :class:`~neml2.solvers.SchurComplement`.
     """
 
     SECTION = "Solvers"
@@ -124,8 +113,8 @@ class BlockTridiagonal:
 
     def _solve_block(self, A00: Tensor, rhs: Tensor) -> Tensor:
         x = banded_solve(A00, rhs, self._method)
-        # The non-finite check is a data-dependent branch; it runs eagerly only. A
-        # compiled step's non-finite update is caught by the Newton residual test.
+        # Eager only (data-dependent); a compiled step's non-finite update fails the
+        # Newton residual test instead.
         if not torch.compiler.is_compiling() and not bool(torch.isfinite(x.data).all()):
             raise ConvergenceError(
                 "BlockTridiagonal: the block_tridiagonal solve produced non-finite values "

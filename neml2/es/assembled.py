@@ -386,13 +386,10 @@ def group_block_sub_batch_ndim(
 
 
 def fold_site_rows(row_layout: AxisLayout, row_name: str, cell: Tensor) -> Tensor:
-    """A derivative cell of a ``block_tridiagonal`` row variable in dense row storage.
+    """Fold a ``block_tridiagonal`` row's site axis into its storage, as DENSE does.
 
-    The solve keeps a block_tridiagonal group's site axis, so a cell of
-    ``du/dg`` against a DENSE column is ``(*dyn, N, m, K)``. The derivative
-    consumers (the eager pushforward and the compiled IFT output) read
-    ``(*dyn, N m, K)``, site-major, exactly as a DENSE group stores it. Other
-    structures are returned unchanged.
+    ``(*dyn, N, m, K)`` -> ``(*dyn, N m, K)``, the form the derivative consumers
+    read; other structures are returned unchanged.
     """
     gi = next(i for i, group in enumerate(row_layout.groups) if row_name in group)
     if row_layout.structure[gi] == "block_tridiagonal" and cell.sub_batch_ndim > 0:
@@ -641,7 +638,6 @@ class AssembledMatrix:
                     aik = self.tensors[i][k]
                     bk = other.tensors[k]
                     if is_banded_pair(self.row_layout.structure[i], self.col_layout.structure[k]):
-                        # banded site-to-site block: the per-site product
                         r = banded_matmul(aik, bk)
                     else:
                         r = aik @ bk
@@ -1250,10 +1246,7 @@ def _convert_tangent_to_banded_block(
 ) -> Tensor:
     """Banded ``(*dyn, N, 2p+1, row_base, col_base)`` block from a shared-seed tangent.
 
-    The column variable was seeded with :func:`~neml2.types.banded.banded_shared_seed`
-    (``(2p+1) col_base`` directions), so the trailing-K tangent is
-    ``(*dyn, N, row_base, (2p+1) col_base)``. A row that does not carry the site
-    axis (a residual constant over the sites) is broadcast to ``N`` first.
+    A row without the site axis (constant over the sites) is broadcast to ``N``.
     """
     block = _tangent_block_to_trailing_k(t_block)
     if block.sub_batch_ndim == 0:

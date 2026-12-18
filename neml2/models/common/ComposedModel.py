@@ -202,27 +202,18 @@ class ComposedModel(Model):
         # tracks per-(output, input) label composition; K_pairing on tangents
         # carries the per-axis dispatch directly.
 
-        # Every variable produced by child ``idx`` or by a child downstream of it.
-        # Static; used to drop seed leaves that cannot reach their targets (see
-        # :meth:`restrict_leaves`).
+        # Variables produced by each child or downstream of it (restrict_leaves).
         self._reach: list[frozenset[str]] = _downstream_names(self._plan)
         self._leaf_targets: Mapping[str, frozenset[str]] | None = None
 
     @contextmanager
     def restrict_leaves(self, targets: Mapping[str, frozenset[str]]) -> Iterator[None]:
-        """Propagate each listed seed leaf only toward the variables it is needed for.
+        """Push each listed seed leaf only toward the variables that read it.
 
-        ``targets[leaf]`` names the variables whose tangent along ``leaf`` will be
-        read. Inside the context a child that produces none of those variables,
-        directly or through the children downstream of it, does not receive that
-        leaf, so its directions are not pushed through the rest of the graph.
-        Leaves not in ``targets`` propagate everywhere, as before. The tangents
-        that are read are unchanged; only unread ones are skipped.
-
-        The equation system uses it to keep the leaf seeded for one residual group
-        out of the other groups' residual graph (for a ``block_tridiagonal``
-        system, the one-direction-per-site seed of the border rows would otherwise
-        be pushed through every stencil model).
+        ``targets[leaf]`` names the variables whose tangent along ``leaf`` is read.
+        A child that cannot produce any of them, directly or downstream, does not
+        receive the leaf. Unlisted leaves propagate as before; the tangents that are
+        read are unchanged.
         """
         prev = self._leaf_targets
         self._leaf_targets = targets

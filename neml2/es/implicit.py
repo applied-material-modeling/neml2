@@ -795,11 +795,8 @@ class LinearSolveIFT(_SystemModule):
         )
         du_dg = self._linear_solver.solve(A, B)
         cells = (-du_dg).disassemble().cells
-        # Emit per-(unknown, given) raw blocks in the canonical order, each in the
-        # runtime's ``(*B, out_storage, in_storage)`` contract: a block_tridiagonal
-        # unknown keeps its site axis in the solve, so fold it into the row storage
-        # here, site-major as a DENSE group stores it. The ``.data`` reads are the
-        # legitimate AOTI segment-output boundary.
+        # Per-(unknown, given) raw blocks in the runtime's (*B, out_storage,
+        # in_storage) contract; the .data reads are the AOTI output boundary.
         return tuple(
             fold_site_rows(self.ulayout, u, cells[u][g]).data  # data-ok AOTI
             for (u, g) in self.emitted_pairs()

@@ -44,13 +44,11 @@ Each variable group declares ``structure: SubBatchStructure`` -- ``"block"``,
   finite-volume, per-bin in KWN). The implicit block matmul reduces
   via ``inner / sum_sub_batch`` along the intmd axes for an inner
   group whose ``structure == "block"``.
-* ``"block_tridiagonal"`` -- a ``"block"`` group on ONE ordered site axis
-  whose residuals couple each site to its neighbours within a half bandwidth
-  ``p`` (:attr:`AxisLayout.half_bandwidth`). Vectors and blocks against other
-  groups are stored exactly as for ``"block"``; the block of the group with
-  itself (or with another ``"block_tridiagonal"`` group) is banded,
-  ``(*dyn, N, 2p+1, row_storage, col_storage)`` (see
-  :mod:`neml2.types.banded`).
+* ``"block_tridiagonal"`` -- a ``"block"`` group on one site axis whose residuals
+  couple each site to the sites within ``p`` (:attr:`AxisLayout.half_bandwidth`).
+  Stored as ``"block"``, except its block with a ``"block_tridiagonal"`` group,
+  which is banded ``(*dyn, N, 2p+1, row_storage, col_storage)``
+  (:mod:`neml2.types.banded`).
 * ``"dense"`` -- the group's sub_batch axes are FOLDED into the base
   storage. Shape is ``(*dyn, group_storage_size_with_sub_folded)``
   for a vector. Used for groups whose sub_batch axes don't represent
@@ -106,8 +104,7 @@ class AxisLayout:
     #: ``None`` = infer from members). Used by generated layouts that must retain a
     #: matched prefix rather than re-infer a longer one from a lone member.
     group_common: tuple[torch.Size | None, ...]
-    #: Per-group half bandwidth ``p`` of a ``"block_tridiagonal"`` group (0 for
-    #: the other structures).
+    #: Per-group half bandwidth ``p`` (0 unless ``"block_tridiagonal"``).
     half_bandwidth: tuple[int, ...]
 
     def __init__(
