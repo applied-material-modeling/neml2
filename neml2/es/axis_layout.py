@@ -32,8 +32,8 @@ their flat per-group tensors back into named variables.
 Per-group ``SubBatchStructure`` (v2-parity, mirrors v2's ``IStructure``)
 -------------------------------------------------------------------
 
-Each variable group declares ``structure: SubBatchStructure`` -- either
-``"block"`` or ``"dense"``:
+Each variable group declares ``structure: SubBatchStructure`` -- ``"block"``,
+``"block_tridiagonal"`` or ``"dense"``:
 
 * ``"block"`` -- the group's sub_batch axes are PRESERVED as
   intermediate dims on the per-group assembled tensor. Storage shape
@@ -44,6 +44,13 @@ Each variable group declares ``structure: SubBatchStructure`` -- either
   finite-volume, per-bin in KWN). The implicit block matmul reduces
   via ``inner / sum_sub_batch`` along the intmd axes for an inner
   group whose ``structure == "block"``.
+* ``"block_tridiagonal"`` -- a ``"block"`` group on ONE ordered site axis
+  whose residuals couple each site to its neighbours within a half bandwidth
+  ``p`` (:attr:`AxisLayout.half_bandwidth`). Vectors and blocks against other
+  groups are stored exactly as for ``"block"``; the block of the group with
+  itself (or with another ``"block_tridiagonal"`` group) is banded,
+  ``(*dyn, N, 2p+1, row_storage, col_storage)`` (see
+  :mod:`neml2.types.banded`).
 * ``"dense"`` -- the group's sub_batch axes are FOLDED into the base
   storage. Shape is ``(*dyn, group_storage_size_with_sub_folded)``
   for a vector. Used for groups whose sub_batch axes don't represent
@@ -68,8 +75,21 @@ from neml2.types import TensorWrapper
 from ._helpers import _storage_size
 
 #: Per-group structural flag for sub_batch axes. Mirrors v2's
-#: ``AxisLayout::IStructure``.
-SubBatchStructure: TypeAlias = Literal["block", "dense"]
+#: ``AxisLayout::IStructure``, plus ``"block_tridiagonal"`` (banded over one site axis).
+SubBatchStructure: TypeAlias = Literal["block", "dense", "block_tridiagonal"]
+
+#: Every accepted :data:`SubBatchStructure` value.
+SUB_BATCH_STRUCTURES: tuple[SubBatchStructure, ...] = ("block", "dense", "block_tridiagonal")
+
+
+def is_site_structure(structure: str) -> bool:
+    """True for structures that keep the sub-batch (site) axes as intermediate dims."""
+    return structure in ("block", "block_tridiagonal")
+
+
+def is_banded_pair(row_structure: str, col_structure: str) -> bool:
+    """True when the (row group, col group) block is stored banded."""
+    return row_structure == "block_tridiagonal" and col_structure == "block_tridiagonal"
 
 
 @dataclass(frozen=True)
@@ -86,6 +106,9 @@ class AxisLayout:
     #: ``None`` = infer from members). Used by generated layouts that must retain a
     #: matched prefix rather than re-infer a longer one from a lone member.
     group_common: tuple[torch.Size | None, ...]
+    #: Per-group half bandwidth ``p`` of a ``"block_tridiagonal"`` group (0 for
+    #: the other structures).
+    half_bandwidth: tuple[int, ...]
 
     def __init__(
         self,
@@ -94,6 +117,7 @@ class AxisLayout:
         sub_batch_shapes: dict[str, torch.Size] | None = None,
         structure: tuple[SubBatchStructure, ...] | list[SubBatchStructure] | None = None,
         group_common: list[torch.Size | None] | tuple[torch.Size | None, ...] | None = None,
+        half_bandwidth: list[int] | tuple[int, ...] | None = None,
     ) -> None:
         normalized = tuple(tuple(group) for group in groups)
         missing = [name for group in normalized for name in group if name not in specs]
@@ -116,9 +140,10 @@ class AxisLayout:
                     f"{len(normalized)} (one per group)."
                 )
             for k in structure_tuple:
-                if k not in ("block", "dense"):
+                if k not in SUB_BATCH_STRUCTURES:
                     raise ValueError(
-                        f"AxisLayout: structure entries must be 'block' or 'dense', got {k!r}."
+                        "AxisLayout: structure entries must be 'block', 'block_tridiagonal' "
+                        f"or 'dense', got {k!r}."
                     )
         if group_common is None:
             common_tuple: tuple[torch.Size | None, ...] = (None,) * len(normalized)
@@ -129,11 +154,25 @@ class AxisLayout:
                     f"AxisLayout: group_common has {len(common_tuple)} entries, expected "
                     f"{len(normalized)} (one per group)."
                 )
+        if half_bandwidth is None:
+            hb_tuple = tuple(1 if k == "block_tridiagonal" else 0 for k in structure_tuple)
+        else:
+            hb_tuple = tuple(int(h) for h in half_bandwidth)
+            if len(hb_tuple) != len(normalized):
+                raise ValueError(
+                    f"AxisLayout: half_bandwidth has {len(hb_tuple)} entries, expected "
+                    f"{len(normalized)} (one per group)."
+                )
+            hb_tuple = tuple(
+                (h if h > 0 else 1) if k == "block_tridiagonal" else 0
+                for h, k in zip(hb_tuple, structure_tuple, strict=True)
+            )
         object.__setattr__(self, "groups", normalized)
         object.__setattr__(self, "specs", dict(specs))
         object.__setattr__(self, "sub_batch_shapes", sub)
         object.__setattr__(self, "structure", structure_tuple)
         object.__setattr__(self, "group_common", common_tuple)
+        object.__setattr__(self, "half_bandwidth", hb_tuple)
 
     def with_sub_batch_shapes(
         self,
@@ -141,7 +180,12 @@ class AxisLayout:
     ) -> AxisLayout:
         """Return a new layout with updated sub-batch shapes (frozen replacement)."""
         return AxisLayout(
-            self.groups, self.specs, sub_batch_shapes, self.structure, self.group_common
+            self.groups,
+            self.specs,
+            sub_batch_shapes,
+            self.structure,
+            self.group_common,
+            self.half_bandwidth,
         )
 
     def restricted(self, names: Collection[str]) -> AxisLayout:
@@ -158,6 +202,7 @@ class AxisLayout:
             {n: self.sub_batch_shapes[n] for group, _ in kept for n in group},
             [self.structure[k] for _, k in kept],
             [self.group_common[k] for _, k in kept],
+            [self.half_bandwidth[k] for _, k in kept],
         )
 
     def sub_layout(self, index: int) -> AxisLayout:
@@ -171,6 +216,7 @@ class AxisLayout:
             sub_batch,
             (self.structure[index],),
             (self.group_common[index],),
+            (self.half_bandwidth[index],),
         )
 
     @property
@@ -209,7 +255,7 @@ class AxisLayout:
         intermediate axis). Returns the empty shape for a DENSE group.
         """
         group = self.groups[index]
-        if not group or self.structure[index] != "block":
+        if not group or not is_site_structure(self.structure[index]):
             return torch.Size(())
         shapes = [self.sub_batch_shapes.get(n, torch.Size(())) for n in group]
         override = self.group_common[index]
@@ -231,6 +277,13 @@ class AxisLayout:
                     f"leading sub_batch prefix; {name!r}={tuple(sh)} does not begin "
                     f"with {tuple(common)}."
                 )
+        if self.structure[index] == "block_tridiagonal" and (
+            nc != 1 or any(len(sh) != 1 for sh in shapes)
+        ):
+            raise ValueError(
+                f"AxisLayout: block_tridiagonal group {index} needs exactly one sub-batch "
+                f"(site) axis on every variable, got shapes {[tuple(s) for s in shapes]}."
+            )
         if nc == 0 and any(len(sh) > 0 for sh in shapes):
             # Trivial () mixed with sub-batched vars -> no shared intermediate to block over.
             raise ValueError(
@@ -245,7 +298,7 @@ class AxisLayout:
         """A BLOCK-group variable's trailing sub-batch axes beyond the group's
         common prefix (the axes that get folded into base). Empty for the
         common-only variables and for DENSE groups."""
-        if self.structure[index] != "block":
+        if not is_site_structure(self.structure[index]):
             return torch.Size(())
         nc = len(self.group_common_sub_batch(index))
         return torch.Size(self.sub_batch_shape(name)[nc:])
@@ -262,7 +315,7 @@ class AxisLayout:
         group = self.groups[index]
         if not group:
             return torch.Size(())
-        if self.structure[index] == "block":
+        if is_site_structure(self.structure[index]):
             return self.group_common_sub_batch(index)
         return self.sub_batch_shapes.get(group[0], torch.Size(()))
 
@@ -276,7 +329,7 @@ class AxisLayout:
         a DENSE group (sub-batch folded into base). Counts axes, not DOFs (see
         :meth:`group_flat_size`).
         """
-        if self.structure[index] != "block":
+        if not is_site_structure(self.structure[index]):
             return 0
         return len(self.group_sub_batch_shape(index))
 
@@ -285,18 +338,18 @@ class AxisLayout:
         extent (BLOCK: the shared per-group site count; DENSE: per-variable,
         folded into base). Contrast :meth:`group_size`, which is base-only.
         """
-        structure = self.structure[index]
+        sited = is_site_structure(self.structure[index])
         total = 0
         for name in self.groups[index]:
             base = self.var_size(name)
-            if structure == "block":
+            if sited:
                 # per-site base includes any extra (folded) sub-batch axes
                 extra = prod(int(s) for s in self.var_extra_sub_batch(index, name)) or 1
                 total += base * extra
             else:
                 sub = prod(int(s) for s in self.sub_batch_shape(name)) or 1
                 total += base * sub
-        if structure == "block":
+        if sited:
             sub_g = prod(int(s) for s in self.group_sub_batch_shape(index)) or 1
             total *= sub_g
         return total
@@ -313,5 +366,15 @@ class AxisLayout:
     def type_of(self, name: str) -> type[TensorWrapper]:
         return self.specs[name]
 
+    def is_site_group(self, index: int) -> bool:
+        """True when group ``index`` keeps its site axes (``block`` or ``block_tridiagonal``)."""
+        return is_site_structure(self.structure[index])
 
-__all__ = ["AxisLayout", "SubBatchStructure"]
+
+__all__ = [
+    "SUB_BATCH_STRUCTURES",
+    "AxisLayout",
+    "SubBatchStructure",
+    "is_banded_pair",
+    "is_site_structure",
+]

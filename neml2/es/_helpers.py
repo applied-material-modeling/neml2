@@ -306,12 +306,36 @@ def _expanded_identity_seed(primal: TensorWrapper) -> TensorWrapper:
     )
 
 
+def banded_seed_plan(
+    unknown_groups: Sequence[Sequence[str]],
+    structures: Sequence[str],
+    half_bandwidth: Sequence[int],
+) -> dict[str, tuple[int, tuple[int, ...]]]:
+    """Which ``(unknown, residual group)`` seeds use the shared banded directions.
+
+    Returns ``{unknown: (p, residual_group_indices)}`` for every unknown of a
+    ``"block_tridiagonal"`` group: its seed for each ``"block_tridiagonal"``
+    residual group is :func:`~neml2.types.banded.banded_shared_seed` with half
+    bandwidth ``p``. Residual groups share the unknown groups' structure (the
+    residual layout mirrors the unknown layout), so ``structures`` indexes both.
+    """
+    banded_rgroups = tuple(i for i, k in enumerate(structures) if k == "block_tridiagonal")
+    plan: dict[str, tuple[int, tuple[int, ...]]] = {}
+    for group, structure, p in zip(unknown_groups, structures, half_bandwidth, strict=True):
+        if structure != "block_tridiagonal":
+            continue
+        for name in group:
+            plan[name] = (int(p), banded_rgroups)
+    return plan
+
+
 def build_identity_seed(
     state: Mapping[str, TensorWrapper],
     seed_names: Sequence[str],
     n_residual_groups: int,
     input_spec: Mapping[str, type[TensorWrapper]],
     sub_batch_shapes: Mapping[str, torch.Size],
+    banded: Mapping[str, tuple[int, tuple[int, ...]]] | None = None,
 ) -> dict[str, dict[str, TensorWrapper]]:
     """Per-(input, residual_group) expanded identity seeds for the chain rule.
 
@@ -332,7 +356,15 @@ def build_identity_seed(
 
     Leaf keys use the ``"{name}:rgroup{gi}"`` format that
     ``_build_block_matrix`` reads.
+
+    ``banded`` (from :func:`banded_seed_plan`) names the unknowns of
+    ``"block_tridiagonal"`` groups: for their banded residual groups the leaf is
+    the shared-direction seed (:func:`~neml2.types.banded.banded_shared_seed`,
+    ``(2p+1)`` directions per site component instead of one per site).
     """
+    from neml2.types.banded import banded_shared_seed  # noqa: PLC0415
+
+    banded = banded or {}
     max_dyn_ndim = 0
     for name, value in state.items():
         type_cls = input_spec[name]
@@ -353,8 +385,13 @@ def build_identity_seed(
         for _ in range(max_dyn_ndim - v_dyn_ndim):
             new_data = new_data.unsqueeze(0)
         seed_value = type_cls(new_data, sub_batch_ndim=declared_sbn)
+        p, banded_rgroups = banded.get(name, (0, ()))
         seed[name] = {
-            f"{name}:rgroup{gi}": _expanded_identity_seed(seed_value)
+            f"{name}:rgroup{gi}": (
+                banded_shared_seed(seed_value, p)
+                if gi in banded_rgroups
+                else _expanded_identity_seed(seed_value)
+            )
             for gi in range(n_residual_groups)
         }
     return seed

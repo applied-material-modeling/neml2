@@ -92,7 +92,7 @@ from torch import nn
 from neml2.models.chain_rule import ChainRuleDict
 from neml2.types import Tensor, TensorWrapper
 
-from ._helpers import _flatten_base, build_identity_seed
+from ._helpers import _flatten_base, banded_seed_plan, build_identity_seed
 from .assembled import (
     AssembledMatrix,
     AssembledVector,
@@ -235,6 +235,9 @@ class _SystemModule(nn.Module):
                 len(self.residual_groups),
                 self.model.input_spec,
                 self.sub_batch_shapes,
+                banded_seed_plan(
+                    self.ulayout.groups, self.ulayout.structure, self.ulayout.half_bandwidth
+                ),
             )
             if seed_names
             else None

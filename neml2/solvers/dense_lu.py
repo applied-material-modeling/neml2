@@ -29,6 +29,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, overload
 
 from neml2.es import AssembledMatrix, AssembledVector
+from neml2.es.axis_layout import is_banded_pair
 from neml2.factory import register_neml2_object
 from neml2.schema import HitSchema
 from neml2.types import Tensor
@@ -68,6 +69,11 @@ class DenseLU:
     def solve(self, A, b):
         if A.row_layout.ngroup != 1 or A.col_layout.ngroup != 1:
             raise ValueError(f"{type(self).__name__} only supports single-group layouts")
+        if is_banded_pair(A.row_layout.structure[0], A.col_layout.structure[0]):
+            raise ValueError(
+                f"{type(self).__name__} cannot solve a block_tridiagonal group (its Jacobian "
+                "is stored banded); use the BlockTridiagonal solver for that group"
+            )
         A00 = A.tensors[0][0]
         if isinstance(b, AssembledVector):
             if b.layout.ngroup != 1:

@@ -1,0 +1,270 @@
+# Copyright 2024, UChicago Argonne, LLC
+# All Rights Reserved
+# Software Name: NEML2 -- the New Engineering material Model Library, version 2
+# By: Argonne National Laboratory
+# OPEN SOURCE LICENSE (MIT)
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+# THE SOFTWARE.
+
+"""The ``block_tridiagonal`` layout: assembly with shared directions against ``dense``.
+
+A finite-volume advection-diffusion residual on one site axis is assembled twice,
+once with the site group ``dense`` (one direction per site, an ``N x N`` block) and
+once ``block_tridiagonal`` (``2p+1`` shared directions, a banded block). Both must
+give the same Jacobian: the banded block expanded to dense, and every other block
+through the matrix-vector product.
+"""
+
+from __future__ import annotations
+
+import pytest
+import torch
+
+from neml2 import load_string
+from neml2.es import AssembledVector
+from neml2.es.axis_layout import AxisLayout
+from neml2.types import Scalar
+from neml2.types.banded import banded_to_dense
+
+N_SITE = 9
+N_BATCH = 3
+
+
+def _system_string(structure: str, half_bandwidth: str, two_groups: bool) -> str:
+    unknowns = "c ; f" if two_groups else "c"
+    residuals = "c_residual ; f_residual" if two_groups else "c_residual"
+    rate_from = "flux_div diffusion f" if two_groups else "flux_div diffusion"
+    rate_weights = "-1 1 0.7" if two_groups else "-1 1"
+    extra_models = "total f_residual" if two_groups else ""
+    fv_models = "advective_flux lbc rbc divergence gradient dlbc drbc diffusion_div"
+    hb = f"    half_bandwidth = '{half_bandwidth}'\n" if half_bandwidth else ""
+    return f"""
+[Settings]
+  [example_batch_shape]
+    c = '({N_BATCH}; {N_SITE})'
+    c~1 = '({N_BATCH}; {N_SITE})'
+    v_edge = '({N_BATCH}; {N_SITE - 1})'
+  []
+[]
+[Tensors]
+  [edges]
+    type = Python
+    expr = 'linspace(Scalar(0.0).sub_batch, Scalar(1.0).sub_batch, {N_SITE + 1})'
+  []
+  [centers]
+    type = Python
+    expr = 'Scalar(0.5 * (edges.data[..., 1:] + edges.data[..., :-1]), sub_batch_ndim=1)'
+  []
+  [dx]
+    type = Python
+    expr = 'Scalar(edges.data[..., 1:] - edges.data[..., :-1], sub_batch_ndim=1)'
+  []
+  [dxc]
+    type = Python
+    expr = 'Scalar(centers.data[..., 1:] - centers.data[..., :-1], sub_batch_ndim=1)'
+  []
+  [D_edge]
+    type = Python
+    expr = 'Scalar(torch.linspace(0.1, 0.3, {N_SITE - 1}, dtype=torch.float64), sub_batch_ndim=1)'
+  []
+[]
+[Models]
+  [advective_flux]
+    type = FiniteVolumeUpwindedAdvectiveFlux
+    u = 'c'
+    v_edge = 'v_edge'
+  []
+  [lbc]
+    type = FiniteVolumeAppendBoundaryCondition
+    input = 'flux'
+    bc_value = 0.0
+    side = 'left'
+  []
+  [rbc]
+    type = FiniteVolumeAppendBoundaryCondition
+    input = 'flux_with_bc_left'
+    bc_value = 0.0
+    side = 'right'
+  []
+  [divergence]
+    type = FiniteVolumeGradient
+    u = 'flux_with_bc_left_with_bc_right'
+    dx = 'dx'
+    grad_u = 'flux_div'
+  []
+  [gradient]
+    type = FiniteVolumeGradient
+    u = 'c'
+    prefactor = 'D_edge'
+    dx = 'dxc'
+    grad_u = 'grad_c'
+  []
+  [dlbc]
+    type = FiniteVolumeAppendBoundaryCondition
+    input = 'grad_c'
+    bc_value = 0.0
+    side = 'left'
+  []
+  [drbc]
+    type = FiniteVolumeAppendBoundaryCondition
+    input = 'grad_c_with_bc_left'
+    bc_value = 0.0
+    side = 'right'
+  []
+  [diffusion_div]
+    type = FiniteVolumeGradient
+    u = 'grad_c_with_bc_left_with_bc_right'
+    dx = 'dx'
+    grad_u = 'diffusion'
+  []
+  [rate]
+    type = ScalarLinearCombination
+    from = '{rate_from}'
+    to = 'c_rate'
+    weights = '{rate_weights}'
+  []
+  [integrate]
+    type = ScalarBackwardEulerTimeIntegration
+    variable = 'c'
+  []
+  [total]
+    type = ScalarIntermediateSum
+    from = 'c'
+    to = 'c_total'
+  []
+  [f_residual]
+    type = ScalarLinearCombination
+    from = 'f c_total'
+    to = 'f_residual'
+    weights = '1 -1'
+  []
+  [residual]
+    type = ComposedModel
+    models = '{fv_models} rate integrate {extra_models}'
+  []
+[]
+[EquationSystems]
+  [eq_sys]
+    type = NonlinearSystem
+    model = 'residual'
+    unknowns = '{unknowns}'
+    residuals = '{residuals}'
+    structure = '{structure}'
+{hb}  []
+[]
+"""
+
+
+def _initialized_system(structure: str, half_bandwidth: str, two_groups: bool):
+    system = load_string(_system_string(structure, half_bandwidth, two_groups)).get_equation_system(
+        "eq_sys"
+    )
+    gen = torch.Generator().manual_seed(7)
+    u = {"c": Scalar(torch.rand(N_BATCH, N_SITE, generator=gen, dtype=torch.float64), 1)}
+    sbn = {"c": 1, "c~1": 1, "v_edge": 1, "t": 0, "t~1": 0}
+    if two_groups:
+        u["f"] = Scalar(torch.rand(N_BATCH, generator=gen, dtype=torch.float64))
+        sbn["f"] = 0
+    g = {
+        "c~1": Scalar(torch.rand(N_BATCH, N_SITE, generator=gen, dtype=torch.float64), 1),
+        # edge velocities of both signs, so the upwinding picks both neighbours
+        "v_edge": Scalar(
+            torch.linspace(-0.4, 0.6, N_SITE - 1, dtype=torch.float64).expand(N_BATCH, -1), 1
+        ),
+        "t": Scalar(torch.full((N_BATCH,), 0.3, dtype=torch.float64)),
+        "t~1": Scalar(torch.zeros(N_BATCH, dtype=torch.float64)),
+    }
+    u = {k: v.with_sub_batch_ndim(sbn[k]) for k, v in u.items()}
+    g = {k: v.with_sub_batch_ndim(sbn[k]) for k, v in g.items()}
+    u_sv, g_sv = system.to_sparse(u, g, sub_batch_ndim=sbn)
+    system.initialize(u=u_sv, g=g_sv, dyn_shape=(N_BATCH,))
+    return system
+
+
+def _matvec_flat(system, x_flat: torch.Tensor) -> torch.Tensor:
+    A = system.A()
+    x = AssembledVector.from_flat(A.col_layout, x_flat)
+    return A.per_instance_matvec(x).to_flat()
+
+
+@pytest.mark.parametrize("p", [1, 2])
+def test_single_group_banded_equals_dense(p):
+    dense = _initialized_system("dense", "", two_groups=False)
+    banded = _initialized_system("block_tridiagonal", str(p), two_groups=False)
+    Ad = dense.A().tensors[0][0].data
+    Ab = banded.A().tensors[0][0]
+    assert tuple(Ab.data.shape) == (N_BATCH, N_SITE, 2 * p + 1, 1, 1)
+    torch.testing.assert_close(banded_to_dense(Ab).data, Ad, rtol=1e-13, atol=1e-13)
+    torch.testing.assert_close(banded.b().to_flat(), dense.b().to_flat())
+
+
+def test_two_groups_banded_equals_dense():
+    dense = _initialized_system("dense dense", "", two_groups=True)
+    banded = _initialized_system("block_tridiagonal dense", "1 0", two_groups=True)
+    A = banded.A()
+    assert tuple(A.tensors[0][0].data.shape) == (N_BATCH, N_SITE, 3, 1, 1)
+    torch.testing.assert_close(
+        banded_to_dense(A.tensors[0][0]).data, dense.A().tensors[0][0].data, rtol=0, atol=1e-13
+    )
+    gen = torch.Generator().manual_seed(1)
+    x = torch.randn(N_BATCH, N_SITE + 1, generator=gen, dtype=torch.float64)
+    torch.testing.assert_close(_matvec_flat(banded, x), _matvec_flat(dense, x), rtol=0, atol=1e-13)
+    torch.testing.assert_close(banded.b().to_flat(), dense.b().to_flat())
+
+
+def test_layout_rejects_two_site_axes():
+    layout = AxisLayout(
+        [["u"]], {"u": Scalar}, {"u": torch.Size([3, 2])}, structure=["block_tridiagonal"]
+    )
+    with pytest.raises(ValueError, match="exactly one sub-batch"):
+        layout.group_common_sub_batch(0)
+
+
+def test_layout_half_bandwidth_defaults():
+    layout = AxisLayout(
+        [["u"], ["v"]],
+        {"u": Scalar, "v": Scalar},
+        {"u": torch.Size([4])},
+        structure=["block_tridiagonal", "dense"],
+    )
+    assert layout.half_bandwidth == (1, 0)
+    assert layout.sub_layout(0).half_bandwidth == (1,)
+    assert layout.is_site_group(0) and not layout.is_site_group(1)
+
+
+def test_system_rejects_mixed_block_and_banded():
+    with pytest.raises(ValueError, match="cannot mix"):
+        load_string(
+            _system_string("block_tridiagonal block", "", two_groups=True)
+        ).get_equation_system("eq_sys")
+
+
+def test_system_rejects_bad_half_bandwidth():
+    with pytest.raises(ValueError, match=">= 1"):
+        load_string(_system_string("block_tridiagonal", "0", two_groups=False)).get_equation_system(
+            "eq_sys"
+        )
+
+
+def test_dense_lu_refuses_banded_group():
+    from neml2.solvers import DenseLU
+
+    banded = _initialized_system("block_tridiagonal", "", two_groups=False)
+    with pytest.raises(ValueError, match="BlockTridiagonal"):
+        DenseLU().solve(banded.A(), banded.b())

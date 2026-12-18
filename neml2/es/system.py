@@ -41,10 +41,11 @@ from neml2.types import Tensor, TensorWrapper
 from ._helpers import (
     _batch_shape,
     _flatten_base,
+    banded_seed_plan,
     build_identity_seed,
 )
 from .assembled import AssembledMatrix, AssembledVector, _build_block_matrix, wrap_group_raw
-from .axis_layout import AxisLayout, SubBatchStructure
+from .axis_layout import SUB_BATCH_STRUCTURES, AxisLayout, SubBatchStructure
 from .sparse import SparseVector
 
 if TYPE_CHECKING:
@@ -172,8 +173,19 @@ class ModelNonlinearSystem(NonlinearSystem):
             "in group order. Mirrors v2's `istructure = 'BLOCK DENSE'`. "
             "BLOCK preserves sub_batch axes as intmd dims on the per-group "
             "assembled tensor (per-grain / per-cell / per-bin independence "
-            "stays compact). DENSE folds sub_batch into base. Defaults to "
+            "stays compact). DENSE folds sub_batch into base. BLOCK_TRIDIAGONAL is a "
+            "block group on one ordered site axis whose residuals couple each site only "
+            "to its neighbours within `half_bandwidth`; its Jacobian is built with "
+            "2p+1 shared directions per site component and stored banded. Defaults to "
             "all 'dense' when omitted.",
+            default=[],
+        ),
+        option(
+            "half_bandwidth",
+            list,
+            "Per-group half bandwidth p of a 'block_tridiagonal' group (the residual of "
+            "site i may depend on sites i-p..i+p). One integer per group, in group order; "
+            "ignored for 'block' and 'dense' groups. Defaults to 1.",
             default=[],
         ),
     )
@@ -193,6 +205,9 @@ class ModelNonlinearSystem(NonlinearSystem):
             # HIT `structure = 'block dense'` -> ['block', 'dense'] (one per group).
             raw = node.param_list_str("structure")
             structure = [k.lower() for k in raw]
+        half_bandwidth: list[int] | None = None
+        if node.find("half_bandwidth") is not None:
+            half_bandwidth = [int(k) for k in node.param_list_str("half_bandwidth")]
         # ``[Settings]/example_batch_shape`` is file-global, so it may well name
         # variables this system has never heard of (driver-level forces, another
         # system's unknowns). Keep the ones that are ours and let the consumers
@@ -208,6 +223,7 @@ class ModelNonlinearSystem(NonlinearSystem):
             unknowns=unknowns,
             residuals=residuals,
             structure=structure,
+            half_bandwidth=half_bandwidth,
             declared_sub_batch_shapes=declared,
         )
 
@@ -218,6 +234,7 @@ class ModelNonlinearSystem(NonlinearSystem):
         residuals: list[list[str]] | None = None,
         structure: list[str] | None = None,
         declared_sub_batch_shapes: Mapping[str, torch.Size] | None = None,
+        half_bandwidth: list[int] | None = None,
     ) -> None:
         self.model = model
         #: Per-variable sub-batch extents declared in the input file's
@@ -250,12 +267,40 @@ class ModelNonlinearSystem(NonlinearSystem):
                 )
             lowered = tuple(k.lower() for k in structure)
             for k in lowered:
-                if k not in ("block", "dense"):
+                if k not in SUB_BATCH_STRUCTURES:
                     raise ValueError(
                         f"ModelNonlinearSystem: structure entries must be "
-                        f"'block' or 'dense', got {k!r}."
+                        f"'block', 'block_tridiagonal' or 'dense', got {k!r}."
                     )
             self._structure = cast(tuple[SubBatchStructure, ...], lowered)
+        if "block_tridiagonal" in self._structure and "block" in self._structure:
+            raise ValueError(
+                "ModelNonlinearSystem: a system cannot mix 'block' and 'block_tridiagonal' "
+                "groups; declare the per-site groups with one structure."
+            )
+        if half_bandwidth is None or not half_bandwidth:
+            hb = [1 if k == "block_tridiagonal" else 0 for k in self._structure]
+        else:
+            if len(half_bandwidth) != len(self.unknown_groups):
+                raise ValueError(
+                    f"ModelNonlinearSystem: half_bandwidth has {len(half_bandwidth)} entries, "
+                    f"expected {len(self.unknown_groups)} (one per unknown group)."
+                )
+            hb = []
+            for k, p in zip(self._structure, half_bandwidth, strict=True):
+                if k == "block_tridiagonal" and int(p) < 1:
+                    raise ValueError(
+                        f"ModelNonlinearSystem: half_bandwidth of a block_tridiagonal group "
+                        f"must be >= 1, got {p}."
+                    )
+                hb.append(int(p) if k == "block_tridiagonal" else 0)
+        banded_p = {p for k, p in zip(self._structure, hb, strict=True) if k == "block_tridiagonal"}
+        if len(banded_p) > 1:
+            raise ValueError(
+                "ModelNonlinearSystem: all block_tridiagonal groups of a system must share "
+                f"one half_bandwidth, got {sorted(banded_p)}."
+            )
+        self._half_bandwidth: tuple[int, ...] = tuple(hb)
         #: State store keyed by variable name. Typed wrappers
         #: (``Scalar``/``SR2``/...) -- the wrapper-discipline rule
         #: (CLAUDE.md) forbids stashing raw ``torch.Tensor`` here.
@@ -298,6 +343,7 @@ class ModelNonlinearSystem(NonlinearSystem):
             self.model.input_spec,
             sub_batch_shapes={k: v for k, v in sb.items() if k in self.unknown_names},
             structure=self._structure,
+            half_bandwidth=self._half_bandwidth,
         )
 
     def setup_glayout(self, sub_batch_shapes: Mapping[str, torch.Size] | None = None) -> AxisLayout:
@@ -391,6 +437,7 @@ class ModelNonlinearSystem(NonlinearSystem):
             self.model.output_spec,
             sub_batch_shapes=residual_sb,
             structure=self._structure,
+            half_bandwidth=self._half_bandwidth,
         )
 
     def to(self, *args, **kwargs) -> ModelNonlinearSystem:
@@ -663,6 +710,7 @@ class ModelNonlinearSystem(NonlinearSystem):
             len(self.residual_groups),
             self.model.input_spec,
             self._sub_batch_shapes,
+            banded_seed_plan(self.unknown_groups, self._structure, self._half_bandwidth),
         )
 
     def _assemble_matrix(
