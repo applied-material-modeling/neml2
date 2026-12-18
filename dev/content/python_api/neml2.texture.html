@@ -663,12 +663,12 @@ MTEX HSV key to split a sector into white / black halves).</p></li>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>v</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a>)</p></li>
+<li><p><strong>v</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a>)</p></li>
 <li><p><strong>tol</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em> | </em><em>None</em>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a></p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -690,12 +690,12 @@ key validates the Laue group, folds into the fundamental sector and clamps to
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>v</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a>)</p></li>
+<li><p><strong>v</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a>)</p></li>
 <li><p><strong>orbifold</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a></p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -800,7 +800,7 @@ Note that <code class="docutils literal notranslate"><span class="pre">lr</span>
 <dl class="py class">
 <dt class="sig sig-object py" id="neml2.texture.Kernel">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">neml2.texture.</span></span><span class="sig-name descname"><span class="pre">Kernel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">h</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/neml2/texture/odf.html#Kernel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#neml2.texture.Kernel" title="Link to this definition">#</a></dt>
-<dd><p>Bases: <a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code></a></p>
+<dd><p>Bases: <a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code></a></p>
 <p>Parent class for kernels for KDE reconstruction</p>
 <p>The half width is an orientation-space angle, so it must be positive and
 below <a class="reference internal" href="#neml2.texture.Kernel.hmax" title="neml2.texture.Kernel.hmax"><code class="xref py py-attr docutils literal notranslate"><span class="pre">hmax</span></code></a>, the largest half width for which the kernel is still
@@ -971,7 +971,7 @@ correction.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="neml2.texture.ODF">
 <em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">neml2.texture.</span></span><span class="sig-name descname"><span class="pre">ODF</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/neml2/texture/odf.html#ODF"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#neml2.texture.ODF" title="Link to this definition">#</a></dt>
-<dd><p>Bases: <a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code></a></p>
+<dd><p>Bases: <a class="reference external" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Module.html#torch.nn.Module" title="(in PyTorch v2.16)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code></a></p>
 <p>Parent class for Orientation Distribution Functions</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1176,7 +1176,7 @@ along x) data onto the neml2 <code class="docutils literal notranslate"><span cl
 <dd class="field-odd"><p><strong>deg</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – degree</p>
 </dd>
 <dt class="field-even">Keyword Arguments<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a>) – which torch device to use</p>
+<dd class="field-even"><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a>) – which torch device to use</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1205,13 +1205,13 @@ along x) data onto the neml2 <code class="docutils literal notranslate"><span cl
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>h</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a>)</p></li>
-<li><p><strong>s</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a>)</p></li>
-<li><p><strong>v</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a>)</p></li>
+<li><p><strong>h</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a>)</p></li>
+<li><p><strong>s</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a>)</p></li>
+<li><p><strong>v</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a></p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1249,12 +1249,12 @@ region</p></li>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>orientations</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.MRP" title="neml2.types.mrp.MRP"><em>MRP</em></a><em> | </em><a class="reference internal" href="neml2.types.html#neml2.types.R2" title="neml2.types.r2.R2"><em>R2</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a>) – crystal -&gt; sample orientations, <code class="docutils literal notranslate"><span class="pre">MRP</span></code> or rotation-matrix
+<li><p><strong>orientations</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.MRP" title="neml2.types.mrp.MRP"><em>MRP</em></a><em> | </em><a class="reference internal" href="neml2.types.html#neml2.types.R2" title="neml2.types.r2.R2"><em>R2</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a>) – crystal -&gt; sample orientations, <code class="docutils literal notranslate"><span class="pre">MRP</span></code> or rotation-matrix
 <code class="docutils literal notranslate"><span class="pre">R2</span></code>, any batch shape. A raw <code class="docutils literal notranslate"><span class="pre">(...,</span> <span class="pre">3)</span></code> tensor is read as MRPs.</p></li>
-<li><p><strong>sample_direction</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.Vec" title="neml2.types.vec.Vec"><em>Vec</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em>) – the sample direction <span class="math notranslate nohighlight">\(\mathbf{d}\)</span> (e.g. <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">0,</span> <span class="pre">1]</span></code>
+<li><p><strong>sample_direction</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.Vec" title="neml2.types.vec.Vec"><em>Vec</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em>) – the sample direction <span class="math notranslate nohighlight">\(\mathbf{d}\)</span> (e.g. <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">0,</span> <span class="pre">1]</span></code>
 for IPF-Z); normalized internally. A batch of directions must broadcast
 with the orientations.</p></li>
-<li><p><strong>crystal_frame</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.R2" title="neml2.types.r2.R2"><em>R2</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em><em>] </em><em>| </em><em>None</em>) – optional rotation <span class="math notranslate nohighlight">\(\mathbf{F}\)</span> from the orientations’
+<li><p><strong>crystal_frame</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.R2" title="neml2.types.r2.R2"><em>R2</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a><em> | </em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><em>Sequence</em></a><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em><em>] </em><em>| </em><em>None</em>) – optional rotation <span class="math notranslate nohighlight">\(\mathbf{F}\)</span> from the orientations’
 crystal frame to the neml2 symmetry frame; the result is
 <span class="math notranslate nohighlight">\(\mathbf{F}\mathbf{R}^T\mathbf{d}\)</span>. See <a class="reference internal" href="#neml2.texture.ipf_rgb" title="neml2.texture.ipf_rgb"><code class="xref py py-func docutils literal notranslate"><span class="pre">ipf_rgb()</span></code></a>.</p></li>
 </ul>
@@ -1279,14 +1279,14 @@ on the orientations’ device and in their dtype (use CUDA tensors for GPU).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>orientations</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.MRP" title="neml2.types.MRP"><em>MRP</em></a><em> | </em><a class="reference internal" href="neml2.types.html#neml2.types.R2" title="neml2.types.R2"><em>R2</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a>) – crystal -&gt; sample orientations, <code class="docutils literal notranslate"><span class="pre">MRP</span></code> or <code class="docutils literal notranslate"><span class="pre">R2</span></code>, any batch
+<li><p><strong>orientations</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.MRP" title="neml2.types.MRP"><em>MRP</em></a><em> | </em><a class="reference internal" href="neml2.types.html#neml2.types.R2" title="neml2.types.R2"><em>R2</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a>) – crystal -&gt; sample orientations, <code class="docutils literal notranslate"><span class="pre">MRP</span></code> or <code class="docutils literal notranslate"><span class="pre">R2</span></code>, any batch
 shape. A raw <code class="docutils literal notranslate"><span class="pre">(...,</span> <span class="pre">3)</span></code> tensor is read as MRPs.</p></li>
-<li><p><strong>sample_direction</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.Vec" title="neml2.types.Vec"><em>Vec</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em> | </em><em>Sequence</em><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em>) – sample direction of the IPF (<code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">0,</span> <span class="pre">1]</span></code> = IPF-Z); a
+<li><p><strong>sample_direction</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.Vec" title="neml2.types.Vec"><em>Vec</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em> | </em><em>Sequence</em><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em>) – sample direction of the IPF (<code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">0,</span> <span class="pre">1]</span></code> = IPF-Z); a
 batch of directions must broadcast with the orientations.</p></li>
 <li><p><strong>crystal_symmetry</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – orbifold (<code class="docutils literal notranslate"><span class="pre">&quot;432&quot;</span></code>) or Laue symbol (<code class="docutils literal notranslate"><span class="pre">&quot;m-3m&quot;</span></code>).</p></li>
 <li><p><strong>key</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a><em> | </em><a class="reference internal" href="#neml2.texture.IPFColorKey" title="neml2.texture.IPFColorKey"><em>IPFColorKey</em></a>) – color key name (see <code class="xref py py-data docutils literal notranslate"><span class="pre">neml2.texture.ipf_color_keys</span></code>) or an
 <a class="reference internal" href="#neml2.texture.IPFColorKey" title="neml2.texture.IPFColorKey"><code class="xref py py-class docutils literal notranslate"><span class="pre">IPFColorKey</span></code></a> instance.</p></li>
-<li><p><strong>crystal_frame</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.R2" title="neml2.types.R2"><em>R2</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>torch.Tensor</em></a><em> | </em><em>Sequence</em><em>[</em><em>Sequence</em><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em><em>] </em><em>| </em><em>None</em>) – optional rotation from the orientations’ crystal frame to the
+<li><p><strong>crystal_frame</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.R2" title="neml2.types.R2"><em>R2</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>torch.Tensor</em></a><em> | </em><em>Sequence</em><em>[</em><em>Sequence</em><em>[</em><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><em>float</em></a><em>]</em><em>] </em><em>| </em><em>None</em>) – optional rotation from the orientations’ crystal frame to the
 neml2 symmetry frame (see below).</p></li>
 <li><p><strong>**key_kwargs</strong> – options forwarded to the key constructor when <code class="docutils literal notranslate"><span class="pre">key</span></code> is a name.</p></li>
 </ul>
@@ -1295,7 +1295,7 @@ neml2 symmetry frame (see below).</p></li>
 <dd class="field-even"><p>Raw tensor of shape <code class="docutils literal notranslate"><span class="pre">batch</span> <span class="pre">+</span> <span class="pre">(3,)</span></code> with RGB in <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">1]</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)">torch.Tensor</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)">torch.Tensor</a></p>
 </dd>
 </dl>
 <p>Crystal frames: the symmetry operators of <code class="xref py py-func docutils literal notranslate"><span class="pre">neml2.ops.symmetry()</span></code> fix the
@@ -1553,7 +1553,7 @@ converted to the default floating-point dtype.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>directions</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.Vec" title="neml2.types.vec.Vec"><em>Vec</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.15)"><em>Tensor</em></a>) – <code class="docutils literal notranslate"><span class="pre">Vec</span></code> (or raw <code class="docutils literal notranslate"><span class="pre">(...,</span> <span class="pre">3)</span></code> tensor) of crystal directions; need
+<li><p><strong>directions</strong> (<a class="reference internal" href="neml2.types.html#neml2.types.Vec" title="neml2.types.vec.Vec"><em>Vec</em></a><em> | </em><a class="reference external" href="https://docs.pytorch.org/docs/stable/tensors.html#torch.Tensor" title="(in PyTorch v2.16)"><em>Tensor</em></a>) – <code class="docutils literal notranslate"><span class="pre">Vec</span></code> (or raw <code class="docutils literal notranslate"><span class="pre">(...,</span> <span class="pre">3)</span></code> tensor) of crystal directions; need
 not be unit.</p></li>
 <li><p><strong>crystal_symmetry</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><em>str</em></a>) – orbifold (<code class="docutils literal notranslate"><span class="pre">&quot;432&quot;</span></code>) or Laue symbol (<code class="docutils literal notranslate"><span class="pre">&quot;m-3m&quot;</span></code>).</p></li>
 <li><p><strong>sector</strong> (<a class="reference internal" href="#neml2.texture.FundamentalSector" title="neml2.texture.ipf.FundamentalSector"><em>FundamentalSector</em></a><em> | </em><em>None</em>) – optional sector override (defaults to
@@ -1579,7 +1579,7 @@ not be unit.</p></li>
 <dd class="field-odd"><p><strong>deg</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – degree</p>
 </dd>
 <dt class="field-even">Keyword Arguments<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a>) – which device to run</p>
+<dd class="field-even"><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a>) – which device to run</p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>the quadrature orientations and weights</p>
@@ -1600,7 +1600,7 @@ not be unit.</p></li>
 <dd class="field-odd"><p><strong>deg</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><em>int</em></a>) – degree</p>
 </dd>
 <dt class="field-even">Keyword Arguments<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a>) – which device to use</p>
+<dd class="field-even"><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a>) – which device to use</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1629,7 +1629,7 @@ not be unit.</p></li>
 </dd>
 <dt class="field-even">Keyword Arguments<span class="colon">:</span></dt>
 <dd class="field-even"><ul class="simple">
-<li><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.15)"><em>torch.device</em></a>) – which device to place the tensors</p></li>
+<li><p><strong>device</strong> (<a class="reference external" href="https://docs.pytorch.org/docs/stable/tensor_attributes.html#torch.device" title="(in PyTorch v2.16)"><em>torch.device</em></a>) – which device to place the tensors</p></li>
 <li><p><strong>include_inversion</strong> (<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a>) – whether to include inversion in the symmetry
 operators, default False</p></li>
 </ul>

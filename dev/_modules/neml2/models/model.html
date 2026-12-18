@@ -2086,185 +2086,201 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="1597">            <span class="n">bucket</span><span class="p">[</span><span class="n">b</span><span class="p">]</span> <span class="o">=</span> <span class="n">contribution</span> <span class="k">if</span> <span class="n">b</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">bucket</span> <span class="k">else</span> <span class="n">bucket</span><span class="p">[</span><span class="n">b</span><span class="p">]</span> <span class="o">+</span> <span class="n">contribution</span>
 </span><span data-line="1598">
 </span><span data-line="1599">        <span class="c1"># g'' · (f'[a], f'[b]) — Hessian action on incoming first-order tangents.</span>
-</span><span data-line="1600">        <span class="c1"># the framework now iterates over each</span>
-</span><span data-line="1601">        <span class="c1"># incoming tangent's leading seed axis (N_a, N_b indices) and hands the</span>
-</span><span data-line="1602">        <span class="c1"># leaf ``action_2`` a single ``(Va_one, Vb_one)`` pair shaped like the</span>
-</span><span data-line="1603">        <span class="c1"># primal (no leading seed dim), so the bilinear can be written in pure</span>
-</span><span data-line="1604">        <span class="c1"># typed-wrapper algebra. The framework restacks the K_a × K_b results</span>
-</span><span data-line="1605">        <span class="c1"># into a single ``(N_a, N_b, *dyn, *sub, *base)`` tangent — this is the</span>
-</span><span data-line="1606">        <span class="c1"># only place that materializes the seed-pair outer; leaves never see it.</span>
-</span><span data-line="1607">        <span class="k">for</span> <span class="p">(</span><span class="n">input_i</span><span class="p">,</span> <span class="n">input_j</span><span class="p">),</span> <span class="n">action_2</span> <span class="ow">in</span> <span class="n">actions_2</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span data-line="1608">            <span class="n">v_i</span> <span class="o">=</span> <span class="n">v</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">renames</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">input_i</span><span class="p">,</span> <span class="n">input_i</span><span class="p">),</span> <span class="p">{})</span>
-</span><span data-line="1609">            <span class="n">v_j</span> <span class="o">=</span> <span class="n">v_slot_b</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">renames</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">input_j</span><span class="p">,</span> <span class="n">input_j</span><span class="p">),</span> <span class="p">{})</span>
-</span><span data-line="1610">            <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">Va</span> <span class="ow">in</span> <span class="n">v_i</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span data-line="1611">                <span class="k">for</span> <span class="n">b</span><span class="p">,</span> <span class="n">Vb</span> <span class="ow">in</span> <span class="n">v_j</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span data-line="1612">                    <span class="n">_add</span><span class="p">(</span><span class="n">accum</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="p">{}),</span> <span class="n">b</span><span class="p">,</span> <span class="n">_apply_action_2</span><span class="p">(</span><span class="n">action_2</span><span class="p">,</span> <span class="n">Va</span><span class="p">,</span> <span class="n">Vb</span><span class="p">))</span>
-</span><span data-line="1613">
-</span><span data-line="1614">        <span class="c1"># g' · f''[a, b] — apply the linear first-order action to incoming v2.</span>
-</span><span data-line="1615">        <span class="c1"># Typed-wrapper algebra broadcasts over arbitrary leading seed axes, so</span>
-</span><span data-line="1616">        <span class="c1"># the same action used for first-order tangents also applies directly</span>
-</span><span data-line="1617">        <span class="c1"># to the two-leading-axis second-order wrapper.</span>
-</span><span data-line="1618">        <span class="k">for</span> <span class="n">input_name</span><span class="p">,</span> <span class="n">action_1</span> <span class="ow">in</span> <span class="n">actions_1</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span data-line="1619">            <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">inner</span> <span class="ow">in</span> <span class="n">v2</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">renames</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">input_name</span><span class="p">,</span> <span class="n">input_name</span><span class="p">),</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span data-line="1620">                <span class="k">for</span> <span class="n">b</span><span class="p">,</span> <span class="n">V2_in</span> <span class="ow">in</span> <span class="n">inner</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span data-line="1621">                    <span class="n">_add</span><span class="p">(</span><span class="n">accum</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="p">{}),</span> <span class="n">b</span><span class="p">,</span> <span class="n">action_1</span><span class="p">(</span><span class="n">V2_in</span><span class="p">))</span>
-</span><span data-line="1622">
-</span><span data-line="1623">        <span class="k">return</span> <span class="p">{</span><span class="n">ext_output</span><span class="p">:</span> <span class="n">accum</span><span class="p">}</span></div>
+</span><span data-line="1600">        <span class="c1"># ``_apply_action_2`` evaluates the leaf ``action_2`` over every</span>
+</span><span data-line="1601">        <span class="c1"># (N_a, N_b) seed pair in one broadcast call, so the bilinear is written</span>
+</span><span data-line="1602">        <span class="c1"># in pure typed-wrapper algebra as if on one primal-shaped pair, but must</span>
+</span><span data-line="1603">        <span class="c1"># broadcast over extra leading dynamic-batch dims. The result is a single</span>
+</span><span data-line="1604">        <span class="c1"># ``(N_a, N_b, *dyn, *sub, *base)`` tangent — this is the only place that</span>
+</span><span data-line="1605">        <span class="c1"># materializes the seed-pair outer.</span>
+</span><span data-line="1606">        <span class="k">for</span> <span class="p">(</span><span class="n">input_i</span><span class="p">,</span> <span class="n">input_j</span><span class="p">),</span> <span class="n">action_2</span> <span class="ow">in</span> <span class="n">actions_2</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="1607">            <span class="n">v_i</span> <span class="o">=</span> <span class="n">v</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">renames</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">input_i</span><span class="p">,</span> <span class="n">input_i</span><span class="p">),</span> <span class="p">{})</span>
+</span><span data-line="1608">            <span class="n">v_j</span> <span class="o">=</span> <span class="n">v_slot_b</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">renames</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">input_j</span><span class="p">,</span> <span class="n">input_j</span><span class="p">),</span> <span class="p">{})</span>
+</span><span data-line="1609">            <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">Va</span> <span class="ow">in</span> <span class="n">v_i</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="1610">                <span class="k">for</span> <span class="n">b</span><span class="p">,</span> <span class="n">Vb</span> <span class="ow">in</span> <span class="n">v_j</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="1611">                    <span class="n">_add</span><span class="p">(</span><span class="n">accum</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="p">{}),</span> <span class="n">b</span><span class="p">,</span> <span class="n">_apply_action_2</span><span class="p">(</span><span class="n">action_2</span><span class="p">,</span> <span class="n">Va</span><span class="p">,</span> <span class="n">Vb</span><span class="p">))</span>
+</span><span data-line="1612">
+</span><span data-line="1613">        <span class="c1"># g' · f''[a, b] — apply the linear first-order action to incoming v2.</span>
+</span><span data-line="1614">        <span class="c1"># Typed-wrapper algebra broadcasts over arbitrary leading seed axes, so</span>
+</span><span data-line="1615">        <span class="c1"># the same action used for first-order tangents also applies directly</span>
+</span><span data-line="1616">        <span class="c1"># to the two-leading-axis second-order wrapper.</span>
+</span><span data-line="1617">        <span class="k">for</span> <span class="n">input_name</span><span class="p">,</span> <span class="n">action_1</span> <span class="ow">in</span> <span class="n">actions_1</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="1618">            <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">inner</span> <span class="ow">in</span> <span class="n">v2</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">renames</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">input_name</span><span class="p">,</span> <span class="n">input_name</span><span class="p">),</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="1619">                <span class="k">for</span> <span class="n">b</span><span class="p">,</span> <span class="n">V2_in</span> <span class="ow">in</span> <span class="n">inner</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="1620">                    <span class="n">_add</span><span class="p">(</span><span class="n">accum</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="p">{}),</span> <span class="n">b</span><span class="p">,</span> <span class="n">action_1</span><span class="p">(</span><span class="n">V2_in</span><span class="p">))</span>
+</span><span data-line="1621">
+</span><span data-line="1622">        <span class="k">return</span> <span class="p">{</span><span class="n">ext_output</span><span class="p">:</span> <span class="n">accum</span><span class="p">}</span></div>
 
-</span><span data-line="1624">
+</span><span data-line="1623">
 <div class="viewcode-block" id="Model.propagate_tangents">
 <a class="viewcode-back" href="../../../content/python_api/neml2.models.model.html#neml2.models.model.Model.propagate_tangents">[docs]</a>
-</span><span data-line="1625">    <span class="k">def</span><span class="w"> </span><span class="nf">propagate_tangents</span><span class="p">(</span>
-</span><span data-line="1626">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="1627">        <span class="n">v</span><span class="p">:</span> <span class="n">ChainRuleDict</span><span class="p">,</span>
-</span><span data-line="1628">        <span class="n">output_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="1629">        <span class="n">actions_1</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">ChainRuleAction</span><span class="p">],</span>
-</span><span data-line="1630">        <span class="o">*</span><span class="p">,</span>
-</span><span data-line="1631">        <span class="n">output</span><span class="p">:</span> <span class="n">TensorWrapper</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1632">        <span class="n">v2</span><span class="p">:</span> <span class="n">SecondOrderChainRuleDict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1633">        <span class="n">actions_2</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="n">SecondOrderChainRuleAction</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1634">        <span class="n">vh</span><span class="p">:</span> <span class="n">ChainRuleDict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="1635">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
-</span><span data-line="1636"><span class="w">        </span><span class="sd">"""Dispatch ``v`` / ``v2`` / ``vh`` through the local chain-rule actions.</span>
-</span><span data-line="1637">
-</span><span data-line="1638"><span class="sd">        Wraps the boilerplate every second-order-aware leaf otherwise has to</span>
-</span><span data-line="1639"><span class="sd">        spell out: call :meth:`apply_chain_rule` for ``v`` (always),</span>
-</span><span data-line="1640"><span class="sd">        :meth:`apply_chain_rule_2` for ``v2`` / ``vh`` (when requested), and</span>
-</span><span data-line="1641"><span class="sd">        return the right-length tuple. The return shape mirrors what the leaf</span>
-</span><span data-line="1642"><span class="sd">        was asked for:</span>
-</span><span data-line="1643">
-</span><span data-line="1644"><span class="sd">        * ``v2 is None and vh is None`` → ``(v_out,)``</span>
-</span><span data-line="1645"><span class="sd">        * ``v2 is set, vh is None`` → ``(v_out, v2_out)``</span>
-</span><span data-line="1646"><span class="sd">        * ``vh is set`` (``v2`` may be ``None``, treated as ``{}``)</span>
-</span><span data-line="1647"><span class="sd">          → ``(v_out, v2_out, vh_out)``</span>
-</span><span data-line="1648">
-</span><span data-line="1649"><span class="sd">        Linear leaves (LinearCombination, YieldFunction, …) call this with</span>
-</span><span data-line="1650"><span class="sd">        no ``actions_2`` — the second-order pass collapses to applying</span>
-</span><span data-line="1651"><span class="sd">        ``actions_1`` to ``v2`` entries (``g'' = 0``). Non-linear leaves</span>
-</span><span data-line="1652"><span class="sd">        (SR2Invariant, …) pass an explicit ``actions_2`` map.</span>
-</span><span data-line="1653">
-</span><span data-line="1654"><span class="sd">        Usage::</span>
-</span><span data-line="1655">
-</span><span data-line="1656"><span class="sd">            return out, *self.propagate_tangents(</span>
-</span><span data-line="1657"><span class="sd">                v, self._to, actions_1, output=out, v2=v2, vh=vh</span>
-</span><span data-line="1658"><span class="sd">            )</span>
-</span><span data-line="1659"><span class="sd">        """</span>
-</span><span data-line="1660">        <span class="n">v_out</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">apply_chain_rule</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">output_name</span><span class="p">,</span> <span class="n">actions_1</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="n">output</span><span class="p">)</span>
-</span><span data-line="1661">        <span class="k">if</span> <span class="n">v2</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">vh</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="1662">            <span class="k">return</span> <span class="p">(</span><span class="n">v_out</span><span class="p">,)</span>
-</span><span data-line="1663">        <span class="k">if</span> <span class="n">v2</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="1664">            <span class="n">v2</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="1665">        <span class="n">v2_out</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">apply_chain_rule_2</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">v2</span><span class="p">,</span> <span class="n">output_name</span><span class="p">,</span> <span class="n">actions_1</span><span class="p">,</span> <span class="n">actions_2</span> <span class="ow">or</span> <span class="p">{},</span> <span class="n">vh</span><span class="o">=</span><span class="n">vh</span><span class="p">)</span>
-</span><span data-line="1666">        <span class="k">if</span> <span class="n">vh</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="1667">            <span class="k">return</span> <span class="p">(</span><span class="n">v_out</span><span class="p">,</span> <span class="n">v2_out</span><span class="p">)</span>
-</span><span data-line="1668">        <span class="n">vh_out</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">apply_chain_rule</span><span class="p">(</span><span class="n">vh</span><span class="p">,</span> <span class="n">output_name</span><span class="p">,</span> <span class="n">actions_1</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="n">output</span><span class="p">)</span>
-</span><span data-line="1669">        <span class="k">return</span> <span class="p">(</span><span class="n">v_out</span><span class="p">,</span> <span class="n">v2_out</span><span class="p">,</span> <span class="n">vh_out</span><span class="p">)</span></div>
+</span><span data-line="1624">    <span class="k">def</span><span class="w"> </span><span class="nf">propagate_tangents</span><span class="p">(</span>
+</span><span data-line="1625">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="1626">        <span class="n">v</span><span class="p">:</span> <span class="n">ChainRuleDict</span><span class="p">,</span>
+</span><span data-line="1627">        <span class="n">output_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="1628">        <span class="n">actions_1</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">ChainRuleAction</span><span class="p">],</span>
+</span><span data-line="1629">        <span class="o">*</span><span class="p">,</span>
+</span><span data-line="1630">        <span class="n">output</span><span class="p">:</span> <span class="n">TensorWrapper</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1631">        <span class="n">v2</span><span class="p">:</span> <span class="n">SecondOrderChainRuleDict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1632">        <span class="n">actions_2</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="n">SecondOrderChainRuleAction</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1633">        <span class="n">vh</span><span class="p">:</span> <span class="n">ChainRuleDict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="1634">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+</span><span data-line="1635"><span class="w">        </span><span class="sd">"""Dispatch ``v`` / ``v2`` / ``vh`` through the local chain-rule actions.</span>
+</span><span data-line="1636">
+</span><span data-line="1637"><span class="sd">        Wraps the boilerplate every second-order-aware leaf otherwise has to</span>
+</span><span data-line="1638"><span class="sd">        spell out: call :meth:`apply_chain_rule` for ``v`` (always),</span>
+</span><span data-line="1639"><span class="sd">        :meth:`apply_chain_rule_2` for ``v2`` / ``vh`` (when requested), and</span>
+</span><span data-line="1640"><span class="sd">        return the right-length tuple. The return shape mirrors what the leaf</span>
+</span><span data-line="1641"><span class="sd">        was asked for:</span>
+</span><span data-line="1642">
+</span><span data-line="1643"><span class="sd">        * ``v2 is None and vh is None`` → ``(v_out,)``</span>
+</span><span data-line="1644"><span class="sd">        * ``v2 is set, vh is None`` → ``(v_out, v2_out)``</span>
+</span><span data-line="1645"><span class="sd">        * ``vh is set`` (``v2`` may be ``None``, treated as ``{}``)</span>
+</span><span data-line="1646"><span class="sd">          → ``(v_out, v2_out, vh_out)``</span>
+</span><span data-line="1647">
+</span><span data-line="1648"><span class="sd">        Linear leaves (LinearCombination, YieldFunction, …) call this with</span>
+</span><span data-line="1649"><span class="sd">        no ``actions_2`` — the second-order pass collapses to applying</span>
+</span><span data-line="1650"><span class="sd">        ``actions_1`` to ``v2`` entries (``g'' = 0``). Non-linear leaves</span>
+</span><span data-line="1651"><span class="sd">        (SR2Invariant, …) pass an explicit ``actions_2`` map.</span>
+</span><span data-line="1652">
+</span><span data-line="1653"><span class="sd">        Usage::</span>
+</span><span data-line="1654">
+</span><span data-line="1655"><span class="sd">            return out, *self.propagate_tangents(</span>
+</span><span data-line="1656"><span class="sd">                v, self._to, actions_1, output=out, v2=v2, vh=vh</span>
+</span><span data-line="1657"><span class="sd">            )</span>
+</span><span data-line="1658"><span class="sd">        """</span>
+</span><span data-line="1659">        <span class="n">v_out</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">apply_chain_rule</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">output_name</span><span class="p">,</span> <span class="n">actions_1</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="n">output</span><span class="p">)</span>
+</span><span data-line="1660">        <span class="k">if</span> <span class="n">v2</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">vh</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="1661">            <span class="k">return</span> <span class="p">(</span><span class="n">v_out</span><span class="p">,)</span>
+</span><span data-line="1662">        <span class="k">if</span> <span class="n">v2</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="1663">            <span class="n">v2</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="1664">        <span class="n">v2_out</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">apply_chain_rule_2</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">v2</span><span class="p">,</span> <span class="n">output_name</span><span class="p">,</span> <span class="n">actions_1</span><span class="p">,</span> <span class="n">actions_2</span> <span class="ow">or</span> <span class="p">{},</span> <span class="n">vh</span><span class="o">=</span><span class="n">vh</span><span class="p">)</span>
+</span><span data-line="1665">        <span class="k">if</span> <span class="n">vh</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="1666">            <span class="k">return</span> <span class="p">(</span><span class="n">v_out</span><span class="p">,</span> <span class="n">v2_out</span><span class="p">)</span>
+</span><span data-line="1667">        <span class="n">vh_out</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">apply_chain_rule</span><span class="p">(</span><span class="n">vh</span><span class="p">,</span> <span class="n">output_name</span><span class="p">,</span> <span class="n">actions_1</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="n">output</span><span class="p">)</span>
+</span><span data-line="1668">        <span class="k">return</span> <span class="p">(</span><span class="n">v_out</span><span class="p">,</span> <span class="n">v2_out</span><span class="p">,</span> <span class="n">vh_out</span><span class="p">)</span></div>
 </div>
 
+</span><span data-line="1669">
 </span><span data-line="1670">
-</span><span data-line="1671">
-</span><span data-line="1672"><span class="k">def</span><span class="w"> </span><span class="nf">_apply_action_2</span><span class="p">(</span>
-</span><span data-line="1673">    <span class="n">action_2</span><span class="p">:</span> <span class="n">SecondOrderChainRuleAction</span><span class="p">,</span>
-</span><span data-line="1674">    <span class="n">Va</span><span class="p">:</span> <span class="n">TensorWrapper</span><span class="p">,</span>
-</span><span data-line="1675">    <span class="n">Vb</span><span class="p">:</span> <span class="n">TensorWrapper</span><span class="p">,</span>
-</span><span data-line="1676"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TensorWrapper</span><span class="p">:</span>
-</span><span data-line="1677"><span class="w">    </span><span class="sd">"""Evaluate the leaf's bilinear ``action_2`` over every (k_a, k_b) seed pair.</span>
-</span><span data-line="1678">
-</span><span data-line="1679"><span class="sd">    The leaf-side ``action_2(Va_one, Vb_one)``</span>
-</span><span data-line="1680"><span class="sd">    receives a single tangent slice per slot — both shaped like the primal</span>
-</span><span data-line="1681"><span class="sd">    (no leading seed dim) — and returns a single typed-wrapper bilinear of</span>
-</span><span data-line="1682"><span class="sd">    the same primal shape. This helper handles the framework side: iterates</span>
-</span><span data-line="1683"><span class="sd">    the ``(N_a, N_b)`` seed-index outer, stitches the results back into the</span>
-</span><span data-line="1684"><span class="sd">    single ``(N_a, N_b, *dyn, *sub, *base)`` typed-wrapper tangent the</span>
-</span><span data-line="1685"><span class="sd">    chain-rule machinery expects.</span>
-</span><span data-line="1686">
-</span><span data-line="1687"><span class="sd">    Concentrating the seed-outer here is the entire point of the refactor:</span>
-</span><span data-line="1688"><span class="sd">    leaves no longer reach into ``.data`` to unsqueeze + broadcast two</span>
-</span><span data-line="1689"><span class="sd">    differently-sized leading axes, so ``action_2`` bodies stay in pure</span>
-</span><span data-line="1690"><span class="sd">    typed-wrapper algebra (``2 * Va * Vb``, ``inner(Va, dev(Vb))``, …).</span>
-</span><span data-line="1691"><span class="sd">    """</span>
-</span><span data-line="1692">    <span class="n">N_a</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">Va</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-</span><span data-line="1693">    <span class="n">N_b</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">Vb</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-</span><span data-line="1694">    <span class="n">Va_type</span><span class="p">,</span> <span class="n">Vb_type</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">Va</span><span class="p">),</span> <span class="nb">type</span><span class="p">(</span><span class="n">Vb</span><span class="p">)</span>
-</span><span data-line="1695">    <span class="n">sb_a</span><span class="p">,</span> <span class="n">sb_b</span> <span class="o">=</span> <span class="n">Va</span><span class="o">.</span><span class="n">sub_batch_ndim</span><span class="p">,</span> <span class="n">Vb</span><span class="o">.</span><span class="n">sub_batch_ndim</span>
-</span><span data-line="1696">    <span class="n">results</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">TensorWrapper</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="1697">    <span class="k">for</span> <span class="n">ka</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">N_a</span><span class="p">):</span>
-</span><span data-line="1698">        <span class="n">Va_one</span> <span class="o">=</span> <span class="n">Va_type</span><span class="p">(</span><span class="n">Va</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">ka</span><span class="p">],</span> <span class="n">sub_batch_ndim</span><span class="o">=</span><span class="n">sb_a</span><span class="p">)</span>
-</span><span data-line="1699">        <span class="k">for</span> <span class="n">kb</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">N_b</span><span class="p">):</span>
-</span><span data-line="1700">            <span class="n">Vb_one</span> <span class="o">=</span> <span class="n">Vb_type</span><span class="p">(</span><span class="n">Vb</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">kb</span><span class="p">],</span> <span class="n">sub_batch_ndim</span><span class="o">=</span><span class="n">sb_b</span><span class="p">)</span>
-</span><span data-line="1701">            <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">action_2</span><span class="p">(</span><span class="n">Va_one</span><span class="p">,</span> <span class="n">Vb_one</span><span class="p">))</span>
-</span><span data-line="1702">    <span class="k">if</span> <span class="ow">not</span> <span class="n">results</span><span class="p">:</span>  <span class="c1"># defensive — N_a or N_b == 0</span>
-</span><span data-line="1703">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"action_2 evaluated with empty seed axis"</span><span class="p">)</span>
-</span><span data-line="1704">    <span class="n">first</span> <span class="o">=</span> <span class="n">results</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-</span><span data-line="1705">    <span class="n">out_type</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">first</span><span class="p">)</span>
-</span><span data-line="1706">    <span class="n">out_sb</span> <span class="o">=</span> <span class="n">first</span><span class="o">.</span><span class="n">sub_batch_ndim</span>
-</span><span data-line="1707">    <span class="n">stacked</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">r</span><span class="o">.</span><span class="n">data</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">results</span><span class="p">],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-</span><span data-line="1708">    <span class="n">stacked</span> <span class="o">=</span> <span class="n">stacked</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">N_a</span><span class="p">,</span> <span class="n">N_b</span><span class="p">,</span> <span class="o">*</span><span class="n">first</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
-</span><span data-line="1709">    <span class="k">return</span> <span class="n">out_type</span><span class="p">(</span><span class="n">stacked</span><span class="p">,</span> <span class="n">sub_batch_ndim</span><span class="o">=</span><span class="n">out_sb</span><span class="p">)</span>
-</span><span data-line="1710">
-</span><span data-line="1711">
-</span><span data-line="1712"><span class="k">def</span><span class="w"> </span><span class="nf">_retag_to_output</span><span class="p">(</span><span class="n">contribution</span><span class="p">:</span> <span class="n">TensorWrapper</span><span class="p">,</span> <span class="n">output</span><span class="p">:</span> <span class="n">TensorWrapper</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TensorWrapper</span><span class="p">:</span>
-</span><span data-line="1713"><span class="w">    </span><span class="sd">"""Normalize a first-order chain-rule contribution to the output variable's</span>
-</span><span data-line="1714"><span class="sd">    canonical sub-batch layout.</span>
+</span><span data-line="1671"><span class="k">def</span><span class="w"> </span><span class="nf">_apply_action_2</span><span class="p">(</span>
+</span><span data-line="1672">    <span class="n">action_2</span><span class="p">:</span> <span class="n">SecondOrderChainRuleAction</span><span class="p">,</span>
+</span><span data-line="1673">    <span class="n">Va</span><span class="p">:</span> <span class="n">TensorWrapper</span><span class="p">,</span>
+</span><span data-line="1674">    <span class="n">Vb</span><span class="p">:</span> <span class="n">TensorWrapper</span><span class="p">,</span>
+</span><span data-line="1675"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TensorWrapper</span><span class="p">:</span>
+</span><span data-line="1676"><span class="w">    </span><span class="sd">"""Evaluate the leaf's bilinear ``action_2`` over every (k_a, k_b) seed pair.</span>
+</span><span data-line="1677">
+</span><span data-line="1678"><span class="sd">    The leaf-side ``action_2(Va, Vb)`` is written as if it received a single</span>
+</span><span data-line="1679"><span class="sd">    tangent slice per slot, shaped like the primal (no leading seed dim), and</span>
+</span><span data-line="1680"><span class="sd">    returns a typed-wrapper bilinear of the same primal shape. It must,</span>
+</span><span data-line="1681"><span class="sd">    however, broadcast over additional leading dynamic-batch dims: this helper</span>
+</span><span data-line="1682"><span class="sd">    calls it once on one seed pair, then once more with ``Va`` carrying</span>
+</span><span data-line="1683"><span class="sd">    ``(N_a, 1, ...)`` and ``Vb`` carrying ``(1, N_b, ...)`` leading seed dims,</span>
+</span><span data-line="1684"><span class="sd">    and reads the ``(N_a, N_b)`` outer off the broadcast result. Elementwise</span>
+</span><span data-line="1685"><span class="sd">    typed-wrapper algebra satisfies this; an action that indexes, reshapes or</span>
+</span><span data-line="1686"><span class="sd">    reduces over the dynamic batch does not. The result is the single</span>
+</span><span data-line="1687"><span class="sd">    ``(N_a, N_b, *dyn, *sub, *base)`` typed-wrapper tangent the chain-rule</span>
+</span><span data-line="1688"><span class="sd">    machinery expects.</span>
+</span><span data-line="1689">
+</span><span data-line="1690"><span class="sd">    Concentrating the seed-outer here is the entire point of the refactor:</span>
+</span><span data-line="1691"><span class="sd">    leaves no longer reach into ``.data`` to unsqueeze + broadcast two</span>
+</span><span data-line="1692"><span class="sd">    differently-sized leading axes, so ``action_2`` bodies stay in pure</span>
+</span><span data-line="1693"><span class="sd">    typed-wrapper algebra (``2 * Va * Vb``, ``inner(Va, dev(Vb))``, …).</span>
+</span><span data-line="1694"><span class="sd">    """</span>
+</span><span data-line="1695">    <span class="n">N_a</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">Va</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</span><span data-line="1696">    <span class="n">N_b</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">Vb</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</span><span data-line="1697">    <span class="k">if</span> <span class="n">N_a</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">N_b</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>  <span class="c1"># defensive</span>
+</span><span data-line="1698">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"action_2 evaluated with empty seed axis"</span><span class="p">)</span>
+</span><span data-line="1699">    <span class="n">Va_type</span><span class="p">,</span> <span class="n">Vb_type</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">Va</span><span class="p">),</span> <span class="nb">type</span><span class="p">(</span><span class="n">Vb</span><span class="p">)</span>
+</span><span data-line="1700">    <span class="n">sb_a</span><span class="p">,</span> <span class="n">sb_b</span> <span class="o">=</span> <span class="n">Va</span><span class="o">.</span><span class="n">sub_batch_ndim</span><span class="p">,</span> <span class="n">Vb</span><span class="o">.</span><span class="n">sub_batch_ndim</span>
+</span><span data-line="1701">    <span class="c1"># One seed pair gives the per-pair result shape. Its dynamic-batch rank is</span>
+</span><span data-line="1702">    <span class="c1"># the max over both tangents and everything the action closes over.</span>
+</span><span data-line="1703">    <span class="n">first</span> <span class="o">=</span> <span class="n">action_2</span><span class="p">(</span>
+</span><span data-line="1704">        <span class="n">Va_type</span><span class="p">(</span><span class="n">Va</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">sub_batch_ndim</span><span class="o">=</span><span class="n">sb_a</span><span class="p">),</span> <span class="n">Vb_type</span><span class="p">(</span><span class="n">Vb</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">sub_batch_ndim</span><span class="o">=</span><span class="n">sb_b</span><span class="p">)</span>
+</span><span data-line="1705">    <span class="p">)</span>
+</span><span data-line="1706">    <span class="n">out_type</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">first</span><span class="p">)</span>
+</span><span data-line="1707">    <span class="n">out_sb</span> <span class="o">=</span> <span class="n">first</span><span class="o">.</span><span class="n">sub_batch_ndim</span>
+</span><span data-line="1708">    <span class="k">if</span> <span class="n">N_a</span> <span class="o">*</span> <span class="n">N_b</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+</span><span data-line="1709">        <span class="k">return</span> <span class="n">out_type</span><span class="p">(</span><span class="n">first</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="o">*</span><span class="n">first</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">),</span> <span class="n">sub_batch_ndim</span><span class="o">=</span><span class="n">out_sb</span><span class="p">)</span>
+</span><span data-line="1710">    <span class="c1"># Evaluate every remaining pair in one broadcast call rather than N_a * N_b</span>
+</span><span data-line="1711">    <span class="c1"># Python-level calls (each a handful of tiny kernel launches). The seed axes</span>
+</span><span data-line="1712">    <span class="c1"># sit left of a dynamic-batch region padded to the per-pair result's rank,</span>
+</span><span data-line="1713">    <span class="c1"># so they cannot misalign against closed-over operands of higher rank.</span>
+</span><span data-line="1714">    <span class="n">dyn</span> <span class="o">=</span> <span class="n">first</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">ndim</span> <span class="o">-</span> <span class="n">out_sb</span> <span class="o">-</span> <span class="n">out_type</span><span class="o">.</span><span class="n">BASE_NDIM</span>
 </span><span data-line="1715">
-</span><span data-line="1716"><span class="sd">    The contribution is a typed wrapper of the output type with K as the leading</span>
-</span><span data-line="1717"><span class="sd">    batch dim. We force ``contribution.sub_batch_ndim ==</span>
-</span><span data-line="1718"><span class="sd">    output.sub_batch_ndim`` so the next leaf model that consumes this tangent</span>
-</span><span data-line="1719"><span class="sd">    as one of its actions' inputs sees a wrapper whose sub-batch structure</span>
-</span><span data-line="1720"><span class="sd">    matches the value's structure -- otherwise downstream leaf algebra</span>
-</span><span data-line="1721"><span class="sd">    (matmul, exp_map, jvp_*) would interpret some leading sub_batch dim as</span>
-</span><span data-line="1722"><span class="sd">    a base/batch dim and fold it incorrectly into the output, surfacing as</span>
-</span><span data-line="1723"><span class="sd">    cat-shape mismatches at the assembly boundary.</span>
-</span><span data-line="1724">
-</span><span data-line="1725"><span class="sd">    Two cases:</span>
+</span><span data-line="1716">    <span class="k">def</span><span class="w"> </span><span class="nf">_seeded</span><span class="p">(</span><span class="n">V</span><span class="p">:</span> <span class="n">TensorWrapper</span><span class="p">,</span> <span class="n">sb</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">seed_shape</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">torch</span><span class="o">.</span><span class="n">Tensor</span><span class="p">:</span>
+</span><span data-line="1717">        <span class="n">pad</span> <span class="o">=</span> <span class="n">dyn</span> <span class="o">-</span> <span class="p">(</span><span class="n">V</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">ndim</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">sb</span> <span class="o">-</span> <span class="nb">type</span><span class="p">(</span><span class="n">V</span><span class="p">)</span><span class="o">.</span><span class="n">BASE_NDIM</span><span class="p">)</span>
+</span><span data-line="1718">        <span class="k">return</span> <span class="n">V</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">*</span><span class="n">seed_shape</span><span class="p">,</span> <span class="o">*</span><span class="p">(</span><span class="mi">1</span><span class="p">,)</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">pad</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="o">*</span><span class="n">V</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
+</span><span data-line="1719">
+</span><span data-line="1720">    <span class="n">out</span> <span class="o">=</span> <span class="n">action_2</span><span class="p">(</span>
+</span><span data-line="1721">        <span class="n">Va_type</span><span class="p">(</span><span class="n">_seeded</span><span class="p">(</span><span class="n">Va</span><span class="p">,</span> <span class="n">sb_a</span><span class="p">,</span> <span class="p">(</span><span class="n">N_a</span><span class="p">,</span> <span class="mi">1</span><span class="p">)),</span> <span class="n">sub_batch_ndim</span><span class="o">=</span><span class="n">sb_a</span><span class="p">),</span>
+</span><span data-line="1722">        <span class="n">Vb_type</span><span class="p">(</span><span class="n">_seeded</span><span class="p">(</span><span class="n">Vb</span><span class="p">,</span> <span class="n">sb_b</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">N_b</span><span class="p">)),</span> <span class="n">sub_batch_ndim</span><span class="o">=</span><span class="n">sb_b</span><span class="p">),</span>
+</span><span data-line="1723">    <span class="p">)</span>
+</span><span data-line="1724">    <span class="n">data</span> <span class="o">=</span> <span class="n">out</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">broadcast_to</span><span class="p">(</span><span class="n">N_a</span><span class="p">,</span> <span class="n">N_b</span><span class="p">,</span> <span class="o">*</span><span class="n">first</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span>
+</span><span data-line="1725">    <span class="k">return</span> <span class="n">out_type</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">sub_batch_ndim</span><span class="o">=</span><span class="n">out_sb</span><span class="p">)</span>
 </span><span data-line="1726">
-</span><span data-line="1727"><span class="sd">    * ``contribution.sub_batch_ndim &gt; output.sub_batch_ndim``: collapse the</span>
-</span><span data-line="1728"><span class="sd">      extra leading sub_batch axes by retagging them back into the dynamic</span>
-</span><span data-line="1729"><span class="sd">      batch region (pure metadata move). Used when an action computes more</span>
-</span><span data-line="1730"><span class="sd">      sub_batch than the output declares.</span>
-</span><span data-line="1731"><span class="sd">    * ``contribution.sub_batch_ndim &lt; output.sub_batch_ndim``: prepend</span>
-</span><span data-line="1732"><span class="sd">      size-1 axes at the start of the sub_batch region (one ``unsqueeze``</span>
-</span><span data-line="1733"><span class="sd">      per missing axis) and retag with the new ndim. The new axes are</span>
-</span><span data-line="1734"><span class="sd">      broadcast-friendly -- subsequent leaf algebra that combines this</span>
-</span><span data-line="1735"><span class="sd">      tangent with per-site wrappers will broadcast them up to the right</span>
-</span><span data-line="1736"><span class="sd">      extent. This fixes the case where an action returns ``V`` unchanged</span>
-</span><span data-line="1737"><span class="sd">      (e.g. ``w_action(V) = V`` in :class:`OrientationRate`) but the</span>
-</span><span data-line="1738"><span class="sd">      output has higher sub_batch from a sibling broadcast like</span>
-</span><span data-line="1739"><span class="sd">      ``out = w - wp + twist``.</span>
-</span><span data-line="1740"><span class="sd">    """</span>
-</span><span data-line="1741">    <span class="c1"># V2P-3: labels removed; retag is now purely a sub_batch_ndim</span>
-</span><span data-line="1742">    <span class="c1"># adjustment with no label threading.</span>
-</span><span data-line="1743">    <span class="k">if</span> <span class="n">contribution</span><span class="o">.</span><span class="n">sub_batch_ndim</span> <span class="o">==</span> <span class="n">output</span><span class="o">.</span><span class="n">sub_batch_ndim</span><span class="p">:</span>
-</span><span data-line="1744">        <span class="k">return</span> <span class="n">contribution</span>
-</span><span data-line="1745">    <span class="k">if</span> <span class="n">contribution</span><span class="o">.</span><span class="n">sub_batch_ndim</span> <span class="o">&gt;</span> <span class="n">output</span><span class="o">.</span><span class="n">sub_batch_ndim</span><span class="p">:</span>
-</span><span data-line="1746">        <span class="k">return</span> <span class="n">contribution</span><span class="o">.</span><span class="n">sub_batch</span><span class="o">.</span><span class="n">retag</span><span class="p">(</span><span class="n">output</span><span class="o">.</span><span class="n">sub_batch_ndim</span><span class="p">)</span>
-</span><span data-line="1747">    <span class="c1"># Expand: insert size-1 axes at the head of the sub_batch region.</span>
-</span><span data-line="1748">    <span class="c1"># Tag the new axes as ``"broadcast"`` with meta from the output's</span>
-</span><span data-line="1749">    <span class="c1"># declared sub_batch_shape so a later</span>
-</span><span data-line="1750">    <span class="c1"># :meth:`TensorWrapper.materialize` call (e.g. inside the assembly</span>
-</span><span data-line="1751">    <span class="c1"># pipeline at :func:`_tangent_block_to_trailing_k`) can expand the</span>
-</span><span data-line="1752">    <span class="c1"># size-1 axis to the output's true extent. Without the tag the</span>
-</span><span data-line="1753">    <span class="c1"># downstream :meth:`flatten_sub_batch_into_first_base_axis` would</span>
-</span><span data-line="1754">    <span class="c1"># fold the size-1 storage into row_base verbatim and the assembled</span>
-</span><span data-line="1755">    <span class="c1"># row would lose a factor of ``N``, surfacing as a downstream solve</span>
-</span><span data-line="1756">    <span class="c1"># shape mismatch.</span>
-</span><span data-line="1757">    <span class="n">n_to_add</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">sub_batch_ndim</span> <span class="o">-</span> <span class="n">contribution</span><span class="o">.</span><span class="n">sub_batch_ndim</span>
-</span><span data-line="1758">    <span class="n">new_data</span> <span class="o">=</span> <span class="n">contribution</span><span class="o">.</span><span class="n">data</span>
-</span><span data-line="1759">    <span class="n">insert_pos</span> <span class="o">=</span> <span class="n">new_data</span><span class="o">.</span><span class="n">ndim</span> <span class="o">-</span> <span class="nb">type</span><span class="p">(</span><span class="n">contribution</span><span class="p">)</span><span class="o">.</span><span class="n">BASE_NDIM</span> <span class="o">-</span> <span class="n">contribution</span><span class="o">.</span><span class="n">sub_batch_ndim</span>
-</span><span data-line="1760">    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_to_add</span><span class="p">):</span>
-</span><span data-line="1761">        <span class="n">new_data</span> <span class="o">=</span> <span class="n">new_data</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="n">insert_pos</span><span class="p">)</span>
-</span><span data-line="1762">    <span class="n">new_state</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">SubBatchStateFlag</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span>
-</span><span data-line="1763">        <span class="s2">"tuple[SubBatchStateFlag, ...]"</span><span class="p">,</span>
-</span><span data-line="1764">        <span class="p">(</span><span class="s2">"broadcast"</span><span class="p">,)</span> <span class="o">*</span> <span class="n">n_to_add</span> <span class="o">+</span> <span class="n">contribution</span><span class="o">.</span><span class="n">sub_batch_state</span><span class="p">,</span>
-</span><span data-line="1765">    <span class="p">)</span>
-</span><span data-line="1766">    <span class="n">out_sb_shape</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">output</span><span class="o">.</span><span class="n">sub_batch_shape</span><span class="p">)</span>
-</span><span data-line="1767">    <span class="n">new_meta</span> <span class="o">=</span> <span class="n">out_sb_shape</span><span class="p">[:</span><span class="n">n_to_add</span><span class="p">]</span> <span class="o">+</span> <span class="n">contribution</span><span class="o">.</span><span class="n">sub_batch_meta</span>
-</span><span data-line="1768">    <span class="k">return</span> <span class="n">contribution</span><span class="o">.</span><span class="n">_rewrap</span><span class="p">(</span>
-</span><span data-line="1769">        <span class="n">new_data</span><span class="p">,</span>
-</span><span data-line="1770">        <span class="n">sub_batch_ndim</span><span class="o">=</span><span class="n">output</span><span class="o">.</span><span class="n">sub_batch_ndim</span><span class="p">,</span>
-</span><span data-line="1771">        <span class="n">sub_batch_state</span><span class="o">=</span><span class="n">new_state</span><span class="p">,</span>
-</span><span data-line="1772">        <span class="n">sub_batch_meta</span><span class="o">=</span><span class="n">new_meta</span><span class="p">,</span>
-</span><span data-line="1773">    <span class="p">)</span>
+</span><span data-line="1727">
+</span><span data-line="1728"><span class="k">def</span><span class="w"> </span><span class="nf">_retag_to_output</span><span class="p">(</span><span class="n">contribution</span><span class="p">:</span> <span class="n">TensorWrapper</span><span class="p">,</span> <span class="n">output</span><span class="p">:</span> <span class="n">TensorWrapper</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TensorWrapper</span><span class="p">:</span>
+</span><span data-line="1729"><span class="w">    </span><span class="sd">"""Normalize a first-order chain-rule contribution to the output variable's</span>
+</span><span data-line="1730"><span class="sd">    canonical sub-batch layout.</span>
+</span><span data-line="1731">
+</span><span data-line="1732"><span class="sd">    The contribution is a typed wrapper of the output type with K as the leading</span>
+</span><span data-line="1733"><span class="sd">    batch dim. We force ``contribution.sub_batch_ndim ==</span>
+</span><span data-line="1734"><span class="sd">    output.sub_batch_ndim`` so the next leaf model that consumes this tangent</span>
+</span><span data-line="1735"><span class="sd">    as one of its actions' inputs sees a wrapper whose sub-batch structure</span>
+</span><span data-line="1736"><span class="sd">    matches the value's structure -- otherwise downstream leaf algebra</span>
+</span><span data-line="1737"><span class="sd">    (matmul, exp_map, jvp_*) would interpret some leading sub_batch dim as</span>
+</span><span data-line="1738"><span class="sd">    a base/batch dim and fold it incorrectly into the output, surfacing as</span>
+</span><span data-line="1739"><span class="sd">    cat-shape mismatches at the assembly boundary.</span>
+</span><span data-line="1740">
+</span><span data-line="1741"><span class="sd">    Two cases:</span>
+</span><span data-line="1742">
+</span><span data-line="1743"><span class="sd">    * ``contribution.sub_batch_ndim &gt; output.sub_batch_ndim``: collapse the</span>
+</span><span data-line="1744"><span class="sd">      extra leading sub_batch axes by retagging them back into the dynamic</span>
+</span><span data-line="1745"><span class="sd">      batch region (pure metadata move). Used when an action computes more</span>
+</span><span data-line="1746"><span class="sd">      sub_batch than the output declares.</span>
+</span><span data-line="1747"><span class="sd">    * ``contribution.sub_batch_ndim &lt; output.sub_batch_ndim``: prepend</span>
+</span><span data-line="1748"><span class="sd">      size-1 axes at the start of the sub_batch region (one ``unsqueeze``</span>
+</span><span data-line="1749"><span class="sd">      per missing axis) and retag with the new ndim. The new axes are</span>
+</span><span data-line="1750"><span class="sd">      broadcast-friendly -- subsequent leaf algebra that combines this</span>
+</span><span data-line="1751"><span class="sd">      tangent with per-site wrappers will broadcast them up to the right</span>
+</span><span data-line="1752"><span class="sd">      extent. This fixes the case where an action returns ``V`` unchanged</span>
+</span><span data-line="1753"><span class="sd">      (e.g. ``w_action(V) = V`` in :class:`OrientationRate`) but the</span>
+</span><span data-line="1754"><span class="sd">      output has higher sub_batch from a sibling broadcast like</span>
+</span><span data-line="1755"><span class="sd">      ``out = w - wp + twist``.</span>
+</span><span data-line="1756"><span class="sd">    """</span>
+</span><span data-line="1757">    <span class="c1"># V2P-3: labels removed; retag is now purely a sub_batch_ndim</span>
+</span><span data-line="1758">    <span class="c1"># adjustment with no label threading.</span>
+</span><span data-line="1759">    <span class="k">if</span> <span class="n">contribution</span><span class="o">.</span><span class="n">sub_batch_ndim</span> <span class="o">==</span> <span class="n">output</span><span class="o">.</span><span class="n">sub_batch_ndim</span><span class="p">:</span>
+</span><span data-line="1760">        <span class="k">return</span> <span class="n">contribution</span>
+</span><span data-line="1761">    <span class="k">if</span> <span class="n">contribution</span><span class="o">.</span><span class="n">sub_batch_ndim</span> <span class="o">&gt;</span> <span class="n">output</span><span class="o">.</span><span class="n">sub_batch_ndim</span><span class="p">:</span>
+</span><span data-line="1762">        <span class="k">return</span> <span class="n">contribution</span><span class="o">.</span><span class="n">sub_batch</span><span class="o">.</span><span class="n">retag</span><span class="p">(</span><span class="n">output</span><span class="o">.</span><span class="n">sub_batch_ndim</span><span class="p">)</span>
+</span><span data-line="1763">    <span class="c1"># Expand: insert size-1 axes at the head of the sub_batch region.</span>
+</span><span data-line="1764">    <span class="c1"># Tag the new axes as ``"broadcast"`` with meta from the output's</span>
+</span><span data-line="1765">    <span class="c1"># declared sub_batch_shape so a later</span>
+</span><span data-line="1766">    <span class="c1"># :meth:`TensorWrapper.materialize` call (e.g. inside the assembly</span>
+</span><span data-line="1767">    <span class="c1"># pipeline at :func:`_tangent_block_to_trailing_k`) can expand the</span>
+</span><span data-line="1768">    <span class="c1"># size-1 axis to the output's true extent. Without the tag the</span>
+</span><span data-line="1769">    <span class="c1"># downstream :meth:`flatten_sub_batch_into_first_base_axis` would</span>
+</span><span data-line="1770">    <span class="c1"># fold the size-1 storage into row_base verbatim and the assembled</span>
+</span><span data-line="1771">    <span class="c1"># row would lose a factor of ``N``, surfacing as a downstream solve</span>
+</span><span data-line="1772">    <span class="c1"># shape mismatch.</span>
+</span><span data-line="1773">    <span class="n">n_to_add</span> <span class="o">=</span> <span class="n">output</span><span class="o">.</span><span class="n">sub_batch_ndim</span> <span class="o">-</span> <span class="n">contribution</span><span class="o">.</span><span class="n">sub_batch_ndim</span>
+</span><span data-line="1774">    <span class="n">new_data</span> <span class="o">=</span> <span class="n">contribution</span><span class="o">.</span><span class="n">data</span>
+</span><span data-line="1775">    <span class="n">insert_pos</span> <span class="o">=</span> <span class="n">new_data</span><span class="o">.</span><span class="n">ndim</span> <span class="o">-</span> <span class="nb">type</span><span class="p">(</span><span class="n">contribution</span><span class="p">)</span><span class="o">.</span><span class="n">BASE_NDIM</span> <span class="o">-</span> <span class="n">contribution</span><span class="o">.</span><span class="n">sub_batch_ndim</span>
+</span><span data-line="1776">    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_to_add</span><span class="p">):</span>
+</span><span data-line="1777">        <span class="n">new_data</span> <span class="o">=</span> <span class="n">new_data</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="n">insert_pos</span><span class="p">)</span>
+</span><span data-line="1778">    <span class="n">new_state</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">SubBatchStateFlag</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span>
+</span><span data-line="1779">        <span class="s2">"tuple[SubBatchStateFlag, ...]"</span><span class="p">,</span>
+</span><span data-line="1780">        <span class="p">(</span><span class="s2">"broadcast"</span><span class="p">,)</span> <span class="o">*</span> <span class="n">n_to_add</span> <span class="o">+</span> <span class="n">contribution</span><span class="o">.</span><span class="n">sub_batch_state</span><span class="p">,</span>
+</span><span data-line="1781">    <span class="p">)</span>
+</span><span data-line="1782">    <span class="n">out_sb_shape</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">output</span><span class="o">.</span><span class="n">sub_batch_shape</span><span class="p">)</span>
+</span><span data-line="1783">    <span class="n">new_meta</span> <span class="o">=</span> <span class="n">out_sb_shape</span><span class="p">[:</span><span class="n">n_to_add</span><span class="p">]</span> <span class="o">+</span> <span class="n">contribution</span><span class="o">.</span><span class="n">sub_batch_meta</span>
+</span><span data-line="1784">    <span class="k">return</span> <span class="n">contribution</span><span class="o">.</span><span class="n">_rewrap</span><span class="p">(</span>
+</span><span data-line="1785">        <span class="n">new_data</span><span class="p">,</span>
+</span><span data-line="1786">        <span class="n">sub_batch_ndim</span><span class="o">=</span><span class="n">output</span><span class="o">.</span><span class="n">sub_batch_ndim</span><span class="p">,</span>
+</span><span data-line="1787">        <span class="n">sub_batch_state</span><span class="o">=</span><span class="n">new_state</span><span class="p">,</span>
+</span><span data-line="1788">        <span class="n">sub_batch_meta</span><span class="o">=</span><span class="n">new_meta</span><span class="p">,</span>
+</span><span data-line="1789">    <span class="p">)</span>
 </span></pre></div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
