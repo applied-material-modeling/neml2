@@ -126,9 +126,9 @@ def _enumerate_group_infos(system) -> dict:
       ``"dense"``.
     - ``unknown_group_infos`` / ``given_group_infos`` /
       ``residual_group_infos``: per-group dicts with
-      ``structure``, ``sub_batch_shape``, ``var_names``, ``half_bandwidth``
-      (``block_tridiagonal`` groups only), and ``per_var_info`` (a list of per-variable
-      ``{name, var_size, base_shape, sub_batch_shape}`` dicts ordered
+      ``structure``, ``sub_batch_shape``, ``var_names``, ``half_bandwidth`` and
+      ``site_storage`` (``block_tridiagonal`` groups only), and ``per_var_info``
+      (a list of per-variable ``{name, var_size, base_shape, sub_batch_shape}`` dicts ordered
       as in the group).
 
     The per-(unknown, given) IFT Jacobian-pair metadata is built
@@ -164,6 +164,7 @@ def _enumerate_group_infos(system) -> dict:
             if structure == "block_tridiagonal":
                 # informational: the runtime packs this group's vectors like "block"
                 info["half_bandwidth"] = int(layout.half_bandwidth[gi])
+                info["site_storage"] = int(layout.group_size(gi))
             infos.append(info)
         return infos
 

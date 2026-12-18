@@ -76,6 +76,11 @@ chain rule that backs `jvp` / `jacobian`. The eager routes (`py-eager`,
 compiled in — promote the parameter with `-p NAME` and request the pair with
 `-d OUT:NAME` at `neml2-compile` time (see [](aoti-packages)).
 
+**Banded equation systems.** A system with a `block_tridiagonal` group
+([](solvers-banded-sites)) runs on all six routes. Its `check_structure` probe
+runs only where the model is evaluated eagerly (`py-eager`, `cpp-eager`); the compiled
+routes ignore it.
+
 **Parameter values at runtime.** All six routes also share a parameter
 read/write surface: `named_parameters()` returns the current values, and
 `set_parameter(name, value)` updates one in place (a `torch.no_grad` copy on the
