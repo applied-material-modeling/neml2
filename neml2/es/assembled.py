@@ -385,6 +385,21 @@ def group_block_sub_batch_ndim(
     return r_intmd + c_intmd
 
 
+def fold_site_rows(row_layout: AxisLayout, row_name: str, cell: Tensor) -> Tensor:
+    """A derivative cell of a ``block_tridiagonal`` row variable in dense row storage.
+
+    The solve keeps a block_tridiagonal group's site axis, so a cell of
+    ``du/dg`` against a DENSE column is ``(*dyn, N, m, K)``. The derivative
+    consumers (the eager pushforward and the compiled IFT output) read
+    ``(*dyn, N m, K)``, site-major, exactly as a DENSE group stores it. Other
+    structures are returned unchanged.
+    """
+    gi = next(i for i, group in enumerate(row_layout.groups) if row_name in group)
+    if row_layout.structure[gi] == "block_tridiagonal" and cell.sub_batch_ndim > 0:
+        return cell.flatten_sub_batch_into_first_base_axis()
+    return cell
+
+
 def wrap_block_raw(raw: torch.Tensor, sub_batch_ndim: int) -> Tensor:
     """Wrap a raw assembled-matrix block into a typed dynamic-base :class:`Tensor`.
 

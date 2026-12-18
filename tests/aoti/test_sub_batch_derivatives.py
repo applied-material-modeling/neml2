@@ -133,6 +133,19 @@ _CASES = [
             ("c", "v"): "plain",
         },
     ),
+    (
+        # block_tridiagonal site group + dense global group, banded primary solve; the
+        # sub-batched givens (c~1, v_edge) sit in the dense given group.
+        "implicit_block_tridiagonal",
+        ["c:c~1", "f:c~1", "c:v_edge", "c:t", "f:t"],
+        {
+            ("c", "c~1"): "full",
+            ("f", "c~1"): "full",
+            ("c", "v_edge"): "full",
+            ("c", "t"): "plain",
+            ("f", "t"): "plain",
+        },
+    ),
     ("forward_sub_batch", ["stress:strain"], {("stress", "strain"): "paired"}),
     ("forward_sub_batch_reduce", ["vf:x"], {("vf", "x"): "full"}),
     (

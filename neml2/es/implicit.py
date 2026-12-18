@@ -97,6 +97,7 @@ from .assembled import (
     AssembledMatrix,
     AssembledVector,
     _build_block_matrix,
+    fold_site_rows,
     group_block_sub_batch_ndim,
     wrap_block_raw,
     wrap_group_raw,
@@ -786,10 +787,13 @@ class LinearSolveIFT(_SystemModule):
         )
         du_dg = self._linear_solver.solve(A, B)
         cells = (-du_dg).disassemble().cells
-        # Emit per-(unknown, given) raw blocks in the canonical order. The ``.data``
-        # reads are the legitimate AOTI segment-output boundary.
+        # Emit per-(unknown, given) raw blocks in the canonical order, each in the
+        # runtime's ``(*B, out_storage, in_storage)`` contract: a block_tridiagonal
+        # unknown keeps its site axis in the solve, so fold it into the row storage
+        # here, site-major as a DENSE group stores it. The ``.data`` reads are the
+        # legitimate AOTI segment-output boundary.
         return tuple(
-            cells[u][g].data  # data-ok AOTI
+            fold_site_rows(self.ulayout, u, cells[u][g]).data  # data-ok AOTI
             for (u, g) in self.emitted_pairs()
         )
 

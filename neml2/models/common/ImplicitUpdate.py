@@ -34,6 +34,7 @@ import torch
 
 from ...es import AssembledMatrix, AxisLayout, ModelNonlinearSystem, SparseVector
 from ...es._helpers import _flatten_base, lag_order
+from ...es.assembled import fold_site_rows
 from ...factory import register_neml2_object
 from ...schema import HitSchema, dependency, option
 from ...solvers import ConvergenceError, DenseLU, Newton, RetCode
@@ -640,7 +641,11 @@ class ImplicitUpdate(Model):
                 given_sens = v.get(given_name, {})
                 if not given_sens:
                     continue
-                block = _matrix_variable_block(du_dg, unknown_name, given_name)
+                block = fold_site_rows(
+                    du_dg.row_layout,
+                    unknown_name,
+                    _matrix_variable_block(du_dg, unknown_name, given_name),
+                )
                 if block.sub_batch_ndim > 0:
                     # BLOCK pairs the common sub-batch as an intermediate axis; the
                     # eager pushforward can't fold that back, so reject it (the

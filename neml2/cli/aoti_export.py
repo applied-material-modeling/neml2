@@ -122,11 +122,12 @@ def _enumerate_group_infos(system) -> dict:
 
     - ``unknown_groups`` / ``given_groups`` / ``residual_groups``:
       ``list[list[str]]`` of variable names per group.
-    - ``group_structures``: per-side list of ``"block"`` / ``"dense"``.
+    - ``group_structures``: per-side list of ``"block"`` / ``"block_tridiagonal"`` /
+      ``"dense"``.
     - ``unknown_group_infos`` / ``given_group_infos`` /
       ``residual_group_infos``: per-group dicts with
-      ``structure``, ``sub_batch_shape``, ``var_names``, and
-      ``per_var_info`` (a list of per-variable
+      ``structure``, ``sub_batch_shape``, ``var_names``, ``half_bandwidth``
+      (``block_tridiagonal`` groups only), and ``per_var_info`` (a list of per-variable
       ``{name, var_size, base_shape, sub_batch_shape}`` dicts ordered
       as in the group).
 
@@ -154,14 +155,17 @@ def _enumerate_group_infos(system) -> dict:
         for gi, group in enumerate(layout.groups):
             structure = layout.structure[gi]
             sb = list(int(s) for s in layout.sub_batch_shape(group[0])) if group else []
-            infos.append(
-                {
-                    "structure": structure,
-                    "sub_batch_shape": sb,
-                    "var_names": list(group),
-                    "per_var_info": [_var_info(layout, n) for n in group],
-                }
-            )
+            info = {
+                "structure": structure,
+                "sub_batch_shape": sb,
+                "var_names": list(group),
+                "per_var_info": [_var_info(layout, n) for n in group],
+            }
+            if structure == "block_tridiagonal":
+                # Informational: the banded storage is baked into the graphs; the
+                # runtime treats the group's vectors like a BLOCK group's.
+                info["half_bandwidth"] = int(layout.half_bandwidth[gi])
+            infos.append(info)
         return infos
 
     ulayout = system.ulayout
