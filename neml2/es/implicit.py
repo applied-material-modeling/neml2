@@ -92,7 +92,12 @@ from torch import nn
 from neml2.models.chain_rule import ChainRuleDict
 from neml2.types import Tensor, TensorWrapper
 
-from ._helpers import _flatten_base, banded_seed_plan, build_identity_seed
+from ._helpers import (
+    _flatten_base,
+    banded_seed_plan,
+    build_identity_seed,
+    seed_leaves_per_residual_group,
+)
 from .assembled import (
     AssembledMatrix,
     AssembledVector,
@@ -245,7 +250,10 @@ class _SystemModule(nn.Module):
         )
 
         args = tuple(state[name] for name in self.input_names)
-        result = self.model(*args, v=seed) if seed is not None else self.model(*args)
+        with seed_leaves_per_residual_group(
+            self.model, seed_names, self.residual_groups, self.ulayout.structure
+        ):
+            result = self.model(*args, v=seed) if seed is not None else self.model(*args)
         result_tuple = result if isinstance(result, tuple) else (result,)
         if seed is None:
             output_values = result_tuple

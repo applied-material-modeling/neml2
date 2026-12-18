@@ -268,3 +268,24 @@ def test_dense_lu_refuses_banded_group():
     banded = _initialized_system("block_tridiagonal", "", two_groups=False)
     with pytest.raises(ValueError, match="BlockTridiagonal"):
         DenseLU().solve(banded.A(), banded.b())
+
+
+def test_restrict_leaves_keeps_read_tangents_and_drops_the_rest():
+    """A leaf restricted to the global residual does not reach the site residual."""
+    system = _initialized_system("block_tridiagonal dense", "1 0", two_groups=True)
+    model = system.model
+    seed = system._identity_seed(system.unknown_names)
+    full = system._call_model(v=seed)[-1]
+    targets = {
+        f"{n}:rgroup{k}": frozenset(g)
+        for n in system.unknown_names
+        for k, g in enumerate(system.residual_groups)
+    }
+    with model.restrict_leaves(targets):
+        pruned = system._call_model(v=seed)[-1]
+    # unread leaves are gone ...
+    assert "c:rgroup1" not in pruned.get("c_residual", {})
+    assert "c:rgroup0" not in pruned.get("f_residual", {})
+    # ... and the read ones are unchanged
+    for res, leaf in (("c_residual", "c:rgroup0"), ("f_residual", "c:rgroup1")):
+        torch.testing.assert_close(pruned[res][leaf].data, full[res][leaf].data)

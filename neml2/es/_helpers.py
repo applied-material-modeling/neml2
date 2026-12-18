@@ -26,7 +26,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
 from math import prod
@@ -327,6 +328,36 @@ def banded_seed_plan(
         for name in group:
             plan[name] = (int(p), banded_rgroups)
     return plan
+
+
+@contextmanager
+def seed_leaves_per_residual_group(
+    model: object,
+    seed_names: Sequence[str],
+    residual_groups: Sequence[Sequence[str]],
+    structures: Sequence[str],
+) -> Iterator[None]:
+    """Keep each ``name:rgroup<k>`` seed leaf on the path to group ``k``'s residuals.
+
+    The tangent along ``name:rgroup<k>`` is read only for the residuals of group
+    ``k`` (see :func:`build_identity_seed`). For a system with a
+    ``block_tridiagonal`` group this restricts the model call
+    (:meth:`~neml2.models.common.ComposedModel.restrict_leaves`) so the border
+    rows' one-direction-per-site seed is not pushed through the stencil models of
+    the site residuals, which would undo the shared-direction saving. Other
+    systems, and models that are not composed, are called unchanged.
+    """
+    restrict = getattr(model, "restrict_leaves", None)
+    if restrict is None or len(residual_groups) < 2 or "block_tridiagonal" not in structures:
+        yield
+        return
+    targets = {
+        f"{name}:rgroup{k}": frozenset(group)
+        for name in seed_names
+        for k, group in enumerate(residual_groups)
+    }
+    with restrict(targets):
+        yield
 
 
 def build_identity_seed(

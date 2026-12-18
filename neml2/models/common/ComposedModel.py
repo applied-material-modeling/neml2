@@ -47,6 +47,8 @@ the inner dict rather than materialised as zero blocks.
 
 from __future__ import annotations
 
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 
 import torch
@@ -200,6 +202,35 @@ class ComposedModel(Model):
         # tracks per-(output, input) label composition; K_pairing on tangents
         # carries the per-axis dispatch directly.
 
+        # Every variable produced by child ``idx`` or by a child downstream of it.
+        # Static; used to drop seed leaves that cannot reach their targets (see
+        # :meth:`restrict_leaves`).
+        self._reach: list[frozenset[str]] = _downstream_names(self._plan)
+        self._leaf_targets: Mapping[str, frozenset[str]] | None = None
+
+    @contextmanager
+    def restrict_leaves(self, targets: Mapping[str, frozenset[str]]) -> Iterator[None]:
+        """Propagate each listed seed leaf only toward the variables it is needed for.
+
+        ``targets[leaf]`` names the variables whose tangent along ``leaf`` will be
+        read. Inside the context a child that produces none of those variables,
+        directly or through the children downstream of it, does not receive that
+        leaf, so its directions are not pushed through the rest of the graph.
+        Leaves not in ``targets`` propagate everywhere, as before. The tangents
+        that are read are unchanged; only unread ones are skipped.
+
+        The equation system uses it to keep the leaf seeded for one residual group
+        out of the other groups' residual graph (for a ``block_tridiagonal``
+        system, the one-direction-per-site seed of the border rows would otherwise
+        be pushed through every stencil model).
+        """
+        prev = self._leaf_targets
+        self._leaf_targets = targets
+        try:
+            yield
+        finally:
+            self._leaf_targets = prev
+
     @classmethod
     def from_hit(cls, node: nmhit.Node, factory: _NativeInputFile) -> ComposedModel:
         children: list[Model] = [factory.get_model(n) for n in node.param_list_str("models")]
@@ -329,6 +360,8 @@ class ComposedModel(Model):
             # the upstream's v_out omits the key entirely. Default to an empty
             # inner dict so the child still sees a well-formed seed.
             child_v = {n: sens.get(n, {}) for n in in_names}
+            if self._leaf_targets is not None:
+                child_v = _drop_unreachable_leaves(child_v, self._leaf_targets, self._reach[idx])
             child_takes_v2 = propagate_v2 and self._child_supports_second_order[idx]
             if not child_takes_v2:
                 if propagate_v2:
@@ -387,3 +420,34 @@ class ComposedModel(Model):
             return (*outputs, total_v_out, total_v2_out)
         total_vh_out = {n: sens_h[n] for n in self._out_names if n in sens_h}
         return (*outputs, total_v_out, total_v2_out, total_vh_out)
+
+
+def _downstream_names(
+    plan: list[tuple[str, list[str], list[type[TensorWrapper]], list[str]]],
+) -> list[frozenset[str]]:
+    """For each child, the variables it or any child downstream of it produces."""
+    reach: list[frozenset[str]] = [frozenset()] * len(plan)
+    for idx in range(len(plan) - 1, -1, -1):
+        outs = set(plan[idx][3])
+        names = set(outs)
+        for j in range(idx + 1, len(plan)):
+            if outs.intersection(plan[j][1]):
+                names |= reach[j]
+        reach[idx] = frozenset(names)
+    return reach
+
+
+def _drop_unreachable_leaves(
+    child_v: ChainRuleDict,
+    targets: Mapping[str, frozenset[str]],
+    reach: frozenset[str],
+) -> ChainRuleDict:
+    """``child_v`` without the leaves whose targets the child cannot reach."""
+    return {
+        name: {
+            leaf: t
+            for leaf, t in leaves.items()
+            if leaf not in targets or not targets[leaf].isdisjoint(reach)
+        }
+        for name, leaves in child_v.items()
+    }

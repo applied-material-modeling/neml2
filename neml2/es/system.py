@@ -43,6 +43,7 @@ from ._helpers import (
     _flatten_base,
     banded_seed_plan,
     build_identity_seed,
+    seed_leaves_per_residual_group,
 )
 from .assembled import AssembledMatrix, AssembledVector, _build_block_matrix, wrap_group_raw
 from .axis_layout import SUB_BATCH_STRUCTURES, AxisLayout, SubBatchStructure
@@ -750,7 +751,10 @@ class ModelNonlinearSystem(NonlinearSystem):
         if need_B:
             seed_names.extend(glayout.vars())
         seed = self._identity_seed(seed_names) if seed_names else None
-        result = self._call_model(v=seed)
+        with seed_leaves_per_residual_group(
+            self.model, seed_names, self.residual_groups, self._structure
+        ):
+            result = self._call_model(v=seed)
 
         if seed is None:
             output_values = result
