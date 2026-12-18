@@ -708,6 +708,9 @@ Model::Impl::_run_implicit_segment_jacobian(const Segment & seg,
   solve_in.insert(
       solve_in.end(), jac_out.begin(), jac_out.begin() + static_cast<std::ptrdiff_t>(n_a));
   solve_in.insert(solve_in.end(), given_out.begin(), given_out.end());
+  // A compiled graph may return permuted strides, and the next one assumes contiguous inputs.
+  for (auto & t : solve_in)
+    t = t.contiguous();
 
   const std::size_t n_pairs = seg.jacobian_pairs.size();
   std::vector<at::Tensor> blocks;
