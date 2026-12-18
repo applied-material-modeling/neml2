@@ -1,0 +1,141 @@
+(migration-310-320)=
+# Migrating from v3.1 to v3.2
+
+v3.2 is mostly additive, but four changes need action from existing users.
+Check whether any of them apply to you:
+
+| If you... | Then... |
+| --- | --- |
+| load packages produced by `neml2-compile` | [recompile them](#recompile-aoti-packages) |
+| use `BilinearTraction` or `SalehaniIraniTraction` | [add the damage models](#traction-separation-laws-damage-is-a-separate-model) |
+| use `PrecipitateVolumeFraction` or `DumpInSmallestBin` | [supply `cell_width` and check your number density](#kwn-number-density-is-per-unit-radius) |
+| set `reduces` on an `SR2Intermediate*` model | [delete the option](#intermediate-reducers-the-reduces-option-is-gone) |
+
+## Recompile AOTI packages
+
+The metadata format of compiled packages changed, and the runtimes only load
+packages written in their own format. Loading a v3.1 package fails with an
+error that names the two schema versions. Rerun `neml2-compile` on the
+original input file to regenerate it.
+
+Compiled packages now also record the largest dynamic batch they accept, and
+the runtimes reject a larger one. Set the bound with
+`neml2-compile --batch-max N`, or use `DispatchedModel`, which splits larger
+batches into chunks. See [](aoti-packages).
+
+## Traction-separation laws: damage is a separate model
+
+`BilinearTraction` and `SalehaniIraniTraction` used to compute the damage,
+enforce its irreversibility, and assemble the traction. They now only assemble
+the traction from a `damage` input. Two more models supply that input:
+
+1. a damage envelope, `BilinearDamage` or `SalehaniIraniDamage`, which emits
+   `trial_damage`;
+2. a damage update, `BackwardEulerViscousDamage` or
+   `ExponentialViscousDamage`, which emits the irreversible `damage`.
+
+Before:
+
+```text
+[Models]
+  [model]
+    type = BilinearTraction
+    critical_separation = 0.1
+    full_separation = 1.0
+    penalty_stiffness = 1000.0
+  []
+[]
+```
+
+After:
+
+```text
+[Models]
+  [envelope]
+    type = BilinearDamage
+    critical_separation = 0.1
+    full_separation = 1.0
+  []
+  [update]
+    type = BackwardEulerViscousDamage
+  []
+  [traction]
+    type = BilinearTraction
+    penalty_stiffness = 1000.0
+  []
+  [model]
+    type = ComposedModel
+    models = 'envelope update traction'
+    additional_outputs = 'damage'
+  []
+[]
+```
+
+Points to watch:
+
+- `critical_separation` and `full_separation` move from `BilinearTraction` to
+  `BilinearDamage`.
+- `SalehaniIraniDamage` and `SalehaniIraniTraction` both take
+  `normal_characteristic_length` and `tangential_characteristic_length`. The
+  values must match.
+- `damage` is now an intermediate variable, so list it in
+  `additional_outputs` to keep it as an output.
+- The composed model has two new inputs, the current and previous time (`t` and
+  `t~1` by default). They are required even when `viscosity` is zero, so a host
+  code that calls the model directly must supply them.
+- `viscosity` defaults to zero, which is the rate-independent update of v3.1.
+
+See [](modules-solid-mechanics-traction-separation-law) for the full
+composition.
+
+## KWN: number density is per unit radius
+
+`PrecipitateVolumeFraction` and `DumpInSmallestBin` used to treat the number
+density as a count per size bin, while the finite-volume operators treat it as
+a density per unit radius. The mismatch lost particles on non-uniform radius
+grids. Both models now use the density per unit radius,
+
+$$
+f = \sum_i \tfrac{4}{3} \pi R_i^3 \, n_i \, \Delta R_i,
+$$
+
+and both require a new `cell_width` parameter. It has no default, so an input
+file that omits it fails to load.
+
+To update an input file:
+
+1. Pass the bin widths as `cell_width` to both models. Per-bin widths need a
+   sub-batch axis, like the radii.
+2. Convert the initial condition: divide a count per bin by the width of that
+   bin.
+3. Convert any postprocessing: the total number density is now
+   $N = \sum_i n_i \, \Delta R_i$, not $\sum_i n_i$.
+
+On a transformed grid, pass the transformed density and widths with the true
+radii.
+
+:::{warning}
+Expect different results, not just different inputs. Setting
+`cell_width = 1.0` makes the input file load, but keeps the old inconsistency.
+Regenerate any reference results that depend on these models.
+:::
+
+See [](modules-kwn) for the convention and worked examples.
+
+## Intermediate reducers: the `reduces` option is gone
+
+`SR2IntermediateMean`, `SR2IntermediateSum`, and `SR2IntermediateDiff` no
+longer accept `reduces`. The option had no effect, so deleting it does not
+change results. The `dim` option selects the sub-batch axis, and defaults to
+the last one.
+
+## Smaller behavior changes
+
+- **Promoted parameters.** Requesting a derivative through a promoted
+  parameter now raises an error if the model does not implement it. Before, the
+  contribution was silently dropped. A custom model that hits this error needs
+  an action for that parameter in its `forward`.
+- **ODF kernel fitting.** The `lr` argument of `KDEODF.optimize_kernel` is now
+  a step size in an unconstrained variable, not in the half width. Revisit it
+  if you set it yourself. An initial half width outside the valid range now
+  raises an error.
