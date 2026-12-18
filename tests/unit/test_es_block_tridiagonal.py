@@ -43,11 +43,16 @@ from neml2.types import Scalar
 from neml2.types.banded import banded_to_dense
 
 N_SITE = 9
+_WIDE_MODELS = "gradient2 dlbc2 drbc2 diffusion2_div"
 N_BATCH = 3
 
 
 def _system_string(
-    structure: str, half_bandwidth: str, two_groups: bool, direct_sum: bool = False
+    structure: str,
+    half_bandwidth: str,
+    two_groups: bool,
+    direct_sum: bool = False,
+    wide: bool = False,
 ) -> str:
     unknowns = "c ; f" if two_groups else "c"
     residuals = "c_residual ; f_residual" if two_groups else "c_residual"
@@ -60,6 +65,9 @@ def _system_string(
     elif direct_sum:
         # the site residual reads the sum over all sites directly: breaks the rule on sums
         rate_from, rate_weights, extra_models = "flux_div diffusion c_total", "-1 1 0.5", "total"
+    elif wide:
+        # diffusion applied twice: a p = 2 stencil
+        rate_from, rate_weights, extra_models = "flux_div diffusion2", "-1 -0.1", _WIDE_MODELS
     else:
         rate_from, rate_weights, extra_models = "flux_div diffusion", "-1 1", ""
     fv_models = "advective_flux lbc rbc divergence gradient dlbc drbc diffusion_div"
@@ -164,6 +172,30 @@ def _system_string(
     to = 'f_residual'
     weights = '1 -1'
   []
+  [gradient2]
+    type = FiniteVolumeGradient
+    u = 'diffusion'
+    dx = 'dxc'
+    grad_u = 'grad_d'
+  []
+  [dlbc2]
+    type = FiniteVolumeAppendBoundaryCondition
+    input = 'grad_d'
+    bc_value = 0.0
+    side = 'left'
+  []
+  [drbc2]
+    type = FiniteVolumeAppendBoundaryCondition
+    input = 'grad_d_with_bc_left'
+    bc_value = 0.0
+    side = 'right'
+  []
+  [diffusion2_div]
+    type = FiniteVolumeGradient
+    u = 'grad_d_with_bc_left_with_bc_right'
+    dx = 'dx'
+    grad_u = 'diffusion2'
+  []
   [residual]
     type = ComposedModel
     models = '{fv_models} rate integrate {extra_models}'
@@ -182,10 +214,14 @@ def _system_string(
 
 
 def _initialized_system(
-    structure: str, half_bandwidth: str, two_groups: bool, direct_sum: bool = False
+    structure: str,
+    half_bandwidth: str,
+    two_groups: bool,
+    direct_sum: bool = False,
+    wide: bool = False,
 ):
     system = load_string(
-        _system_string(structure, half_bandwidth, two_groups, direct_sum)
+        _system_string(structure, half_bandwidth, two_groups, direct_sum, wide)
     ).get_equation_system("eq_sys")
     gen = torch.Generator().manual_seed(7)
     u = {"c": Scalar(torch.rand(N_BATCH, N_SITE, generator=gen, dtype=torch.float64), 1)}
@@ -319,3 +355,28 @@ def test_verify_structure_rejects_a_direct_sum_over_sites():
 def test_verify_structure_is_a_no_op_without_banded_groups():
     system = _initialized_system("dense", "", two_groups=False)
     assert system.verify_structure() == 0.0
+
+
+def test_compiled_group_metadata_records_the_band():
+    from neml2.cli.aoti_export import _enumerate_group_infos
+
+    system = _initialized_system("block_tridiagonal dense", "2 0", two_groups=True)
+    infos = _enumerate_group_infos(system)["unknown_group_infos"]
+    assert infos[0]["structure"] == "block_tridiagonal"
+    assert infos[0]["half_bandwidth"] == 2 and infos[0]["site_storage"] == 1
+    assert "half_bandwidth" not in infos[1]
+
+
+def test_wider_stencil_declared_as_such_matches_dense():
+    dense = _initialized_system("dense", "", two_groups=False, wide=True)
+    banded = _initialized_system("block_tridiagonal", "2", two_groups=False, wide=True)
+    torch.testing.assert_close(
+        banded_to_dense(banded.A().tensors[0][0]).data, dense.A().tensors[0][0].data
+    )
+    assert banded.verify_structure() < 1e-12
+
+
+def test_verify_structure_rejects_a_stencil_wider_than_declared():
+    system = _initialized_system("block_tridiagonal", "1", two_groups=False, wide=True)
+    with pytest.raises(ValueError, match="half_bandwidth = 1"):
+        system.verify_structure()

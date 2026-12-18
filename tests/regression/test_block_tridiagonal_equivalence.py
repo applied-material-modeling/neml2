@@ -237,3 +237,52 @@ def test_fragmentation_is_refused(path):
     text = (_TESTS / path).read_text()
     with pytest.raises(ValueError, match="check_structure"):
         _run(_single_group_banded(text, "u"))
+
+
+def test_316h_example_banded_matches_dense():
+    """The 316H worked example and its block_tridiagonal input, first 20 steps of its grid.
+
+    Over the whole 500 hr history the two can halve steps at different points, which
+    shows at the time-discretization level; over these steps they agree to round-off.
+    """
+    import math
+
+    from neml2 import load_model
+    from neml2.aoti import ConvergenceError
+    from neml2.types import Scalar
+
+    kwn = _TESTS.parent / "doc" / "content" / "modules" / "kwn"
+    dense = load_model(kwn / "precipitation_316h.i", "model")
+    banded = load_model(kwn / "precipitation_316h_block_tridiagonal.i", "model")
+    edges = torch.logspace(-4, 0, 201, dtype=torch.float64)
+    ic = Scalar(1e-15 / (edges[1:] - edges[:-1]), sub_batch_ndim=1)
+    temps = Scalar(torch.tensor([773.15, 923.15], dtype=torch.float64))
+    times = torch.logspace(-1, math.log10(500.0), 100, dtype=torch.float64)[:21]
+
+    def step(model, s, t0, t1, halvings=8):
+        inputs = {
+            "T": temps,
+            "t": Scalar(t1.expand(2).clone()),
+            "t~1": Scalar(t0.expand(2).clone()),
+            "number_density_C~1": s["number_density_C"],
+            "number_density_L~1": s["number_density_L"],
+            "vf_C~1": s["vf_C"],
+            "vf_L~1": s["vf_L"],
+        }
+        try:
+            return model.call_by_name({k: inputs[k] for k in model.input_spec})
+        except ConvergenceError:
+            if halvings == 0:
+                raise
+        tm = 0.5 * (t0 + t1)
+        return step(model, step(model, s, t0, tm, halvings - 1), tm, t1, halvings - 1)
+
+    zero = Scalar(torch.zeros(2, dtype=torch.float64))
+    sd = sb = {"number_density_C": ic, "number_density_L": ic, "vf_C": zero, "vf_L": zero}
+    hd, hb = [], []
+    for i in range(1, len(times)):
+        sd, sb = step(dense, sd, times[i - 1], times[i]), step(banded, sb, times[i - 1], times[i])
+        hd.append({k: v.data.detach() for k, v in sd.items()})  # data-ok test harness
+        hb.append({k: v.data.detach() for k, v in sb.items()})  # data-ok test harness
+    names = ["number_density_C", "number_density_L", "vf_C", "vf_L", "x_Cr", "x_C", "x_Mo"]
+    _assert_same_history(hd, hb, names, rtol=1e-12)

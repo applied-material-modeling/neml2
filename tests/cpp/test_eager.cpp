@@ -541,6 +541,11 @@ main(int argc, char ** argv)
     const auto yd = md.forward(bt_in);
     for (const auto & name : {"c", "f"})
       NEML2_CHECK(at::allclose(yb.at(name), yd.at(name), 1e-10, 1e-12));
+    const std::map<std::string, at::Tensor> bt_tan{{"t", at::rand({nb}, o)}};
+    const auto jvb = mb.jvp(bt_in, bt_tan).second;
+    const auto jvd = md.jvp(bt_in, bt_tan).second;
+    for (const auto & name : {"c", "f"})
+      NEML2_CHECK(at::allclose(jvb.at(name), jvd.at(name), 1e-10, 1e-12));
     const std::vector<std::string> d{"c:c~1", "f:c~1", "c:t", "f:t"};
     const auto Jb = mb.jacobian(bt_in, d).second;
     const auto Jd = md.jacobian(bt_in, d).second;

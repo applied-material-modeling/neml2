@@ -375,6 +375,24 @@ def test_aoti_jvp_with_sub_batched_tangent(tmp_path):
     torch.testing.assert_close(jv["vf"], expect, rtol=_RTOL_ROUTE, atol=_ATOL_ROUTE)
 
 
+def test_aoti_jvp_through_block_tridiagonal(tmp_path):
+    """py-aoti jvp through the banded solve equals the compiled Jacobian times the tangent."""
+    from neml2.aoti import Model as AOTIModel
+    from neml2.cli.aoti_export import export_model_for_aoti
+    from neml2.eager import _EagerModel
+
+    hit = _SCN / "implicit_block_tridiagonal" / "model.i"
+    export_model_for_aoti(hit, "model", tmp_path / "art", derivatives=["c:c~1", "c:t", "f:t"])
+    m = AOTIModel(str(tmp_path / "art"))
+    raw = _inputs(_EagerModel(str(hit), "model"))
+    _, J = m.jacobian(raw)
+    tc = torch.rand(3, 6)
+    tt = torch.rand(3)
+    _, jv = m.jvp(raw, {"c~1": tc, "t": tt})
+    expect = (J["c"]["c~1"] * tc[:, None, :]).sum(-1) + J["c"]["t"] * tt[:, None]
+    torch.testing.assert_close(jv["c"], expect, rtol=_RTOL_ROUTE, atol=_ATOL_ROUTE)
+
+
 _BLOCK_I = """
 [Settings]
   [example_batch_shape]

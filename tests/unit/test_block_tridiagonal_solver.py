@@ -288,3 +288,46 @@ def test_py_jit_matches_eager():
     out_j = jitted.call_by_name({k: inputs[k] for k in jitted.input_spec})
     for name in out_e:
         torch.testing.assert_close(out_j[name].data, out_e[name].data, rtol=1e-12, atol=1e-14)
+
+
+def _route_inputs(seed: int = 5):
+    gen = torch.Generator().manual_seed(seed)
+    c_old = torch.rand(B, N, generator=gen, dtype=torch.float64)
+    return {
+        "c": Scalar(c_old.clone(), 1).with_sub_batch_ndim(1),
+        "c~1": Scalar(c_old, 1).with_sub_batch_ndim(1),
+        "v_edge": Scalar(
+            torch.linspace(-0.5, 0.5, N - 1, dtype=torch.float64).expand(B, -1).clone(), 1
+        ).with_sub_batch_ndim(1),
+        "f": Scalar(torch.zeros(B, dtype=torch.float64)),
+        "t": Scalar(torch.full((B,), 0.2, dtype=torch.float64)),
+        "t~1": Scalar(torch.zeros(B, dtype=torch.float64)),
+    }
+
+
+def _route_tangents(seed: int = 6):
+    gen = torch.Generator().manual_seed(seed)
+    return {
+        "c~1": Scalar(torch.rand(B, N, generator=gen, dtype=torch.float64), 1).with_sub_batch_ndim(
+            1
+        ),
+        "t": Scalar(torch.rand(B, generator=gen, dtype=torch.float64)),
+    }
+
+
+def test_jvp_banded_matches_dense_and_jit():
+    """py-eager jvp through the banded solve equals the dense one; py-jit equals eager."""
+    from neml2 import compile as neml2_compile
+
+    banded_text = _system("block_tridiagonal dense", _SCHUR_BANDED.format(method="pcr"), "schur")
+    dense = load_string(_system("dense dense", _SCHUR_DENSE, "schur")).get_model("model")
+    banded = load_string(banded_text).get_model("model")
+    jitted = load_string(banded_text).get_model("model")
+    neml2_compile(jitted)
+    inputs, tangents = _route_inputs(), _route_tangents()
+    _, jd = dense.jvp(inputs, tangents)
+    _, jb = banded.jvp(inputs, tangents)
+    _, jj = jitted.jvp(inputs, tangents)
+    for name in jd:
+        torch.testing.assert_close(jb[name].data, jd[name].data, rtol=1e-12, atol=1e-14)
+        torch.testing.assert_close(jj[name].data, jb[name].data, rtol=1e-12, atol=1e-14)

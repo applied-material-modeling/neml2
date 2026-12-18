@@ -90,6 +90,15 @@ main(int argc, char ** argv)
     for (const auto & [i, blk] : row)
       NEML2_CHECK(close(blk, Jd.at(o).at(i)));
 
+  // jvp through the banded solve
+  const auto opts = at::TensorOptions().dtype(at::kDouble);
+  const std::map<std::string, at::Tensor> tangents{{"c~1", at::rand({7, 6}, opts)},
+                                                   {"t", at::rand({7}, opts)}};
+  const auto jb = mb.jvp(ins, tangents).second;
+  const auto jd = md.jvp(ins, tangents).second;
+  for (const auto & name : {"c", "f"})
+    NEML2_CHECK(close(jb.at(name), jd.at(name)));
+
   // chunked dispatch == single shot
   for (std::size_t chunk : {std::size_t{2}, std::size_t{3}, std::size_t{0}})
   {
@@ -98,6 +107,9 @@ main(int argc, char ** argv)
     const auto yc = disp.forward(ins);
     for (const auto & name : {"c", "f"})
       NEML2_CHECK(close(yc.at(name), yb.at(name)));
+    const auto jc = disp.jvp(ins, tangents).second;
+    for (const auto & name : {"c", "f"})
+      NEML2_CHECK(close(jc.at(name), jb.at(name)));
     const auto Jc = disp.jacobian(ins).second;
     for (const auto & [o, row] : Jb)
       for (const auto & [i, blk] : row)
