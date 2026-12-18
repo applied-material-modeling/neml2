@@ -3447,6 +3447,9 @@ surrounding pointwise ops, while it does fuse the explicit
 select+stack chain below into a single Triton kernel. The pointwise
 form is the deliberate CUDA-favourable choice — see the note in the
 README under the CP single-crystal bench.</p>
+<p>Eager mode has no fusion to protect, so it scales the shear entries
+once and stacks all nine views in one call (two launches instead of
+seven, same values).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>s</strong> (<a class="reference internal" href="#neml2.types.SR2" title="neml2.types.sr2.SR2"><em>SR2</em></a>)</p>
@@ -3464,7 +3467,8 @@ README under the CP single-crystal bench.</p>
 <p>Matches <code class="docutils literal notranslate"><span class="pre">R2(const</span> <span class="pre">WR2&amp;)</span></code> / <code class="docutils literal notranslate"><span class="pre">skew_to_full</span></code> — the convention is the
 same as <code class="docutils literal notranslate"><span class="pre">R2::skew(Vec)</span></code>: <code class="docutils literal notranslate"><span class="pre">W</span> <span class="pre">=</span> <span class="pre">[[0,-w2,w1],[w2,0,-w0],[-w1,w0,0]]</span></code>.
 See <a class="reference internal" href="#neml2.types.r2_from_sr2" title="neml2.types.r2_from_sr2"><code class="xref py py-func docutils literal notranslate"><span class="pre">r2_from_sr2()</span></code></a> for why the explicit select+stack chain is
-preferred over a matmul-against-fixed-projection form (CUDA fusion).</p>
+preferred over a matmul-against-fixed-projection form (CUDA fusion).
+In eager mode the negation and the nine-entry stack are one launch each.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>w</strong> (<a class="reference internal" href="#neml2.types.WR2" title="neml2.types.wr2.WR2"><em>WR2</em></a>)</p>
@@ -3570,6 +3574,8 @@ use the input-recompute Function (backward <code class="docutils literal notrans
 <p>$w0 = (m[2,1] - m[1,2]) / 2$, $w1 = (m[0,2] - m[2,0]) / 2$,
 $w2 = (m[1,0] - m[0,1]) / 2$ (matches the <code class="docutils literal notranslate"><span class="pre">W</span> <span class="pre">=</span> <span class="pre">[[0,-w2,w1],</span>
 <span class="pre">[w2,0,-w0],[-w1,w0,0]]</span></code> convention).</p>
+<p>In eager mode the differences come from one <code class="docutils literal notranslate"><span class="pre">T</span> <span class="pre">-</span> <span class="pre">T^T</span></code> (three launches
+instead of seven, same values).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>t</strong> (<a class="reference internal" href="#neml2.types.R2" title="neml2.types.r2.R2"><em>R2</em></a>)</p>
@@ -3659,6 +3665,9 @@ wrapper type (use <code class="docutils literal notranslate"><span class="pre">T
 <dd><p>Symmetric part of an <code class="docutils literal notranslate"><span class="pre">R2</span></code> packed in Mandel form.</p>
 <p>Equivalent to $full_to_mandel((T + T^T) / 2)$: diagonals are kept as-is,
 off-diagonals carry the symmetric average times <code class="docutils literal notranslate"><span class="pre">sqrt(2)</span></code>.</p>
+<p>In eager mode the three off-diagonal sums come from one <code class="docutils literal notranslate"><span class="pre">T</span> <span class="pre">+</span> <span class="pre">T^T</span></code> and
+one stack (four launches instead of seven, same values); the compiled
+form keeps per-entry pointwise ops for fusion.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>t</strong> (<a class="reference internal" href="#neml2.types.R2" title="neml2.types.r2.R2"><em>R2</em></a>)</p>
