@@ -34,6 +34,7 @@
 // in a debug build json's JSON_ASSERT expands to assert(), and the ATen/c10
 // include chain is what brings the glibc __assert_fail declaration into scope.
 #include "neml2/csrc/aoti/internal.h"
+#include "neml2/csrc/aoti/nonlinear_system.h"
 
 #include <atomic>
 #include <cstdint>
@@ -776,6 +777,7 @@ Model::Impl::Impl(const std::filesystem::path & artifact_root,
       {
         Segment::GroupInfo gi;
         gi.structure = g.value("structure", std::string("dense"));
+        check_structure(gi.structure, "aoti::Model: segment group metadata");
         if (g.contains("sub_batch_shape"))
           gi.sub_batch_shape = g["sub_batch_shape"].get<std::vector<int64_t>>();
         if (g.contains("per_var_info"))

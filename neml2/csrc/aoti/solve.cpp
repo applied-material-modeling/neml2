@@ -135,7 +135,7 @@ Model::Impl::_pack_groups(const std::map<std::string, at::Tensor> & state,
       target.reserve(static_cast<std::size_t>(dyn_ndim) + v.sub_batch_shape.size() + 1);
       for (int64_t d = 0; d < dyn_ndim; ++d)
         target.push_back(t.size(d));
-      if (group.structure == "block")
+      if (is_site_structure(group.structure))
       {
         for (auto s : v.sub_batch_shape)
           target.push_back(s);
@@ -171,8 +171,9 @@ Model::Impl::_unpack_groups(const std::vector<at::Tensor> & group_tensors,
     const auto & group = groups[gi];
     // BLOCK group tensor: (*B, *group_sub, group_base_total).
     // DENSE group tensor: (*B, group_total).
-    const int64_t group_trail =
-        (group.structure == "block") ? static_cast<int64_t>(group.sub_batch_shape.size()) + 1 : 1;
+    const int64_t group_trail = is_site_structure(group.structure)
+                                    ? static_cast<int64_t>(group.sub_batch_shape.size()) + 1
+                                    : 1;
     _assert(gt.dim() >= group_trail,
             "aoti::Model::_unpack_groups: group tensor ndim=",
             gt.dim(),
@@ -194,7 +195,7 @@ Model::Impl::_unpack_groups(const std::vector<at::Tensor> & group_tensors,
       for (auto s : v.sub_batch_shape)
         sub_total *= s;
       const int64_t segment_size =
-          (group.structure == "block") ? base_total : (sub_total * base_total);
+          is_site_structure(group.structure) ? base_total : (sub_total * base_total);
       auto part = gt.narrow(/*dim=*/-1, /*start=*/offset, /*length=*/segment_size);
 
       std::vector<int64_t> target = batch_shape;

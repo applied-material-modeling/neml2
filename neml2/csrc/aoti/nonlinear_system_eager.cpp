@@ -82,7 +82,10 @@ to_layouts(const std::vector<std::pair<std::string, std::vector<int64_t>>> & spe
   std::vector<GroupLayout> out;
   out.reserve(spec.size());
   for (const auto & [structure, sub_batch_shape] : spec)
+  {
+    check_structure(structure, "eager nonlinear system layout");
     out.push_back(GroupLayout{structure, sub_batch_shape});
+  }
   return out;
 }
 

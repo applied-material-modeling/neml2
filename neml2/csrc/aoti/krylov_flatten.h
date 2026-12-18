@@ -62,14 +62,16 @@ inline void
 assert_all_dense(const std::vector<GroupLayout> & layout, const char * side)
 {
   for (std::size_t k = 0; k < layout.size(); ++k)
-    _assert(layout[k].structure != "block",
+    _assert(!is_site_structure(layout[k].structure),
             "iterative (Krylov) linear solver requires dense ",
             side,
             " groups, but group ",
             k,
-            " is BLOCK (sub-batch). Sub-batch models (e.g. crystal plasticity) "
+            " is ",
+            layout[k].structure,
+            " (sub-batch). Sub-batch models (e.g. crystal plasticity) "
             "are not yet supported with an iterative solver; use a direct linear "
-            "solver (DenseLU / SchurComplement) for this model.");
+            "solver (DenseLU / SchurComplement / BlockTridiagonal) for this model.");
 }
 
 /// Fold a list of DENSE per-group tensors `(*B, w_k)` into one flat `(Bflat, N)`

@@ -97,11 +97,12 @@ relative_reference(const at::Tensor & b0_norm)
 }
 
 // Number of trailing axes a per-group tensor carries beyond the dynamic-batch
-// leading axes. BLOCK: sub_batch axes + 1 folded base axis. DENSE: 1.
+// leading axes. BLOCK / BLOCK_TRIDIAGONAL: sub_batch axes + 1 folded base axis.
+// DENSE: 1.
 int64_t
 group_trail(const GroupLayout & g)
 {
-  return (g.structure == "block") ? static_cast<int64_t>(g.sub_batch_shape.size()) + 1 : 1;
+  return is_site_structure(g.structure) ? static_cast<int64_t>(g.sub_batch_shape.size()) + 1 : 1;
 }
 
 // Per-group sum-of-squares reduction across all groups, summing each group's
@@ -636,4 +637,20 @@ Newton::solve_masked(const NonlinearSystem & sys, const std::vector<at::Tensor> 
   const bool all = at::all(converged).item<bool>();
   return {std::move(u), all, converged, reached, std::move(log)};
 }
+bool
+is_site_structure(const std::string & structure)
+{
+  return structure == "block" || structure == "block_tridiagonal";
+}
+
+void
+check_structure(const std::string & structure, const char * where)
+{
+  _assert(structure == "block" || structure == "block_tridiagonal" || structure == "dense",
+          where,
+          ": unknown group structure '",
+          structure,
+          "' (expected 'block', 'block_tridiagonal' or 'dense')");
+}
+
 } // namespace neml2::aoti

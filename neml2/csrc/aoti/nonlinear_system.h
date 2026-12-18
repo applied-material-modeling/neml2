@@ -43,8 +43,10 @@
 namespace neml2::aoti
 {
 /// Light per-group layout descriptor consumed by the Newton convergence /
-/// line-search reductions. ``structure`` is "block" (sub_batch axes preserved)
-/// or "dense" (sub_batch folded into the base axis). This is the subset of the
+/// line-search reductions. ``structure`` is "block" or "block_tridiagonal"
+/// (sub_batch axes preserved; the two differ only in how the Jacobian's
+/// site-to-site block is stored, which the runtime never inspects) or "dense"
+/// (sub_batch folded into the base axis). This is the subset of the
 /// segment's per-group metadata the solver actually needs -- it is intentionally
 /// independent of the AOTI ``Segment`` so the same solver can be driven by a
 /// non-AOTI (eager) system.
@@ -53,6 +55,15 @@ struct GroupLayout
   std::string structure;
   std::vector<int64_t> sub_batch_shape;
 };
+
+/// True for the structures whose per-group vectors keep the sub-batch (site)
+/// axes: "block" and "block_tridiagonal".
+AOTI_EXPORT bool is_site_structure(const std::string & structure);
+
+/// Throw a FatalError naming ``where`` unless ``structure`` is "block",
+/// "block_tridiagonal" or "dense". Called wherever a structure enters the
+/// runtime, so an unknown value can never fall through to a "dense" branch.
+AOTI_EXPORT void check_structure(const std::string & structure, const char * where);
 
 /// Abstract residual/step provider. All tensors are per-group, following the
 /// AssembledVector convention: BLOCK groups are ``(*B, *sub_batch, base_total)``
