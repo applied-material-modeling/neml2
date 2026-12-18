@@ -136,7 +136,9 @@ Declaring the group `block_tridiagonal` uses the band instead:
   other groups are stored as for a `block` group.
 - **Solve.** Grouping $p$ sites per block makes the band block tridiagonal.
   [](solvers-BlockTridiagonal) solves it by block parallel cyclic reduction
-  ($\lceil \log_2 n \rceil$ steps over all blocks at once) or block Thomas.
+  ($\lceil \log_2 n \rceil$ steps over all blocks at once) or block Thomas. Prefer
+  PCR for compiled models: `neml2-compile` unrolls the Thomas sweep over the sites,
+  so its compile time grows with the number of sites.
 
 **The rule on sums.** A site residual may see a sum over the sites only through
 an unknown of another (border) group, never directly — mixing all the sites

@@ -51,7 +51,8 @@ class BlockTridiagonal:
 
     ``method = 'pcr'`` (default) is block parallel cyclic reduction,
     $\lceil \log_2 n \rceil$ steps over all blocks at once; ``'thomas'`` is a
-    sequential block sweep. Neither pivots across blocks; a non-finite result raises
+    sequential block sweep, which a compiled model unrolls over the sites (its
+    compile time grows with ``N``). Neither pivots across blocks; a non-finite result raises
     the recoverable :class:`~neml2.solvers.ConvergenceError`.
 
     Use it alone on a single-group system, or as the ``primary_solver`` of a
