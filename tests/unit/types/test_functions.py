@@ -28,6 +28,9 @@ import pytest
 import torch
 
 from neml2.types import (
+    R2,
+    SR2,
+    WR2,
     Scalar,
     acos,
     asin,
@@ -38,7 +41,7 @@ from neml2.types import (
     tan,
     triu,
 )
-from neml2.types.functions import matmul_3x3
+from neml2.types.functions import matmul_3x3, r2_from_sr2, r2_from_wr2, skew, sym
 from tests.unit._cuda import cpu_and_cuda_coverage
 
 # ---------------------------------------------------------------------------
@@ -100,6 +103,26 @@ def test_matmul_3x3_broadcast_values_and_gradients(device: str) -> None:
         gradients = torch.autograd.grad(result.square().sum(), (a, b))
         torch.testing.assert_close(result, reference, rtol=1e-12, atol=1e-12)
         torch.testing.assert_close(gradients, expected, rtol=1e-12, atol=1e-12)
+
+
+@cpu_and_cuda_coverage
+@pytest.mark.parametrize(
+    ("pack", "wrapper", "base"),
+    [(sym, R2, (3, 3)), (skew, R2, (3, 3)), (r2_from_sr2, SR2, (6,)), (r2_from_wr2, WR2, (3,))],
+    ids=["sym", "skew", "r2_from_sr2", "r2_from_wr2"],
+)
+def test_packing_eager_branch_matches_compiled_branch(device, pack, wrapper, base) -> None:
+    generator = torch.Generator(device=device).manual_seed(5)
+    x = torch.randn(4, 2, *base, dtype=torch.float64, device=device, generator=generator)
+
+    class Pack(torch.nn.Module):
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            return pack(wrapper(x)).data
+
+    # Non-strict export runs the compiled branch in Python; eager must agree bit for bit.
+    eager = Pack()(x)
+    compiled = torch.export.export(Pack(), (x,), strict=False).module()(x)
+    torch.testing.assert_close(eager, compiled, rtol=0.0, atol=0.0)
 
 
 # ---------------------------------------------------------------------------
