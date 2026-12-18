@@ -182,3 +182,25 @@ linearly). The actual stopping batch per scenario is recorded in
 * **Phase changes** (one batch shape happens to fit a cache, the next
   doesn't): the slope reads non-monotonic for a couple points then
   recovers. Same mitigation — the run keeps going.
+
+## Dense against `block_tridiagonal` (`banded_sweep.py`)
+
+`benchmark/banded_sweep.py` measures one Newton iteration of a 1D
+advection-diffusion-reaction step on `N` cells plus a global unknown that sums
+them, with the cells declared `dense` (one direction per cell, `N x N` Jacobian,
+`DenseLU`) or `block_tridiagonal` (3 shared directions, banded Jacobian,
+`BlockTridiagonal`), both under `SchurComplement`. The **build** (residual and
+Jacobian) and the **solve** are timed separately, with their peak device memory,
+on `py-eager`, `py-aoti` (the compiled graphs called from Python) and `cpp-aoti`
+(the whole compiled model, Newton included). A point that runs out of memory is
+recorded as such and the sweep continues.
+
+```bash
+python -m benchmark.banded_sweep --device cuda --sites 60 120 240 480 960 2000 \
+    --batch 1000 10000 --routes py-eager py-aoti cpp-aoti \
+    --memory-fraction 0.7 --output banded.json
+python -m benchmark.banded_sweep --plot banded.json --figure banded.png
+```
+
+`benchmark/fv_block_tridiagonal/model.i` is the same system at 240 cells; like the
+other scenarios it is compile + run smoke-tested by `ctest -L benchmark`.
