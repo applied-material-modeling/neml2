@@ -41,6 +41,7 @@ Coverage:
 
 from __future__ import annotations
 
+import pytest
 import torch
 
 from neml2 import load_string
@@ -264,3 +265,62 @@ def test_composed_v2_without_v_raises():
 
     with pytest.raises(ValueError, match="v2/vh was provided without v"):
         flow(M, h, v2={})
+
+
+@pytest.mark.parametrize("sb", [0, 1, 2])
+def test_apply_action_2_broadcast_matches_per_pair_loop(sb):
+    """``_apply_action_2`` evaluates all seed pairs in one broadcast call. It
+    must match evaluating each ``(k_a, k_b)`` pair separately, including when
+    the tangents carry fewer dynamic-batch axes than the closed-over operands
+    (the unbatched-seed case that SR2Invariant hits in a Normality solve), and
+    with zero, one and two sub-batch axes on the tangents and operands."""
+    from neml2.models.model import _apply_action_2
+    from neml2.types import dev, inner
+
+    torch.manual_seed(0)
+    S = (4, 5)[:sb]
+    N = SR2(torch.rand(B, *S, 6, dtype=torch.float64), sub_batch_ndim=sb)
+    inv_r = Scalar(torch.rand(B, *S, dtype=torch.float64), sub_batch_ndim=sb)
+
+    def action_2(Va: SR2, Vb: SR2) -> Scalar:
+        return inv_r * (1.5 * inner(Va, dev(Vb)) - inner(N, Va) * inner(N, Vb))
+
+    def reference(Va: SR2, Vb: SR2) -> torch.Tensor:
+        rs = [
+            action_2(SR2(Va.data[i], sub_batch_ndim=sb), SR2(Vb.data[j], sub_batch_ndim=sb)).data
+            for i in range(Va.data.shape[0])
+            for j in range(Vb.data.shape[0])
+        ]
+        return torch.stack(rs).reshape(Va.data.shape[0], Vb.data.shape[0], *rs[0].shape)
+
+    def tangent(*lead: int) -> SR2:
+        return SR2(torch.rand(*lead, *S, 6, dtype=torch.float64), sub_batch_ndim=sb)
+
+    unbatched = tangent(6)
+    singleton = tangent(6, 1)
+    batched = tangent(3, B)
+    one = tangent(1, B)
+    for Va, Vb in [
+        (unbatched, unbatched),
+        (unbatched, singleton),
+        (batched, unbatched),
+        (batched, batched),
+        (one, one),
+    ]:
+        out = _apply_action_2(action_2, Va, Vb)
+        ref = reference(Va, Vb)
+        assert isinstance(out, Scalar)
+        assert out.sub_batch_ndim == sb
+        assert out.data.shape == ref.shape
+        torch.testing.assert_close(out.data, ref)
+
+
+def test_apply_action_2_empty_seed_axis_raises():
+    import pytest
+
+    from neml2.models.model import _apply_action_2
+
+    Va = SR2(torch.rand(0, 6, dtype=torch.float64))
+    Vb = SR2(torch.rand(2, 6, dtype=torch.float64))
+    with pytest.raises(ValueError, match="empty seed axis"):
+        _apply_action_2(lambda a, b: a, Va, Vb)

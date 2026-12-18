@@ -1597,13 +1597,12 @@ class Model(nn.Module, ABC):
             bucket[b] = contribution if b not in bucket else bucket[b] + contribution
 
         # g'' · (f'[a], f'[b]) — Hessian action on incoming first-order tangents.
-        # the framework now iterates over each
-        # incoming tangent's leading seed axis (N_a, N_b indices) and hands the
-        # leaf ``action_2`` a single ``(Va_one, Vb_one)`` pair shaped like the
-        # primal (no leading seed dim), so the bilinear can be written in pure
-        # typed-wrapper algebra. The framework restacks the K_a × K_b results
-        # into a single ``(N_a, N_b, *dyn, *sub, *base)`` tangent — this is the
-        # only place that materializes the seed-pair outer; leaves never see it.
+        # ``_apply_action_2`` evaluates the leaf ``action_2`` over every
+        # (N_a, N_b) seed pair in one broadcast call, so the bilinear is written
+        # in pure typed-wrapper algebra as if on one primal-shaped pair, but must
+        # broadcast over extra leading dynamic-batch dims. The result is a single
+        # ``(N_a, N_b, *dyn, *sub, *base)`` tangent — this is the only place that
+        # materializes the seed-pair outer.
         for (input_i, input_j), action_2 in actions_2.items():
             v_i = v.get(renames.get(input_i, input_i), {})
             v_j = v_slot_b.get(renames.get(input_j, input_j), {})
@@ -1676,13 +1675,17 @@ def _apply_action_2(
 ) -> TensorWrapper:
     """Evaluate the leaf's bilinear ``action_2`` over every (k_a, k_b) seed pair.
 
-    The leaf-side ``action_2(Va_one, Vb_one)``
-    receives a single tangent slice per slot — both shaped like the primal
-    (no leading seed dim) — and returns a single typed-wrapper bilinear of
-    the same primal shape. This helper handles the framework side: iterates
-    the ``(N_a, N_b)`` seed-index outer, stitches the results back into the
-    single ``(N_a, N_b, *dyn, *sub, *base)`` typed-wrapper tangent the
-    chain-rule machinery expects.
+    The leaf-side ``action_2(Va, Vb)`` is written as if it received a single
+    tangent slice per slot, shaped like the primal (no leading seed dim), and
+    returns a typed-wrapper bilinear of the same primal shape. It must,
+    however, broadcast over additional leading dynamic-batch dims: this helper
+    calls it once on one seed pair, then once more with ``Va`` carrying
+    ``(N_a, 1, ...)`` and ``Vb`` carrying ``(1, N_b, ...)`` leading seed dims,
+    and reads the ``(N_a, N_b)`` outer off the broadcast result. Elementwise
+    typed-wrapper algebra satisfies this; an action that indexes, reshapes or
+    reduces over the dynamic batch does not. The result is the single
+    ``(N_a, N_b, *dyn, *sub, *base)`` typed-wrapper tangent the chain-rule
+    machinery expects.
 
     Concentrating the seed-outer here is the entire point of the refactor:
     leaves no longer reach into ``.data`` to unsqueeze + broadcast two
@@ -1691,22 +1694,35 @@ def _apply_action_2(
     """
     N_a = int(Va.data.shape[0])
     N_b = int(Vb.data.shape[0])
+    if N_a == 0 or N_b == 0:  # defensive
+        raise ValueError("action_2 evaluated with empty seed axis")
     Va_type, Vb_type = type(Va), type(Vb)
     sb_a, sb_b = Va.sub_batch_ndim, Vb.sub_batch_ndim
-    results: list[TensorWrapper] = []
-    for ka in range(N_a):
-        Va_one = Va_type(Va.data[ka], sub_batch_ndim=sb_a)
-        for kb in range(N_b):
-            Vb_one = Vb_type(Vb.data[kb], sub_batch_ndim=sb_b)
-            results.append(action_2(Va_one, Vb_one))
-    if not results:  # defensive — N_a or N_b == 0
-        raise ValueError("action_2 evaluated with empty seed axis")
-    first = results[0]
+    # One seed pair gives the per-pair result shape. Its dynamic-batch rank is
+    # the max over both tangents and everything the action closes over.
+    first = action_2(
+        Va_type(Va.data[0], sub_batch_ndim=sb_a), Vb_type(Vb.data[0], sub_batch_ndim=sb_b)
+    )
     out_type = type(first)
     out_sb = first.sub_batch_ndim
-    stacked = torch.stack([r.data for r in results], dim=0)
-    stacked = stacked.reshape(N_a, N_b, *first.data.shape)
-    return out_type(stacked, sub_batch_ndim=out_sb)
+    if N_a * N_b == 1:
+        return out_type(first.data.reshape(1, 1, *first.data.shape), sub_batch_ndim=out_sb)
+    # Evaluate every remaining pair in one broadcast call rather than N_a * N_b
+    # Python-level calls (each a handful of tiny kernel launches). The seed axes
+    # sit left of a dynamic-batch region padded to the per-pair result's rank,
+    # so they cannot misalign against closed-over operands of higher rank.
+    dyn = first.data.ndim - out_sb - out_type.BASE_NDIM
+
+    def _seeded(V: TensorWrapper, sb: int, seed_shape: tuple[int, int]) -> torch.Tensor:
+        pad = dyn - (V.data.ndim - 1 - sb - type(V).BASE_NDIM)
+        return V.data.reshape(*seed_shape, *(1,) * max(pad, 0), *V.data.shape[1:])
+
+    out = action_2(
+        Va_type(_seeded(Va, sb_a, (N_a, 1)), sub_batch_ndim=sb_a),
+        Vb_type(_seeded(Vb, sb_b, (1, N_b)), sub_batch_ndim=sb_b),
+    )
+    data = out.data.broadcast_to(N_a, N_b, *first.data.shape).contiguous()
+    return out_type(data, sub_batch_ndim=out_sb)
 
 
 def _retag_to_output(contribution: TensorWrapper, output: TensorWrapper) -> TensorWrapper:
