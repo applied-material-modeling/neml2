@@ -28,6 +28,7 @@
 - :mod:`._exceptions` -- :class:`ConvergenceError` (recoverable solve failure).
 - :mod:`.dense_lu` -- :class:`DenseLU`.
 - :mod:`.schur_complement` -- :class:`SchurComplement`.
+- :mod:`.block_tridiagonal` -- :class:`BlockTridiagonal` (banded site groups).
 - :mod:`.gmres` -- :class:`GMRES` (matrix-free iterative).
 - :mod:`.bicgstab` -- :class:`BiCGStab` (matrix-free iterative).
 - :mod:`.newton` -- :class:`Newton`.
@@ -39,6 +40,7 @@ from ._exceptions import ConvergenceError
 from ._lu_cache import LUCache
 from ._result import NonlinearResult, RetCode
 from .bicgstab import BiCGStab
+from .block_tridiagonal import BlockTridiagonal
 from .dense_lu import DenseLU
 from .gmres import GMRES
 from .newton import Newton
@@ -59,6 +61,7 @@ __all__ = [
     "DenseLU",
     "LUCache",
     "SchurComplement",
+    "BlockTridiagonal",
     "Preconditioner",
     "NoPreconditioner",
     "JacobiPreconditioner",
