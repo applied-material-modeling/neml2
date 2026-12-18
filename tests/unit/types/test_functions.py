@@ -138,6 +138,7 @@ def test_matvec_3x3_broadcast_values_and_gradients(device: str) -> None:
         torch.testing.assert_close(gradients, expected, rtol=1e-12, atol=1e-12)
 
 
+@cpu_and_cuda_coverage
 @pytest.mark.parametrize(
     ("pack", "wrapper", "base"),
     [(sym, R2, (3, 3)), (skew, R2, (3, 3)), (r2_from_sr2, SR2, (6,)), (r2_from_wr2, WR2, (3,))],
