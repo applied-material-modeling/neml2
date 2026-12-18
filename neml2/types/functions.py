@@ -1965,10 +1965,15 @@ def matvec_3x3(m: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
     Used by :func:`jvp_compose` (orientation Newton step's chain
     rule) and any other ``(3, 3) · (3,)`` site. For per-orientation-
     seed scenarios this is on the bottleneck path; the same
-    device-dispatched approach as :func:`matmul_3x3` applies.
+    device-dispatched approach as :func:`matmul_3x3` applies, including
+    its **eager CUDA** branch: one broadcast product with the columns
+    added in contraction order, three launches instead of sixteen.
     """
     if m.device.type != "cuda":
         return (m @ v.unsqueeze(-1)).squeeze(-1)
+    if not torch.compiler.is_compiling():
+        p = m * v.unsqueeze(-2)
+        return (p[..., 0] + p[..., 1]) + p[..., 2]
     m00, m01, m02 = m[..., 0, 0], m[..., 0, 1], m[..., 0, 2]
     m10, m11, m12 = m[..., 1, 0], m[..., 1, 1], m[..., 1, 2]
     m20, m21, m22 = m[..., 2, 0], m[..., 2, 1], m[..., 2, 2]
