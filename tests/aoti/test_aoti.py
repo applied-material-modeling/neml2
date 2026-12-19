@@ -1008,6 +1008,24 @@ def test_load_model_dtype_threads_to_leaf(tmp_path: Path):
         neml2.load_model(str(stub), "model", device="cpu", dtype="float32")
 
 
+def test_float32_artifact_computes_in_float32(tmp_path: Path):
+    """A float32 artifact is traced in float32: its baked constants and outputs are
+    float32 and match the float64 eager run. Before, the export traced in float64
+    whatever ``dtype`` was asked for and the runtime fed float32 buffers to float64
+    kernels, so the outputs were garbage."""
+    from neml2.aoti import Model as AOTIModel
+    from neml2.cli.aoti_export import export_model_for_aoti
+    from neml2.eager import _EagerModel
+
+    src = _SCENARIO_DIR / "forward_sub_batch" / "model.i"
+    export_model_for_aoti(src, "model", tmp_path / "art", device="cpu", dtype="float32")
+    strain = torch.randn(3, 5, 6, generator=torch.Generator().manual_seed(0), dtype=torch.float64)
+    ref = _EagerModel(str(src), "model").forward({"strain": strain})["stress"]
+    out = AOTIModel(str(tmp_path / "art"), "cpu", "float32").forward({"strain": strain.float()})
+    assert out["stress"].dtype == torch.float32
+    torch.testing.assert_close(out["stress"].double(), ref, rtol=1e-5, atol=1e-5)
+
+
 def test_stub_artifact_bundle_is_relocatable(tmp_path: Path):
     """The stub records a **stub-relative** ``artifact_path``, so moving the stub
     and its artifact folder together to a new location still loads -- a portable
