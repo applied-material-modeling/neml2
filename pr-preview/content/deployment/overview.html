@@ -344,6 +344,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../generated/syntax/Solvers/index.html">Solvers</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/syntax/Solvers/BiCGStab.html">BiCGStab</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/syntax/Solvers/BlockJacobiPreconditioner.html">BlockJacobiPreconditioner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/syntax/Solvers/BlockTridiagonal.html">BlockTridiagonal</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/syntax/Solvers/DenseLU.html">DenseLU</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/syntax/Solvers/FullPreconditioner.html">FullPreconditioner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/syntax/Solvers/GMRES.html">GMRES</a></li>
@@ -465,7 +466,7 @@ names one or more models. The minimal example referenced throughout lives at
 <figure class="align-center" id="id2">
 <img alt="The six NEML2 evaluation routes as a host × mode matrix" src="../../_images/neml2_evaluation_routes.svg" />
 <figcaption>
-<p><span class="caption-number">Fig. 1 </span><span class="caption-text">The six routes by host (Python / C++) and mode (eager / <code class="docutils literal notranslate"><span class="pre">torch.compile</span></code> / AOTI).
+<p><span class="caption-number">Fig. 2 </span><span class="caption-text">The six routes by host (Python / C++) and mode (eager / <code class="docutils literal notranslate"><span class="pre">torch.compile</span></code> / AOTI).
 A model is authored once in Python; the empty cell is real (there is no in-process
 <code class="docutils literal notranslate"><span class="pre">torch.compile</span></code> route in C++).</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
 </figcaption>
@@ -559,6 +560,10 @@ chain rule that backs <code class="docutils literal notranslate"><span class="pr
 <code class="docutils literal notranslate"><span class="pre">cpp-dispatch</span></code>) return only the <code class="docutils literal notranslate"><span class="pre">(output,</span> <span class="pre">parameter)</span></code> pairs whose graphs were
 compiled in — promote the parameter with <code class="docutils literal notranslate"><span class="pre">-p</span> <span class="pre">NAME</span></code> and request the pair with
 <code class="docutils literal notranslate"><span class="pre">-d</span> <span class="pre">OUT:NAME</span></code> at <code class="docutils literal notranslate"><span class="pre">neml2-compile</span></code> time (see <a class="reference internal" href="../references/aoti_packages.html#aoti-packages"><span class="std std-ref">AOTI packages</span></a>).</p>
+<p><strong>Banded equation systems.</strong> A system with a <code class="docutils literal notranslate"><span class="pre">block_tridiagonal</span></code> group
+(<a class="reference internal" href="../references/solvers.html#solvers-banded-sites"><span class="std std-ref">Unknowns on one site axis: block_tridiagonal</span></a>) runs on all six routes. Its <code class="docutils literal notranslate"><span class="pre">check_structure</span></code> probe
+runs only where the model is evaluated eagerly (<code class="docutils literal notranslate"><span class="pre">py-eager</span></code>, <code class="docutils literal notranslate"><span class="pre">cpp-eager</span></code>); the compiled
+routes ignore it.</p>
 <p><strong>Parameter values at runtime.</strong> All six routes also share a parameter
 read/write surface: <code class="docutils literal notranslate"><span class="pre">named_parameters()</span></code> returns the current values, and
 <code class="docutils literal notranslate"><span class="pre">set_parameter(name,</span> <span class="pre">value)</span></code> updates one in place (a <code class="docutils literal notranslate"><span class="pre">torch.no_grad</span></code> copy on the

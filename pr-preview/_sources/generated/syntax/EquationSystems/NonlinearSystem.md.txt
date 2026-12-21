@@ -17,5 +17,11 @@ A nonlinear system defined by a Model.
 : Ordering and grouping of residual variables. Each inner list defines one variable group.
 
 `structure` &mdash; `list`
-: Per-group SubBatchStructure ('block' or 'dense'). One token per group, in group order. Mirrors v2's `istructure = 'BLOCK DENSE'`. BLOCK preserves sub_batch axes as intmd dims on the per-group assembled tensor (per-grain / per-cell / per-bin independence stays compact). DENSE folds sub_batch into base. Defaults to all 'dense' when omitted.
+: Per-group SubBatchStructure ('block' or 'dense'). One token per group, in group order. Mirrors v2's `istructure = 'BLOCK DENSE'`. BLOCK preserves sub_batch axes as intmd dims on the per-group assembled tensor (per-grain / per-cell / per-bin independence stays compact). DENSE folds sub_batch into base. BLOCK_TRIDIAGONAL is a block group on one ordered site axis whose residuals couple each site only to its neighbours within `half_bandwidth`; its Jacobian is built with 2p+1 shared directions per site component and stored banded. Defaults to all 'dense' when omitted.
+
+`check_structure` &mdash; `bool` &middot; default `False`
+: Eager runtimes only: before each nonlinear solve, push one random direction through the model and compare it with the product of the stored block_tridiagonal pieces; raise if they differ (a stencil wider than `half_bandwidth`, or a site residual that reaches a sum over the sites without a border unknown). Costs one extra model evaluation per solve. Ignored by the compiled routes.
+
+`half_bandwidth` &mdash; `list`
+: Per-group half bandwidth p of a 'block_tridiagonal' group (the residual of site i may depend on sites i-p..i+p). One integer per group, in group order; ignored for 'block' and 'dense' groups. Defaults to 1.
 

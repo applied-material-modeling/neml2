@@ -8,6 +8,7 @@ All registered `[Solvers]` types, grouped by their location in the source tree a
 
 BiCGStab
 BlockJacobiPreconditioner
+BlockTridiagonal
 DenseLU
 FullPreconditioner
 GMRES

@@ -344,6 +344,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../generated/syntax/Solvers/index.html">Solvers</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/syntax/Solvers/BiCGStab.html">BiCGStab</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/syntax/Solvers/BlockJacobiPreconditioner.html">BlockJacobiPreconditioner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/syntax/Solvers/BlockTridiagonal.html">BlockTridiagonal</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/syntax/Solvers/DenseLU.html">DenseLU</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/syntax/Solvers/FullPreconditioner.html">FullPreconditioner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/syntax/Solvers/GMRES.html">GMRES</a></li>
@@ -405,6 +406,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#nonlinear-solvers">Nonlinear solvers</a></li>
 <li><a class="reference internal" href="#linear-solvers">Linear solvers</a><ul>
 <li><a class="reference internal" href="#preconditioners">Preconditioners</a></li>
+<li><a class="reference internal" href="#unknowns-on-one-site-axis-block-tridiagonal">Unknowns on one site axis: <code class="docutils literal notranslate"><span class="pre">block_tridiagonal</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#derivative-sensitivity-solvers">Derivative (sensitivity) solvers</a></li>
@@ -494,6 +496,12 @@ stress return).</p></li>
 coupled to a global unknown). It inverts the primary block and solves the
 Schur complement, each with its own nested linear solver (<code class="docutils literal notranslate"><span class="pre">primary_solver</span></code> /
 <code class="docutils literal notranslate"><span class="pre">schur_solver</span></code>).</p></li>
+<li><p><a class="reference internal" href="../../generated/syntax/Solvers/BlockTridiagonal.html#solvers-blocktridiagonal"><span class="std std-ref">BlockTridiagonal</span></a> — the solver of a <code class="docutils literal notranslate"><span class="pre">block_tridiagonal</span></code> group:
+unknowns on one ordered site axis (finite-volume cells, size bins) whose
+residuals couple each site only to its near neighbours. See
+<a class="reference internal" href="#solvers-banded-sites"><span class="std std-ref">Unknowns on one site axis: block_tridiagonal</span></a> below. Use it alone for a single-group system, or as
+the <code class="docutils literal notranslate"><span class="pre">primary_solver</span></code> of a <code class="docutils literal notranslate"><span class="pre">SchurComplement</span></code> when a few shared unknowns couple
+to all the sites.</p></li>
 </ul>
 <p><strong>Matrix-free iterative</strong> — never assemble <span class="math notranslate nohighlight">\(J\)</span>; apply <span class="math notranslate nohighlight">\(J\,v\)</span> directly:</p>
 <ul class="simple">
@@ -515,6 +523,83 @@ that clusters the spectrum and cuts the iteration count. Each is an authored
 The <code class="docutils literal notranslate"><span class="pre">cache_strategy</span></code> field governs how often the preconditioner is rebuilt
 across Newton iterations — <code class="docutils literal notranslate"><span class="pre">none</span></code> (every step), <code class="docutils literal notranslate"><span class="pre">chord</span></code> (build once, reuse), or
 <code class="docutils literal notranslate"><span class="pre">max_its</span></code> (rebuild when a solve exceeds <code class="docutils literal notranslate"><span class="pre">cache_max_its</span></code> iterations).</p>
+</section>
+<section id="unknowns-on-one-site-axis-block-tridiagonal">
+<span id="solvers-banded-sites"></span><h3>Unknowns on one site axis: <code class="docutils literal notranslate"><span class="pre">block_tridiagonal</span></code><a class="headerlink" href="#unknowns-on-one-site-axis-block-tridiagonal" title="Link to this heading">#</a></h3>
+<p>A finite-volume model on <span class="math notranslate nohighlight">\(N\)</span> cells, or a population balance (KWN) on <span class="math notranslate nohighlight">\(N\)</span> size
+bins, has a site axis: the residual of site <span class="math notranslate nohighlight">\(i\)</span> depends only on the sites
+<span class="math notranslate nohighlight">\(i-p, \dots, i+p\)</span>, because a cell changes only through the fluxes at its edges.
+Its Jacobian is <strong>banded</strong> with half bandwidth <span class="math notranslate nohighlight">\(p\)</span> (tridiagonal for <span class="math notranslate nohighlight">\(p = 1\)</span>).
+Declaring the site group dense ignores that: the Jacobian is built with one
+direction per site and stored as <span class="math notranslate nohighlight">\(N \times N\)</span> per batch entry, so its memory grows
+as <span class="math notranslate nohighlight">\(N^2\)</span> and the build, not the factorization, dominates. At the batch sizes of a
+finite element run (one size distribution per quadrature point) this limits the
+number of sites to a few hundred.</p>
+<p>Declaring the group <code class="docutils literal notranslate"><span class="pre">block_tridiagonal</span></code> uses the band instead:</p>
+<div class="highlight-ini notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">[EquationSystems]</span>
+</span><span data-line="2"><span class="w">  </span><span class="k">[eq_sys]</span>
+</span><span data-line="3"><span class="w">    </span><span class="na">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">NonlinearSystem</span>
+</span><span data-line="4"><span class="w">    </span><span class="na">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">'implicit_rate'</span>
+</span><span data-line="5"><span class="w">    </span><span class="na">unknowns</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">'number_density ; vf'</span>
+</span><span data-line="6"><span class="w">    </span><span class="na">residuals</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">'number_density_residual ; vf_residual'</span>
+</span><span data-line="7"><span class="w">    </span><span class="na">structure</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">'block_tridiagonal dense'</span>
+</span><span data-line="8"><span class="w">    </span><span class="na">half_bandwidth</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">'1 0'</span><span class="w">      </span><span class="c1"># optional, default 1</span>
+</span><span data-line="9"><span class="w">  </span><span class="k">[]</span>
+</span><span data-line="10"><span class="k">[]</span>
+</span><span data-line="11"><span class="k">[Solvers]</span>
+</span><span data-line="12"><span class="w">  </span><span class="k">[newton]</span>
+</span><span data-line="13"><span class="w">    </span><span class="na">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">Newton</span>
+</span><span data-line="14"><span class="w">    </span><span class="na">linear_solver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">'schur'</span>
+</span><span data-line="15"><span class="w">  </span><span class="k">[]</span>
+</span><span data-line="16"><span class="w">  </span><span class="k">[schur]</span>
+</span><span data-line="17"><span class="w">    </span><span class="na">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">SchurComplement</span>
+</span><span data-line="18"><span class="w">    </span><span class="na">primary_solver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">'bins'</span>
+</span><span data-line="19"><span class="w">    </span><span class="na">schur_solver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">'lu'</span>
+</span><span data-line="20"><span class="w">  </span><span class="k">[]</span>
+</span><span data-line="21"><span class="w">  </span><span class="k">[bins]</span>
+</span><span data-line="22"><span class="w">    </span><span class="na">type = BlockTridiagonal     # method</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">'pcr'</span><span class="w"> </span><span class="na">(default) or 'thomas'</span>
+</span><span data-line="23"><span class="w">  </span><span class="k">[]</span>
+</span><span data-line="24"><span class="w">  </span><span class="k">[lu]</span>
+</span><span data-line="25"><span class="w">    </span><span class="na">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">DenseLU</span>
+</span><span data-line="26"><span class="w">  </span><span class="k">[]</span>
+</span><span data-line="27"><span class="k">[]</span>
+</span></pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>Shared directions.</strong> Because site <span class="math notranslate nohighlight">\(i\)</span> sees only <span class="math notranslate nohighlight">\(2p+1\)</span> sites, <span class="math notranslate nohighlight">\(2p+1\)</span>
+directions per unknown component recover the band exactly: direction <span class="math notranslate nohighlight">\(k\)</span> moves
+every site <span class="math notranslate nohighlight">\(j\)</span> with <span class="math notranslate nohighlight">\(j \bmod (2p+1) = k\)</span>, and each row picks up exactly one site
+of its stencil. The build costs <span class="math notranslate nohighlight">\(2p+1\)</span> directions instead of <span class="math notranslate nohighlight">\(N\)</span>, and the
+models are unchanged.</p></li>
+<li><p><strong>Storage.</strong> The block of the group with itself is stored as
+<span class="math notranslate nohighlight">\((\ldots, N, 2p+1, m, m)\)</span> (<span class="math notranslate nohighlight">\(m\)</span> unknown components per site); its blocks against
+other groups are stored as for a <code class="docutils literal notranslate"><span class="pre">block</span></code> group.</p></li>
+<li><p><strong>Solve.</strong> Grouping <span class="math notranslate nohighlight">\(p\)</span> sites per block makes the band block tridiagonal.
+<a class="reference internal" href="../../generated/syntax/Solvers/BlockTridiagonal.html#solvers-blocktridiagonal"><span class="std std-ref">BlockTridiagonal</span></a> solves it by block parallel cyclic reduction
+(<span class="math notranslate nohighlight">\(\lceil \log_2 n \rceil\)</span> steps over all blocks at once) or block Thomas. Prefer
+PCR for compiled models: <code class="docutils literal notranslate"><span class="pre">neml2-compile</span></code> unrolls the Thomas sweep over the sites,
+so its compile time grows with the number of sites.</p></li>
+</ul>
+<p><strong>The rule on sums.</strong> A site residual may see a sum over the sites only through
+an unknown of another (border) group, never directly — mixing all the sites
+breaks the shared directions. The volume fraction of a KWN model,
+<span class="math notranslate nohighlight">\(f = \sum_i w_i\,n_i\)</span>, is such a sum: make it an unknown in a <code class="docutils literal notranslate"><span class="pre">dense</span></code> group with
+its own residual <span class="math notranslate nohighlight">\(f - \sum_i w_i n_i = 0\)</span>, as above, and let the bin residuals
+read <span class="math notranslate nohighlight">\(f\)</span>. The crystal-plasticity Taylor model follows the same rule: a grain
+residual sees the global unknowns, not the average over grains.</p>
+<p><strong>Checking it.</strong> Neither the stencil width nor the rule on sums is detected
+automatically. <code class="docutils literal notranslate"><span class="pre">check_structure</span> <span class="pre">=</span> <span class="pre">true</span></code> on the system pushes one random
+direction through the model before each eager solve and compares it with the
+product of the stored pieces; a stencil wider than <code class="docutils literal notranslate"><span class="pre">half_bandwidth</span></code> or a direct
+sum over the sites raises an error. It costs one extra model evaluation per
+solve and is ignored by the compiled routes, so use it while setting a model up.</p>
+<p><strong>Limits.</strong> One site axis per variable; all <code class="docutils literal notranslate"><span class="pre">block_tridiagonal</span></code> groups of a system
+share one <code class="docutils literal notranslate"><span class="pre">half_bandwidth</span></code>, and a system cannot mix <code class="docutils literal notranslate"><span class="pre">block</span></code> and
+<code class="docutils literal notranslate"><span class="pre">block_tridiagonal</span></code> groups. No pivoting across blocks: the diagonal blocks must
+stay invertible during the elimination (a non-finite result raises the
+recoverable <code class="docutils literal notranslate"><span class="pre">ConvergenceError</span></code>). No periodic ends. <code class="docutils literal notranslate"><span class="pre">DenseLU</span></code> and the iterative
+solvers refuse a <code class="docutils literal notranslate"><span class="pre">block_tridiagonal</span></code> group, and the pyzag adapter does not
+support it yet.</p>
 </section>
 </section>
 <section id="derivative-sensitivity-solvers">

@@ -344,6 +344,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../Solvers/index.html">Solvers</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../Solvers/BiCGStab.html">BiCGStab</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Solvers/BlockJacobiPreconditioner.html">BlockJacobiPreconditioner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../Solvers/BlockTridiagonal.html">BlockTridiagonal</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Solvers/DenseLU.html">DenseLU</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Solvers/FullPreconditioner.html">FullPreconditioner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../Solvers/GMRES.html">GMRES</a></li>
@@ -454,7 +455,11 @@ data-aria-dark="Switch to auto color mode">
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">residuals</span></code> — <code class="docutils literal notranslate"><span class="pre">list</span></code></dt><dd><p>Ordering and grouping of residual variables. Each inner list defines one variable group.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">structure</span></code> — <code class="docutils literal notranslate"><span class="pre">list</span></code></dt><dd><p>Per-group SubBatchStructure (‘block’ or ‘dense’). One token per group, in group order. Mirrors v2’s <code class="docutils literal notranslate"><span class="pre">istructure</span> <span class="pre">=</span> <span class="pre">'BLOCK</span> <span class="pre">DENSE'</span></code>. BLOCK preserves sub_batch axes as intmd dims on the per-group assembled tensor (per-grain / per-cell / per-bin independence stays compact). DENSE folds sub_batch into base. Defaults to all ‘dense’ when omitted.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">structure</span></code> — <code class="docutils literal notranslate"><span class="pre">list</span></code></dt><dd><p>Per-group SubBatchStructure (‘block’ or ‘dense’). One token per group, in group order. Mirrors v2’s <code class="docutils literal notranslate"><span class="pre">istructure</span> <span class="pre">=</span> <span class="pre">'BLOCK</span> <span class="pre">DENSE'</span></code>. BLOCK preserves sub_batch axes as intmd dims on the per-group assembled tensor (per-grain / per-cell / per-bin independence stays compact). DENSE folds sub_batch into base. BLOCK_TRIDIAGONAL is a block group on one ordered site axis whose residuals couple each site only to its neighbours within <code class="docutils literal notranslate"><span class="pre">half_bandwidth</span></code>; its Jacobian is built with 2p+1 shared directions per site component and stored banded. Defaults to all ‘dense’ when omitted.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">check_structure</span></code> — <code class="docutils literal notranslate"><span class="pre">bool</span></code> · default <code class="docutils literal notranslate"><span class="pre">False</span></code></dt><dd><p>Eager runtimes only: before each nonlinear solve, push one random direction through the model and compare it with the product of the stored block_tridiagonal pieces; raise if they differ (a stencil wider than <code class="docutils literal notranslate"><span class="pre">half_bandwidth</span></code>, or a site residual that reaches a sum over the sites without a border unknown). Costs one extra model evaluation per solve. Ignored by the compiled routes.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">half_bandwidth</span></code> — <code class="docutils literal notranslate"><span class="pre">list</span></code></dt><dd><p>Per-group half bandwidth p of a ‘block_tridiagonal’ group (the residual of site i may depend on sites i-p…i+p). One integer per group, in group order; ignored for ‘block’ and ‘dense’ groups. Defaults to 1.</p>
 </dd>
 </dl>
 </section>

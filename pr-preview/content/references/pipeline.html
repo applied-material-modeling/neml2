@@ -344,6 +344,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../generated/syntax/Solvers/index.html">Solvers</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/syntax/Solvers/BiCGStab.html">BiCGStab</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/syntax/Solvers/BlockJacobiPreconditioner.html">BlockJacobiPreconditioner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../generated/syntax/Solvers/BlockTridiagonal.html">BlockTridiagonal</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/syntax/Solvers/DenseLU.html">DenseLU</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/syntax/Solvers/FullPreconditioner.html">FullPreconditioner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../generated/syntax/Solvers/GMRES.html">GMRES</a></li>
@@ -453,7 +454,7 @@ to <em>use</em> a compiled model should start with
 <figure class="align-center" id="id1">
 <img alt="The neml2-compile pipeline — the export and stub-emission subsystems" src="../../_images/neml2_compile_pipeline.svg" />
 <figcaption>
-<p><span class="caption-number">Fig. 2 </span><span class="caption-text">What <code class="docutils literal notranslate"><span class="pre">neml2-compile</span></code> does end to end: the <code class="docutils literal notranslate"><span class="pre">export_model_for_aoti</span></code> subsystem
+<p><span class="caption-number">Fig. 3 </span><span class="caption-text">What <code class="docutils literal notranslate"><span class="pre">neml2-compile</span></code> does end to end: the <code class="docutils literal notranslate"><span class="pre">export_model_for_aoti</span></code> subsystem
 (seven stages) lowers the live model into <code class="docutils literal notranslate"><span class="pre">.pt2</span></code> graphs plus a metadata JSON,
 while <code class="docutils literal notranslate"><span class="pre">emit_aoti_stub</span></code> rewrites the HIT file into an <code class="docutils literal notranslate"><span class="pre">AOTIModel</span></code> shim — the two
 branches converging at load time on <code class="docutils literal notranslate"><span class="pre">neml2::aoti::Model</span></code>.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>

@@ -344,6 +344,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../../generated/syntax/Solvers/index.html">Solvers</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Solvers/BiCGStab.html">BiCGStab</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Solvers/BlockJacobiPreconditioner.html">BlockJacobiPreconditioner</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Solvers/BlockTridiagonal.html">BlockTridiagonal</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Solvers/DenseLU.html">DenseLU</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Solvers/FullPreconditioner.html">FullPreconditioner</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Solvers/GMRES.html">GMRES</a></li>
@@ -410,6 +411,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#matrix-solute-concentrations">Matrix solute concentrations</a></li>
 <li><a class="reference internal" href="#mean-radius-and-number-density">Mean radius and number density</a></li>
 <li><a class="reference internal" href="#final-size-distributions">Final size distributions</a></li>
+<li><a class="reference internal" href="#scaling-up-for-finite-element-simulations">Scaling up for finite element simulations</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -564,7 +566,7 @@ the GPU when one is available; we work in double precision throughout.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">Running on cpu
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">Running on cuda:0
 </span></pre></div>
 </div>
 </div>
@@ -730,7 +732,7 @@ its seed level over this window.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="../../../_images/13cebe1e175d950219f603f819ea7e94f774bbacae7bd74cf363154ddd90daa5.png" src="../../../_images/13cebe1e175d950219f603f819ea7e94f774bbacae7bd74cf363154ddd90daa5.png" />
+<img alt="../../../_images/451a47e5c9f279c5f8a248ef6b203fbe6ab42299e7c6c9df6d988c137a68b89d.png" src="../../../_images/451a47e5c9f279c5f8a248ef6b203fbe6ab42299e7c6c9df6d988c137a68b89d.png" />
 </div>
 </div>
 </section>
@@ -758,7 +760,7 @@ because the Mo-free carbide takes up volume while Laves stays at its seed level.
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="../../../_images/c90dc87f788a015aab8ee8ec45e14cf7c34578d02f64d59df3d37c47447121ad.png" src="../../../_images/c90dc87f788a015aab8ee8ec45e14cf7c34578d02f64d59df3d37c47447121ad.png" />
+<img alt="../../../_images/0a9c789f64ce44ebfdb8038e037cfaf2ff8a78c4c5b04757f27a387c2a683608.png" src="../../../_images/0a9c789f64ce44ebfdb8038e037cfaf2ff8a78c4c5b04757f27a387c2a683608.png" />
 </div>
 </div>
 </section>
@@ -797,7 +799,7 @@ then level off. Higher temperatures end with fewer, larger carbides.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="../../../_images/1a110414852d454143377a397cfa985498a533738add1ddb0bf97c563c4fbea3.png" src="../../../_images/1a110414852d454143377a397cfa985498a533738add1ddb0bf97c563c4fbea3.png" />
+<img alt="../../../_images/f2636ff97f5c2f9bac5ecc5b73175dd5df4702df04cfd535a197fd0b63763a7f.png" src="../../../_images/f2636ff97f5c2f9bac5ecc5b73175dd5df4702df04cfd535a197fd0b63763a7f.png" />
 </div>
 </div>
 </section>
@@ -823,9 +825,289 @@ entering there. Laves is still close to its tiny seed.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="../../../_images/c05f7c11a010d253e1a704cceb4ac0f9100eb57241a17e0ed44be04245c1822a.png" src="../../../_images/c05f7c11a010d253e1a704cceb4ac0f9100eb57241a17e0ed44be04245c1822a.png" />
+<img alt="../../../_images/44821758c1d75e0d2d65549c2320816cb709bdcef7209d4f3387a854ff463878.png" src="../../../_images/44821758c1d75e0d2d65549c2320816cb709bdcef7209d4f3387a854ff463878.png" />
 </div>
 </div>
+</section>
+<section id="scaling-up-for-finite-element-simulations">
+<h2>Scaling up for finite element simulations<a class="headerlink" href="#scaling-up-for-finite-element-simulations" title="Link to this heading">#</a></h2>
+<p>Because the bins above form a dense group, NEML2 builds the Jacobian of the
+population balance with one direction per bin and stores it as a full matrix, so its
+memory grows with the square of the number of bins. In a finite element simulation,
+however, every quadrature point carries its own size distributions, and the batch is
+the number of quadrature points rather than four temperatures; the full matrix then
+limits how many bins and points fit on a device. To address this, we use the fact
+that a bin exchanges precipitates only with its two neighbours, through the fluxes
+at its edges, so the Jacobian is tridiagonal. Declaring the bins a
+<code class="docutils literal notranslate"><span class="pre">block_tridiagonal</span></code> group (<a class="reference internal" href="../../references/solvers.html#solvers-banded-sites"><span class="std std-ref">Unknowns on one site axis: block_tridiagonal</span></a>) therefore builds the Jacobian
+from three directions per phase and solves it by block cyclic reduction.</p>
+<p>Here is the example input, <code class="docutils literal notranslate"><span class="pre">precipitation_316h_block_tridiagonal.i</span></code>. Since the
+volume fractions are sums over all bins, they become unknowns with the residuals
+<span class="math notranslate nohighlight">\(f - \sum_i w_i n_i = 0\)</span> in a second, dense group, and <code class="docutils literal notranslate"><span class="pre">SchurComplement</span></code> eliminates
+the bins. The blocks below are new or changed; the rest of the file matches
+<code class="docutils literal notranslate"><span class="pre">precipitation_316h.i</span></code>.</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">[EquationSystems]
+</span><span data-line="2">  [eq_sys]
+</span><span data-line="3">    type = NonlinearSystem
+</span><span data-line="4">    model = 'implicit_rate'
+</span><span data-line="5">    unknowns = 'number_density_C number_density_L; vf_C vf_L'
+</span><span data-line="6">    residuals = 'number_density_C_residual number_density_L_residual; vf_C_residual vf_L_residual'
+</span><span data-line="7">    structure = 'block_tridiagonal dense'
+</span><span data-line="8">  []
+</span><span data-line="9">[]
+</span><span data-line="10">
+</span><span data-line="11">[Solvers]
+</span><span data-line="12">  [newton]
+</span><span data-line="13">    type = NewtonWithLineSearch
+</span><span data-line="14">    linear_solver = 'schur'
+</span><span data-line="15">    ...
+</span><span data-line="16">  []
+</span><span data-line="17">  [bins]
+</span><span data-line="18">    type = BlockTridiagonal
+</span><span data-line="19">  []
+</span><span data-line="20">  [schur]
+</span><span data-line="21">    type = SchurComplement
+</span><span data-line="22">    primary_solver = 'bins'
+</span><span data-line="23">    schur_solver = 'lu'
+</span><span data-line="24">  []
+</span><span data-line="25">[]
+</span><span data-line="26">
+</span><span data-line="27">[Models]
+</span><span data-line="28">  [vol_fraction_C]
+</span><span data-line="29">    ...
+</span><span data-line="30">    volume_fraction = 'vf_C_bins'
+</span><span data-line="31">  []
+</span><span data-line="32">  [vf_C_residual]
+</span><span data-line="33">    type = ScalarLinearCombination
+</span><span data-line="34">    from = 'vf_C vf_C_bins'
+</span><span data-line="35">    to = 'vf_C_residual'
+</span><span data-line="36">    weights = '1 -1'
+</span><span data-line="37">  []
+</span><span data-line="38">  # vol_fraction_L and vf_L_residual likewise
+</span><span data-line="39">[]
+</span></pre></div>
+</div>
+<p>In addition, the two residuals join <code class="docutils literal notranslate"><span class="pre">implicit_rate</span></code>, the predictor extrapolates
+<code class="docutils literal notranslate"><span class="pre">vf_C</span></code> and <code class="docutils literal notranslate"><span class="pre">vf_L</span></code> as well, and the outer <code class="docutils literal notranslate"><span class="pre">model</span></code> takes the volume fractions from
+the solve. With these changes, we rerun the same history; the banded model also
+takes the previous volume fractions as inputs.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">model_b</span> <span class="o">=</span> <span class="n">neml2</span><span class="o">.</span><span class="n">load_model</span><span class="p">(</span><span class="s2">"precipitation_316h_block_tridiagonal.i"</span><span class="p">,</span> <span class="s2">"model"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">out_names_b</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">model_b</span><span class="o">.</span><span class="n">output_spec</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
+</span><span data-line="3">
+</span><span data-line="4">
+</span><span data-line="5"><span class="k">def</span><span class="w"> </span><span class="nf">advance_b</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">t0</span><span class="p">,</span> <span class="n">t1</span><span class="p">,</span> <span class="n">max_halvings</span><span class="o">=</span><span class="mi">8</span><span class="p">):</span>
+</span><span data-line="6"><span class="w">    </span><span class="sd">"""`advance` for the banded model."""</span>
+</span><span data-line="7">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="8">        <span class="c1"># input_spec order: T, number_density_C~1, t, t~1, number_density_L~1, vf_C~1, vf_L~1</span>
+</span><span data-line="9">        <span class="n">outs</span> <span class="o">=</span> <span class="n">model_b</span><span class="p">(</span>
+</span><span data-line="10">            <span class="n">T</span><span class="p">,</span>
+</span><span data-line="11">            <span class="n">prev</span><span class="p">[</span><span class="s2">"number_density_C"</span><span class="p">],</span>
+</span><span data-line="12">            <span class="n">Scalar</span><span class="p">(</span><span class="n">t1</span><span class="o">.</span><span class="n">clone</span><span class="p">()),</span>
+</span><span data-line="13">            <span class="n">Scalar</span><span class="p">(</span><span class="n">t0</span><span class="o">.</span><span class="n">clone</span><span class="p">()),</span>
+</span><span data-line="14">            <span class="n">prev</span><span class="p">[</span><span class="s2">"number_density_L"</span><span class="p">],</span>
+</span><span data-line="15">            <span class="n">prev</span><span class="p">[</span><span class="s2">"vf_C"</span><span class="p">],</span>
+</span><span data-line="16">            <span class="n">prev</span><span class="p">[</span><span class="s2">"vf_L"</span><span class="p">],</span>
+</span><span data-line="17">        <span class="p">)</span>
+</span><span data-line="18">        <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">out_names_b</span><span class="p">,</span> <span class="n">outs</span><span class="p">))</span>
+</span><span data-line="19">    <span class="k">except</span> <span class="n">ConvergenceError</span><span class="p">:</span>
+</span><span data-line="20">        <span class="k">if</span> <span class="n">max_halvings</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="21">            <span class="k">raise</span>
+</span><span data-line="22">    <span class="n">tm</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">t0</span> <span class="o">+</span> <span class="n">t1</span><span class="p">)</span>
+</span><span data-line="23">    <span class="n">mid</span> <span class="o">=</span> <span class="n">advance_b</span><span class="p">(</span><span class="n">prev</span><span class="p">,</span> <span class="n">t0</span><span class="p">,</span> <span class="n">tm</span><span class="p">,</span> <span class="n">max_halvings</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+</span><span data-line="24">    <span class="k">return</span> <span class="n">advance_b</span><span class="p">(</span><span class="n">mid</span><span class="p">,</span> <span class="n">tm</span><span class="p">,</span> <span class="n">t1</span><span class="p">,</span> <span class="n">max_halvings</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+</span><span data-line="25">
+</span><span data-line="26">
+</span><span data-line="27"><span class="n">zero</span> <span class="o">=</span> <span class="n">Scalar</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">T_K</span><span class="p">),</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">))</span>
+</span><span data-line="28"><span class="n">res</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"number_density_C"</span><span class="p">:</span> <span class="n">ic</span><span class="p">,</span> <span class="s2">"number_density_L"</span><span class="p">:</span> <span class="n">ic</span><span class="p">,</span> <span class="s2">"vf_C"</span><span class="p">:</span> <span class="n">zero</span><span class="p">,</span> <span class="s2">"vf_L"</span><span class="p">:</span> <span class="n">zero</span><span class="p">}</span>
+</span><span data-line="29"><span class="n">trace_b</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="p">[]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">}</span>
+</span><span data-line="30"><span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">times</span><span class="p">)):</span>
+</span><span data-line="31">    <span class="n">res</span> <span class="o">=</span> <span class="n">advance_b</span><span class="p">(</span><span class="n">res</span><span class="p">,</span> <span class="n">times</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">],</span> <span class="n">times</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+</span><span data-line="32">    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">:</span>
+</span><span data-line="33">        <span class="n">trace_b</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">res</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">cpu</span><span class="p">())</span>
+</span><span data-line="34"><span class="n">trace_b</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="o">.</span><span class="n">numpy</span><span class="p">()</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">trace_b</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<p>Below, the carbide mean radius and the matrix concentrations from both runs are
+compared: lines for the dense model, symbols for the banded one.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">mean_R_C_b</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">moments</span><span class="p">(</span><span class="n">trace_b</span><span class="p">[</span><span class="s2">"number_density_C"</span><span class="p">])</span>
+</span><span data-line="2"><span class="n">panels</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="3">    <span class="p">(</span><span class="s2">"Carbide mean radius (μm)"</span><span class="p">,</span> <span class="n">mean_R_C</span><span class="p">,</span> <span class="n">mean_R_C_b</span><span class="p">,</span> <span class="s2">"loglog"</span><span class="p">),</span>
+</span><span data-line="4">    <span class="p">(</span><span class="s2">"$x_{</span><span class="se">\\</span><span class="s2">mathrm</span><span class="si">{C}</span><span class="s2">}$"</span><span class="p">,</span> <span class="n">trace</span><span class="p">[</span><span class="s2">"x_C"</span><span class="p">],</span> <span class="n">trace_b</span><span class="p">[</span><span class="s2">"x_C"</span><span class="p">],</span> <span class="s2">"loglog"</span><span class="p">),</span>
+</span><span data-line="5">    <span class="p">(</span><span class="s2">"$x_{</span><span class="se">\\</span><span class="s2">mathrm</span><span class="si">{Cr}</span><span class="s2">}$"</span><span class="p">,</span> <span class="n">trace</span><span class="p">[</span><span class="s2">"x_Cr"</span><span class="p">],</span> <span class="n">trace_b</span><span class="p">[</span><span class="s2">"x_Cr"</span><span class="p">],</span> <span class="s2">"semilogx"</span><span class="p">),</span>
+</span><span data-line="6">    <span class="p">(</span><span class="s2">"$x_{</span><span class="se">\\</span><span class="s2">mathrm</span><span class="si">{Mo}</span><span class="s2">}$"</span><span class="p">,</span> <span class="n">trace</span><span class="p">[</span><span class="s2">"x_Mo"</span><span class="p">],</span> <span class="n">trace_b</span><span class="p">[</span><span class="s2">"x_Mo"</span><span class="p">],</span> <span class="s2">"semilogx"</span><span class="p">),</span>
+</span><span data-line="7"><span class="p">]</span>
+</span><span data-line="8"><span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">7</span><span class="p">),</span> <span class="n">sharex</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="9"><span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="p">(</span><span class="n">title</span><span class="p">,</span> <span class="n">dense</span><span class="p">,</span> <span class="n">banded</span><span class="p">,</span> <span class="n">scale</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="o">.</span><span class="n">flat</span><span class="p">,</span> <span class="n">panels</span><span class="p">):</span>
+</span><span data-line="10">    <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">lbl</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">labels</span><span class="p">):</span>
+</span><span data-line="11">        <span class="n">line</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">ax</span><span class="p">,</span> <span class="n">scale</span><span class="p">)(</span><span class="n">t_done</span><span class="p">,</span> <span class="n">dense</span><span class="p">[:,</span> <span class="n">j</span><span class="p">],</span> <span class="n">label</span><span class="o">=</span><span class="n">lbl</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="12">        <span class="nb">getattr</span><span class="p">(</span><span class="n">ax</span><span class="p">,</span> <span class="n">scale</span><span class="p">)(</span><span class="n">t_done</span><span class="p">[::</span><span class="mi">4</span><span class="p">],</span> <span class="n">banded</span><span class="p">[::</span><span class="mi">4</span><span class="p">,</span> <span class="n">j</span><span class="p">],</span> <span class="s2">"o"</span><span class="p">,</span> <span class="n">mfc</span><span class="o">=</span><span class="s2">"none"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">line</span><span class="o">.</span><span class="n">get_color</span><span class="p">())</span>
+</span><span data-line="13">    <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="n">title</span><span class="p">)</span>
+</span><span data-line="14">    <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"Time (hr)"</span><span class="p">)</span>
+</span><span data-line="15"><span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"lines: dense, symbols: banded"</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
+</span><span data-line="16"><span class="n">fig</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+</span><span data-line="17">
+</span><span data-line="18"><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">dense</span><span class="p">,</span> <span class="n">banded</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"mean radius"</span><span class="p">,</span> <span class="n">mean_R_C</span><span class="p">,</span> <span class="n">mean_R_C_b</span><span class="p">)]</span> <span class="o">+</span> <span class="p">[</span>
+</span><span data-line="19">    <span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">trace</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">trace_b</span><span class="p">[</span><span class="n">k</span><span class="p">])</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"x_C"</span><span class="p">,</span> <span class="s2">"x_Cr"</span><span class="p">,</span> <span class="s2">"x_Mo"</span><span class="p">)</span>
+</span><span data-line="20"><span class="p">]:</span>
+</span><span data-line="21">    <span class="nb">print</span><span class="p">(</span>
+</span><span data-line="22">        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">12s</span><span class="si">}</span><span class="s2"> max relative difference </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">banded</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">dense</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">dense</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">.1e</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="23">    <span class="p">)</span>
+</span></pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">mean radius  max relative difference 6.3e-04
+</span><span data-line="2">x_C          max relative difference 1.8e-03
+</span><span data-line="3">x_Cr         max relative difference 4.4e-05
+</span><span data-line="4">x_Mo         max relative difference 1.3e-05
+</span></pre></div>
+</div>
+<img alt="../../../_images/f254d170e22c0680704d7f6c915cf902448a6feee245afd0a6c55369501c2ba5.png" src="../../../_images/f254d170e22c0680704d7f6c915cf902448a6feee245afd0a6c55369501c2ba5.png" />
+</div>
+</div>
+<p>As the plots show, the two runs agree, to within 0.2%. The remaining difference
+comes from the step-halving driver, which splits a few steps at different times; from
+the same state, one step of each model gives the same result to round-off.</p>
+<p>Beyond accuracy, the banded layout changes the cost. The table below times one
+Newton iteration (building the residual and its Jacobian, then solving) for both
+inputs, against the number of bins and the batch size.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">gc</span>
+</span><span data-line="2"><span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+</span><span data-line="3">
+</span><span data-line="4">
+</span><span data-line="5"><span class="k">def</span><span class="w"> </span><span class="nf">newton_iteration</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">nbins</span><span class="p">,</span> <span class="n">nbatch</span><span class="p">):</span>
+</span><span data-line="6"><span class="w">    </span><span class="sd">"""Time and peak GPU memory of one Newton iteration of the system in `path`."""</span>
+</span><span data-line="7">    <span class="n">text</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="8">        <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+</span><span data-line="9">        <span class="o">.</span><span class="n">read</span><span class="p">()</span>
+</span><span data-line="10">        <span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"Scalar(0.0).sub_batch, 201)"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Scalar(0.0).sub_batch, </span><span class="si">{</span><span class="n">nbins</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+</span><span data-line="11">    <span class="p">)</span>
+</span><span data-line="12">    <span class="n">inp</span> <span class="o">=</span> <span class="n">neml2</span><span class="o">.</span><span class="n">load_string</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span data-line="13">    <span class="n">system</span> <span class="o">=</span> <span class="n">inp</span><span class="o">.</span><span class="n">get_equation_system</span><span class="p">(</span><span class="s2">"eq_sys"</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+</span><span data-line="14">    <span class="n">solver</span> <span class="o">=</span> <span class="n">inp</span><span class="o">.</span><span class="n">get_solver</span><span class="p">(</span><span class="s2">"schur"</span> <span class="k">if</span> <span class="s2">"schur"</span> <span class="ow">in</span> <span class="n">text</span> <span class="k">else</span> <span class="s2">"lu"</span><span class="p">)</span>
+</span><span data-line="15">    <span class="n">e</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">4</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">nbins</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+</span><span data-line="16">    <span class="n">n</span> <span class="o">=</span> <span class="n">Scalar</span><span class="p">((</span><span class="mf">1e-15</span> <span class="o">/</span> <span class="p">(</span><span class="n">e</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">-</span> <span class="n">e</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]))</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="n">nbatch</span><span class="p">,</span> <span class="n">nbins</span><span class="p">)</span><span class="o">.</span><span class="n">clone</span><span class="p">(),</span> <span class="n">sub_batch_ndim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="17">    <span class="n">v</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="18">        <span class="s2">"T"</span><span class="p">:</span> <span class="n">Scalar</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">773.15</span><span class="p">,</span> <span class="mf">923.15</span><span class="p">,</span> <span class="n">nbatch</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)),</span>
+</span><span data-line="19">        <span class="s2">"t"</span><span class="p">:</span> <span class="n">Scalar</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="n">nbatch</span><span class="p">,),</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)),</span>
+</span><span data-line="20">        <span class="s2">"t~1"</span><span class="p">:</span> <span class="n">Scalar</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="n">nbatch</span><span class="p">,),</span> <span class="mf">0.5</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)),</span>
+</span><span data-line="21">        <span class="s2">"vf_C"</span><span class="p">:</span> <span class="n">Scalar</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nbatch</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)),</span>
+</span><span data-line="22">        <span class="s2">"vf_L"</span><span class="p">:</span> <span class="n">Scalar</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nbatch</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)),</span>
+</span><span data-line="23">    <span class="p">}</span>
+</span><span data-line="24">    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span>
+</span><span data-line="25">        <span class="s2">"number_density_C"</span><span class="p">,</span>
+</span><span data-line="26">        <span class="s2">"number_density_L"</span><span class="p">,</span>
+</span><span data-line="27">        <span class="s2">"number_density_C~1"</span><span class="p">,</span>
+</span><span data-line="28">        <span class="s2">"number_density_L~1"</span><span class="p">,</span>
+</span><span data-line="29">    <span class="p">):</span>
+</span><span data-line="30">        <span class="n">v</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">n</span>
+</span><span data-line="31">    <span class="n">u</span><span class="p">,</span> <span class="n">g</span> <span class="o">=</span> <span class="n">system</span><span class="o">.</span><span class="n">to_sparse</span><span class="p">(</span>
+</span><span data-line="32">        <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">system</span><span class="o">.</span><span class="n">unknown_names</span><span class="p">},</span>
+</span><span data-line="33">        <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">system</span><span class="o">.</span><span class="n">given_names</span><span class="p">},</span>
+</span><span data-line="34">        <span class="n">sub_batch_ndim</span><span class="o">=</span><span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">x</span><span class="o">.</span><span class="n">sub_batch_ndim</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">v</span><span class="o">.</span><span class="n">items</span><span class="p">()},</span>
+</span><span data-line="35">    <span class="p">)</span>
+</span><span data-line="36">    <span class="n">system</span><span class="o">.</span><span class="n">initialize</span><span class="p">(</span><span class="n">u</span><span class="o">=</span><span class="n">u</span><span class="p">,</span> <span class="n">g</span><span class="o">=</span><span class="n">g</span><span class="p">,</span> <span class="n">dyn_shape</span><span class="o">=</span><span class="p">(</span><span class="n">nbatch</span><span class="p">,))</span>
+</span><span data-line="37">    <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">():</span>
+</span><span data-line="38">        <span class="n">solver</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">system</span><span class="o">.</span><span class="n">A</span><span class="p">(),</span> <span class="n">system</span><span class="o">.</span><span class="n">b</span><span class="p">())</span>  <span class="c1"># warm-up</span>
+</span><span data-line="39">        <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+</span><span data-line="40">        <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">reset_peak_memory_stats</span><span class="p">()</span>
+</span><span data-line="41">        <span class="n">base</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">memory_allocated</span><span class="p">()</span>
+</span><span data-line="42">        <span class="n">t0</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+</span><span data-line="43">        <span class="n">solver</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">system</span><span class="o">.</span><span class="n">A</span><span class="p">(),</span> <span class="n">system</span><span class="o">.</span><span class="n">b</span><span class="p">())</span>
+</span><span data-line="44">        <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">synchronize</span><span class="p">()</span>
+</span><span data-line="45">    <span class="k">return</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span><span class="p">,</span> <span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">max_memory_allocated</span><span class="p">()</span> <span class="o">-</span> <span class="n">base</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1e9</span>
+</span><span data-line="46">
+</span><span data-line="47">
+</span><span data-line="48"><span class="n">files</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="49">    <span class="s2">"dense"</span><span class="p">:</span> <span class="s2">"precipitation_316h.i"</span><span class="p">,</span>
+</span><span data-line="50">    <span class="s2">"block_tridiagonal"</span><span class="p">:</span> <span class="s2">"precipitation_316h_block_tridiagonal.i"</span><span class="p">,</span>
+</span><span data-line="51"><span class="p">}</span>
+</span><span data-line="52"><span class="n">cost</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="53"><span class="k">for</span> <span class="n">nbatch</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="mi">1000</span><span class="p">):</span>
+</span><span data-line="54">    <span class="k">for</span> <span class="n">nb</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="mi">200</span><span class="p">,</span> <span class="mi">400</span><span class="p">,</span> <span class="mi">800</span><span class="p">):</span>
+</span><span data-line="55">        <span class="k">for</span> <span class="n">layout</span><span class="p">,</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">files</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span data-line="56">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="57">                <span class="n">cost</span><span class="p">[</span><span class="n">layout</span><span class="p">,</span> <span class="n">nbatch</span><span class="p">,</span> <span class="n">nb</span><span class="p">]</span> <span class="o">=</span> <span class="n">newton_iteration</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">nb</span><span class="p">,</span> <span class="n">nbatch</span><span class="p">)</span>
+</span><span data-line="58">            <span class="k">except</span> <span class="n">torch</span><span class="o">.</span><span class="n">OutOfMemoryError</span><span class="p">:</span>
+</span><span data-line="59">                <span class="n">cost</span><span class="p">[</span><span class="n">layout</span><span class="p">,</span> <span class="n">nbatch</span><span class="p">,</span> <span class="n">nb</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># does not fit on the GPU</span>
+</span><span data-line="60">            <span class="n">gc</span><span class="o">.</span><span class="n">collect</span><span class="p">()</span>
+</span><span data-line="61">            <span class="n">torch</span><span class="o">.</span><span class="n">cuda</span><span class="o">.</span><span class="n">empty_cache</span><span class="p">()</span>
+</span><span data-line="62">
+</span><span data-line="63"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'batch'</span><span class="si">:</span><span class="s2">&gt;5</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">'bins'</span><span class="si">:</span><span class="s2">&gt;5</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="s1">'dense'</span><span class="si">:</span><span class="s2">&gt;18</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="s1">'block_tridiagonal'</span><span class="si">:</span><span class="s2">&gt;18</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="64"><span class="k">for</span> <span class="n">nbatch</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="mi">1000</span><span class="p">):</span>
+</span><span data-line="65">    <span class="k">for</span> <span class="n">nb</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="mi">200</span><span class="p">,</span> <span class="mi">400</span><span class="p">,</span> <span class="mi">800</span><span class="p">):</span>
+</span><span data-line="66">        <span class="n">row</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="67">        <span class="k">for</span> <span class="n">layout</span> <span class="ow">in</span> <span class="n">files</span><span class="p">:</span>
+</span><span data-line="68">            <span class="n">c</span> <span class="o">=</span> <span class="n">cost</span><span class="p">[</span><span class="n">layout</span><span class="p">,</span> <span class="n">nbatch</span><span class="p">,</span> <span class="n">nb</span><span class="p">]</span>
+</span><span data-line="69">            <span class="n">row</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"out of memory"</span> <span class="k">if</span> <span class="n">c</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="mf">1e3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">c</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">6.1f</span><span class="si">}</span><span class="s2"> ms </span><span class="si">{</span><span class="n">c</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2"> GB"</span><span class="p">)</span>
+</span><span data-line="70">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">nbatch</span><span class="si">:</span><span class="s2">5d</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">nb</span><span class="si">:</span><span class="s2">5d</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;18</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">&gt;18</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span></pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><span data-line="1">batch  bins               dense   block_tridiagonal
+</span><span data-line="2">  100   100    36.4 ms  0.31 GB    77.9 ms  0.01 GB
+</span><span data-line="3">  100   200    67.1 ms  1.22 GB    79.5 ms  0.02 GB
+</span><span data-line="4">  100   400   231.7 ms  4.88 GB    81.5 ms  0.03 GB
+</span><span data-line="5">  100   800  1413.7 ms 19.49 GB    86.2 ms  0.07 GB
+</span><span data-line="6"> 1000   100   100.7 ms  3.09 GB    57.3 ms  0.09 GB
+</span><span data-line="7"> 1000   200   453.4 ms 12.27 GB   105.0 ms  0.17 GB
+</span><span data-line="8"> 1000   400       out of memory   129.8 ms  0.34 GB
+</span><span data-line="9"> 1000   800       out of memory   235.5 ms  0.67 GB
+</span></pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+</span><span data-line="2"><span class="k">for</span> <span class="n">layout</span><span class="p">,</span> <span class="n">color</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"dense"</span><span class="p">,</span> <span class="s2">"tab:gray"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"block_tridiagonal"</span><span class="p">,</span> <span class="s2">"tab:blue"</span><span class="p">)):</span>
+</span><span data-line="3">    <span class="k">for</span> <span class="n">nbatch</span><span class="p">,</span> <span class="n">style</span> <span class="ow">in</span> <span class="p">((</span><span class="mi">100</span><span class="p">,</span> <span class="s2">"-"</span><span class="p">),</span> <span class="p">(</span><span class="mi">1000</span><span class="p">,</span> <span class="s2">"--"</span><span class="p">)):</span>
+</span><span data-line="4">        <span class="n">pts</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="5">            <span class="p">(</span><span class="n">nb</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span>
+</span><span data-line="6">            <span class="k">for</span> <span class="p">(</span><span class="n">lay</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">nb</span><span class="p">),</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cost</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+</span><span data-line="7">            <span class="k">if</span> <span class="n">lay</span> <span class="o">==</span> <span class="n">layout</span> <span class="ow">and</span> <span class="n">b</span> <span class="o">==</span> <span class="n">nbatch</span> <span class="ow">and</span> <span class="n">c</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+</span><span data-line="8">        <span class="p">]</span>
+</span><span data-line="9">        <span class="n">nbs</span><span class="p">,</span> <span class="n">cs</span> <span class="o">=</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="n">pts</span><span class="p">)</span>
+</span><span data-line="10">        <span class="n">kw</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">color</span><span class="o">=</span><span class="n">color</span><span class="p">,</span> <span class="n">linestyle</span><span class="o">=</span><span class="n">style</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"o"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">layout</span><span class="si">}</span><span class="s2">, batch </span><span class="si">{</span><span class="n">nbatch</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span data-line="11">        <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">loglog</span><span class="p">(</span><span class="n">nbs</span><span class="p">,</span> <span class="p">[</span><span class="mf">1e3</span> <span class="o">*</span> <span class="n">c</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cs</span><span class="p">],</span> <span class="o">**</span><span class="n">kw</span><span class="p">)</span>
+</span><span data-line="12">        <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">loglog</span><span class="p">(</span><span class="n">nbs</span><span class="p">,</span> <span class="p">[</span><span class="n">c</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cs</span><span class="p">],</span> <span class="o">**</span><span class="n">kw</span><span class="p">)</span>
+</span><span data-line="13"><span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"One Newton iteration (ms)"</span><span class="p">)</span>
+</span><span data-line="14"><span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"Peak GPU memory (GB)"</span><span class="p">)</span>
+</span><span data-line="15"><span class="k">for</span> <span class="n">ax</span> <span class="ow">in</span> <span class="n">axes</span><span class="p">:</span>
+</span><span data-line="16">    <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"Bins per phase"</span><span class="p">)</span>
+</span><span data-line="17">    <span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+</span><span data-line="18"><span class="n">fig</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
+</span></pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="../../../_images/23d43e6f4f7a238cfb86f5d07885ea6d9085e063e2ba8e8c994be66074d2ee99.png" src="../../../_images/23d43e6f4f7a238cfb86f5d07885ea6d9085e063e2ba8e8c994be66074d2ee99.png" />
+</div>
+</div>
+<p>As a result, at 200 bins and a batch of 1000 the dense Jacobian takes 12 GB while the
+banded one takes 0.2 GB, and the iteration runs about four times faster. Moreover,
+the dense lines end where the next size no longer fits on the GPU, whereas the banded
+memory grows linearly with the number of bins.</p>
+<p>Finally, a compiled finite-volume system (<code class="docutils literal notranslate"><span class="pre">benchmark/banded_sweep.py</span></code>), run as a
+finite element host would run it, shows the same trend over a wider range of sizes:</p>
+<figure class="align-default" id="id1">
+<img alt="../../../_images/block_tridiagonal_sweep.png" src="../../../_images/block_tridiagonal_sweep.png" />
+<figcaption>
+<p><span class="caption-number">Fig. 1 </span><span class="caption-text">Dense (grey) and <code class="docutils literal notranslate"><span class="pre">block_tridiagonal</span></code> (blue) for a batch of 1000 (solid) and 10000
+(dashed). Left: the compiled build and solve of one Newton iteration. Right: one
+step of the compiled model, Newton included. A dense line ends where the next size
+runs out of GPU memory.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
 </section>
 </section>
 
