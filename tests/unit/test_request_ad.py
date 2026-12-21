@@ -307,3 +307,16 @@ def test_request_ad_rejects_sub_batch():
     x = SR2(torch.randn(2, 3, 6, dtype=DT), sub_batch_ndim=1)  # sub-batch axis
     with pytest.raises(NotImplementedError, match="plain-batch only"):
         m(SR2(x.data, sub_batch_ndim=1), v={"x": {}})
+
+
+def test_request_ad_scalar_to_scalar_zero_dim():
+    """A 0-D Scalar -> Scalar leaf has empty batch, output-base and input-base
+    shapes, so the block reshapes must accept an empty target shape."""
+    x = Scalar(torch.tensor(2.0, dtype=DT))
+    seed = {"x": {"x": Scalar(torch.tensor(1.0, dtype=DT))}}
+    y, v_out = _ADCube()(x, v=seed)
+
+    assert y.shape == ()
+    assert v_out["y"]["x"].shape == ()
+    assert torch.allclose(y.data, torch.tensor(8.0, dtype=DT))  # x^3
+    assert torch.allclose(v_out["y"]["x"].data, torch.tensor(12.0, dtype=DT))  # 3 x^2
