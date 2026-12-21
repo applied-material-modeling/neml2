@@ -92,11 +92,17 @@ from torch import nn
 from neml2.models.chain_rule import ChainRuleDict
 from neml2.types import Tensor, TensorWrapper
 
-from ._helpers import _flatten_base, build_identity_seed
+from ._helpers import (
+    _flatten_base,
+    banded_seed_plan,
+    build_identity_seed,
+    seed_leaves_per_residual_group,
+)
 from .assembled import (
     AssembledMatrix,
     AssembledVector,
     _build_block_matrix,
+    fold_site_rows,
     group_block_sub_batch_ndim,
     wrap_block_raw,
     wrap_group_raw,
@@ -235,13 +241,19 @@ class _SystemModule(nn.Module):
                 len(self.residual_groups),
                 self.model.input_spec,
                 self.sub_batch_shapes,
+                banded_seed_plan(
+                    self.ulayout.groups, self.ulayout.structure, self.ulayout.half_bandwidth
+                ),
             )
             if seed_names
             else None
         )
 
         args = tuple(state[name] for name in self.input_names)
-        result = self.model(*args, v=seed) if seed is not None else self.model(*args)
+        with seed_leaves_per_residual_group(
+            self.model, seed_names, self.residual_groups, self.ulayout.structure
+        ):
+            result = self.model(*args, v=seed) if seed is not None else self.model(*args)
         result_tuple = result if isinstance(result, tuple) else (result,)
         if seed is None:
             output_values = result_tuple
@@ -783,10 +795,10 @@ class LinearSolveIFT(_SystemModule):
         )
         du_dg = self._linear_solver.solve(A, B)
         cells = (-du_dg).disassemble().cells
-        # Emit per-(unknown, given) raw blocks in the canonical order. The ``.data``
-        # reads are the legitimate AOTI segment-output boundary.
+        # Per-(unknown, given) raw blocks in the runtime's (*B, out_storage,
+        # in_storage) contract; the .data reads are the AOTI output boundary.
         return tuple(
-            cells[u][g].data  # data-ok AOTI
+            fold_site_rows(self.ulayout, u, cells[u][g]).data  # data-ok AOTI
             for (u, g) in self.emitted_pairs()
         )
 

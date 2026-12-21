@@ -147,7 +147,7 @@ def test_axis_layout_validation_and_misc_helpers():
     with pytest.raises(ValueError, match="one per group"):
         AxisLayout([["a"], ["b"]], {"a": Scalar, "b": Scalar}, structure=["dense"])
     # invalid structure entry.
-    with pytest.raises(ValueError, match="'block' or 'dense'"):
+    with pytest.raises(ValueError, match="'block', 'block_tridiagonal' or 'dense'"):
         AxisLayout([["a"]], {"a": Scalar}, structure=["sparse"])  # type: ignore[list-item]
     # BLOCK group mixing a sub-batch-trivial var with a sub-batched one (nc==0 guard).
     bad = AxisLayout(

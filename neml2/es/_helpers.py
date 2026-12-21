@@ -26,7 +26,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
 from math import prod
@@ -306,12 +307,60 @@ def _expanded_identity_seed(primal: TensorWrapper) -> TensorWrapper:
     )
 
 
+def banded_seed_plan(
+    unknown_groups: Sequence[Sequence[str]],
+    structures: Sequence[str],
+    half_bandwidth: Sequence[int],
+) -> dict[str, tuple[int, tuple[int, ...]]]:
+    """``{unknown: (p, residual groups)}`` for the seeds that use shared directions.
+
+    Every unknown of a ``block_tridiagonal`` group gets
+    :func:`~neml2.types.banded.banded_shared_seed` for each ``block_tridiagonal``
+    residual group (residual groups mirror the unknown groups' structure).
+    """
+    banded_rgroups = tuple(i for i, k in enumerate(structures) if k == "block_tridiagonal")
+    plan: dict[str, tuple[int, tuple[int, ...]]] = {}
+    for group, structure, p in zip(unknown_groups, structures, half_bandwidth, strict=True):
+        if structure != "block_tridiagonal":
+            continue
+        for name in group:
+            plan[name] = (int(p), banded_rgroups)
+    return plan
+
+
+@contextmanager
+def seed_leaves_per_residual_group(
+    model: object,
+    seed_names: Sequence[str],
+    residual_groups: Sequence[Sequence[str]],
+    structures: Sequence[str],
+) -> Iterator[None]:
+    """Push each ``name:rgroup<k>`` leaf only toward group ``k``'s residuals.
+
+    Only systems with a ``block_tridiagonal`` group: otherwise the border rows'
+    one-direction-per-site seed runs through every stencil model and undoes the
+    saving. See :meth:`~neml2.models.common.ComposedModel.restrict_leaves`.
+    """
+    restrict = getattr(model, "restrict_leaves", None)
+    if restrict is None or len(residual_groups) < 2 or "block_tridiagonal" not in structures:
+        yield
+        return
+    targets = {
+        f"{name}:rgroup{k}": frozenset(group)
+        for name in seed_names
+        for k, group in enumerate(residual_groups)
+    }
+    with restrict(targets):
+        yield
+
+
 def build_identity_seed(
     state: Mapping[str, TensorWrapper],
     seed_names: Sequence[str],
     n_residual_groups: int,
     input_spec: Mapping[str, type[TensorWrapper]],
     sub_batch_shapes: Mapping[str, torch.Size],
+    banded: Mapping[str, tuple[int, tuple[int, ...]]] | None = None,
 ) -> dict[str, dict[str, TensorWrapper]]:
     """Per-(input, residual_group) expanded identity seeds for the chain rule.
 
@@ -332,7 +381,13 @@ def build_identity_seed(
 
     Leaf keys use the ``"{name}:rgroup{gi}"`` format that
     ``_build_block_matrix`` reads.
+
+    ``banded`` (:func:`banded_seed_plan`) selects the leaves that get the shared
+    banded seed instead.
     """
+    from neml2.types.banded import banded_shared_seed  # noqa: PLC0415
+
+    banded = banded or {}
     max_dyn_ndim = 0
     for name, value in state.items():
         type_cls = input_spec[name]
@@ -353,8 +408,13 @@ def build_identity_seed(
         for _ in range(max_dyn_ndim - v_dyn_ndim):
             new_data = new_data.unsqueeze(0)
         seed_value = type_cls(new_data, sub_batch_ndim=declared_sbn)
+        p, banded_rgroups = banded.get(name, (0, ()))
         seed[name] = {
-            f"{name}:rgroup{gi}": _expanded_identity_seed(seed_value)
+            f"{name}:rgroup{gi}": (
+                banded_shared_seed(seed_value, p)
+                if gi in banded_rgroups
+                else _expanded_identity_seed(seed_value)
+            )
             for gi in range(n_residual_groups)
         }
     return seed

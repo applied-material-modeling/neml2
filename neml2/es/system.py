@@ -41,10 +41,12 @@ from neml2.types import Tensor, TensorWrapper
 from ._helpers import (
     _batch_shape,
     _flatten_base,
+    banded_seed_plan,
     build_identity_seed,
+    seed_leaves_per_residual_group,
 )
 from .assembled import AssembledMatrix, AssembledVector, _build_block_matrix, wrap_group_raw
-from .axis_layout import AxisLayout, SubBatchStructure
+from .axis_layout import SUB_BATCH_STRUCTURES, AxisLayout, SubBatchStructure
 from .sparse import SparseVector
 
 if TYPE_CHECKING:
@@ -172,8 +174,30 @@ class ModelNonlinearSystem(NonlinearSystem):
             "in group order. Mirrors v2's `istructure = 'BLOCK DENSE'`. "
             "BLOCK preserves sub_batch axes as intmd dims on the per-group "
             "assembled tensor (per-grain / per-cell / per-bin independence "
-            "stays compact). DENSE folds sub_batch into base. Defaults to "
+            "stays compact). DENSE folds sub_batch into base. BLOCK_TRIDIAGONAL is a "
+            "block group on one ordered site axis whose residuals couple each site only "
+            "to its neighbours within `half_bandwidth`; its Jacobian is built with "
+            "2p+1 shared directions per site component and stored banded. Defaults to "
             "all 'dense' when omitted.",
+            default=[],
+        ),
+        option(
+            "check_structure",
+            bool,
+            "Eager runtimes only: before each nonlinear solve, push one random direction "
+            "through the model and compare it with the product of the stored "
+            "block_tridiagonal pieces; raise if they differ (a stencil wider than "
+            "`half_bandwidth`, or a site residual that reaches a sum over the sites "
+            "without a border unknown). Costs one extra model evaluation per solve. "
+            "Ignored by the compiled routes.",
+            default=False,
+        ),
+        option(
+            "half_bandwidth",
+            list,
+            "Per-group half bandwidth p of a 'block_tridiagonal' group (the residual of "
+            "site i may depend on sites i-p..i+p). One integer per group, in group order; "
+            "ignored for 'block' and 'dense' groups. Defaults to 1.",
             default=[],
         ),
     )
@@ -193,6 +217,10 @@ class ModelNonlinearSystem(NonlinearSystem):
             # HIT `structure = 'block dense'` -> ['block', 'dense'] (one per group).
             raw = node.param_list_str("structure")
             structure = [k.lower() for k in raw]
+        check_structure = node.param_optional_bool("check_structure", False)
+        half_bandwidth: list[int] | None = None
+        if node.find("half_bandwidth") is not None:
+            half_bandwidth = [int(k) for k in node.param_list_str("half_bandwidth")]
         # ``[Settings]/example_batch_shape`` is file-global, so it may well name
         # variables this system has never heard of (driver-level forces, another
         # system's unknowns). Keep the ones that are ours and let the consumers
@@ -208,6 +236,8 @@ class ModelNonlinearSystem(NonlinearSystem):
             unknowns=unknowns,
             residuals=residuals,
             structure=structure,
+            half_bandwidth=half_bandwidth,
+            check_structure=check_structure,
             declared_sub_batch_shapes=declared,
         )
 
@@ -218,6 +248,8 @@ class ModelNonlinearSystem(NonlinearSystem):
         residuals: list[list[str]] | None = None,
         structure: list[str] | None = None,
         declared_sub_batch_shapes: Mapping[str, torch.Size] | None = None,
+        half_bandwidth: list[int] | None = None,
+        check_structure: bool = False,
     ) -> None:
         self.model = model
         #: Per-variable sub-batch extents declared in the input file's
@@ -250,12 +282,42 @@ class ModelNonlinearSystem(NonlinearSystem):
                 )
             lowered = tuple(k.lower() for k in structure)
             for k in lowered:
-                if k not in ("block", "dense"):
+                if k not in SUB_BATCH_STRUCTURES:
                     raise ValueError(
                         f"ModelNonlinearSystem: structure entries must be "
-                        f"'block' or 'dense', got {k!r}."
+                        f"'block', 'block_tridiagonal' or 'dense', got {k!r}."
                     )
             self._structure = cast(tuple[SubBatchStructure, ...], lowered)
+        if "block_tridiagonal" in self._structure and "block" in self._structure:
+            raise ValueError(
+                "ModelNonlinearSystem: a system cannot mix 'block' and 'block_tridiagonal' "
+                "groups; declare the per-site groups with one structure."
+            )
+        if half_bandwidth is None or not half_bandwidth:
+            hb = [1 if k == "block_tridiagonal" else 0 for k in self._structure]
+        else:
+            if len(half_bandwidth) != len(self.unknown_groups):
+                raise ValueError(
+                    f"ModelNonlinearSystem: half_bandwidth has {len(half_bandwidth)} entries, "
+                    f"expected {len(self.unknown_groups)} (one per unknown group)."
+                )
+            hb = []
+            for k, p in zip(self._structure, half_bandwidth, strict=True):
+                if k == "block_tridiagonal" and int(p) < 1:
+                    raise ValueError(
+                        f"ModelNonlinearSystem: half_bandwidth of a block_tridiagonal group "
+                        f"must be >= 1, got {p}."
+                    )
+                hb.append(int(p) if k == "block_tridiagonal" else 0)
+        banded_p = {p for k, p in zip(self._structure, hb, strict=True) if k == "block_tridiagonal"}
+        if len(banded_p) > 1:
+            raise ValueError(
+                "ModelNonlinearSystem: all block_tridiagonal groups of a system must share "
+                f"one half_bandwidth, got {sorted(banded_p)}."
+            )
+        self._half_bandwidth: tuple[int, ...] = tuple(hb)
+        #: Run :meth:`verify_structure` before each eager solve.
+        self.check_structure = bool(check_structure)
         #: State store keyed by variable name. Typed wrappers
         #: (``Scalar``/``SR2``/...) -- the wrapper-discipline rule
         #: (CLAUDE.md) forbids stashing raw ``torch.Tensor`` here.
@@ -298,6 +360,7 @@ class ModelNonlinearSystem(NonlinearSystem):
             self.model.input_spec,
             sub_batch_shapes={k: v for k, v in sb.items() if k in self.unknown_names},
             structure=self._structure,
+            half_bandwidth=self._half_bandwidth,
         )
 
     def setup_glayout(self, sub_batch_shapes: Mapping[str, torch.Size] | None = None) -> AxisLayout:
@@ -391,6 +454,7 @@ class ModelNonlinearSystem(NonlinearSystem):
             self.model.output_spec,
             sub_batch_shapes=residual_sb,
             structure=self._structure,
+            half_bandwidth=self._half_bandwidth,
         )
 
     def to(self, *args, **kwargs) -> ModelNonlinearSystem:
@@ -663,6 +727,7 @@ class ModelNonlinearSystem(NonlinearSystem):
             len(self.residual_groups),
             self.model.input_spec,
             self._sub_batch_shapes,
+            banded_seed_plan(self.unknown_groups, self._structure, self._half_bandwidth),
         )
 
     def _assemble_matrix(
@@ -688,6 +753,62 @@ class ModelNonlinearSystem(NonlinearSystem):
         M = _build_block_matrix(self.model, row_layout, col_layout, v_out, like_by_row)
         return M
 
+    def verify_structure(self, *, seed: int = 0, rtol: float = 1e-8) -> float:
+        """Compare ``J r`` from the model with the assembled pieces, for a random ``r``.
+
+        Returns the relative difference and raises :class:`ValueError` above
+        ``rtol``. Returns 0 for systems without a ``block_tridiagonal`` group.
+        """
+        from neml2.types.banded import (  # noqa: PLC0415
+            probe_direction_seed,
+            probe_direction_value,
+            probe_tangent_value,
+            relative_difference,
+        )
+
+        if "block_tridiagonal" not in self._structure:
+            return 0.0
+        A = self.A()
+        gen = torch.Generator(device="cpu").manual_seed(seed)
+        seeds = {
+            name: probe_direction_seed(
+                self.model.input_spec[name](
+                    self._state[name],
+                    sub_batch_ndim=len(self._sub_batch_shapes.get(name, ())),
+                ),
+                gen,
+            )
+            for name in self.unknown_names
+        }
+        v = {name: {f"{name}:probe": s} for name, s in seeds.items()}
+        v_out = self._call_model(v=v)[-1]
+        r = AssembledVector.from_dict(
+            self.ulayout, {name: probe_direction_value(s) for name, s in seeds.items()}
+        )
+        Ar = A.per_instance_matvec(r).disassemble().values
+        worst = 0.0
+        for res in self.residual_names:
+            jr = None
+            for name in self.unknown_names:
+                t = v_out.get(res, {}).get(f"{name}:probe")
+                if t is None:
+                    continue
+                value = probe_tangent_value(t)
+                jr = value if jr is None else jr + value
+            if jr is None:
+                continue
+            worst = max(worst, relative_difference(jr, Ar[res]))
+        if worst > rtol:
+            raise ValueError(
+                "check_structure: the block_tridiagonal Jacobian does not reproduce the "
+                f"model's directional derivative (relative difference {worst:.1e} > "
+                f"{rtol:.0e}). Either a site residual depends on sites farther than "
+                f"half_bandwidth = {max(self._half_bandwidth)}, or it reaches a sum over "
+                "the sites directly; make such a sum a border unknown with its own "
+                "residual (e.g. f with f - sum_i w_i c_i = 0) in a dense group."
+            )
+        return worst
+
     def assemble(
         self,
         need_A: bool,
@@ -702,7 +823,10 @@ class ModelNonlinearSystem(NonlinearSystem):
         if need_B:
             seed_names.extend(glayout.vars())
         seed = self._identity_seed(seed_names) if seed_names else None
-        result = self._call_model(v=seed)
+        with seed_leaves_per_residual_group(
+            self.model, seed_names, self.residual_groups, self._structure
+        ):
+            result = self._call_model(v=seed)
 
         if seed is None:
             output_values = result

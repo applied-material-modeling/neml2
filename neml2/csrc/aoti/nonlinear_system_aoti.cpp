@@ -83,7 +83,10 @@ AOTINonlinearSystem::step(const std::vector<at::Tensor> & u) const
   const std::size_t n_u = _unknown_layout.size();
   const std::size_t n_r = _residual_layout.size();
 
-  const auto jac_outs = _jacobian_loader.run(build_inputs(u));
+  auto jac_outs = _jacobian_loader.run(build_inputs(u));
+  // A compiled graph may return permuted strides, and the next one assumes contiguous inputs.
+  for (auto & t : jac_outs)
+    t = t.contiguous();
   _assert(jac_outs.size() == n_r * n_u + n_r,
           "AOTINonlinearSystem::step: jacobian loader returned ",
           jac_outs.size(),

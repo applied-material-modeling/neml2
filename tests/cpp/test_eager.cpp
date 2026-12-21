@@ -519,5 +519,40 @@ main(int argc, char ** argv)
       }
   }
 
+  // #10: a block_tridiagonal system (banded site group, BlockTridiagonal) agrees
+  // with the dense layout of the same equations, value and input derivatives.
+  // argv[11] / argv[12]: tests/aoti/implicit_block_tridiagonal and
+  // tests/aoti/implicit_two_group_sites_global.
+  if (argc >= 13)
+  {
+    const auto mb = load_model(argv[11], "model");
+    const auto md = load_model(argv[12], "model");
+    const int64_t nb = 5;
+    const auto o = at::TensorOptions().dtype(at::kDouble);
+    const auto c_old = at::rand({nb, 6}, o);
+    const std::map<std::string, at::Tensor> bt_in{
+        {"c", c_old.clone()},
+        {"c~1", c_old},
+        {"v_edge", at::linspace(-0.4, 0.6, 5, o).expand({nb, 5}).contiguous()},
+        {"f", at::zeros({nb}, o)},
+        {"t", at::full({nb}, 0.2, o)},
+        {"t~1", at::zeros({nb}, o)}};
+    const auto yb = mb.forward(bt_in);
+    const auto yd = md.forward(bt_in);
+    for (const auto & name : {"c", "f"})
+      NEML2_CHECK(at::allclose(yb.at(name), yd.at(name), 1e-10, 1e-12));
+    const std::map<std::string, at::Tensor> bt_tan{{"t", at::rand({nb}, o)}};
+    const auto jvb = mb.jvp(bt_in, bt_tan).second;
+    const auto jvd = md.jvp(bt_in, bt_tan).second;
+    for (const auto & name : {"c", "f"})
+      NEML2_CHECK(at::allclose(jvb.at(name), jvd.at(name), 1e-10, 1e-12));
+    const std::vector<std::string> d{"c:c~1", "f:c~1", "c:t", "f:t"};
+    const auto Jb = mb.jacobian(bt_in, d).second;
+    const auto Jd = md.jacobian(bt_in, d).second;
+    for (const auto & [out, row] : Jb)
+      for (const auto & [in, blk] : row)
+        NEML2_CHECK(at::allclose(blk, Jd.at(out).at(in), 1e-10, 1e-12));
+  }
+
   return 0;
 }

@@ -159,7 +159,7 @@ def test_structure_length_and_token_validation():
             residuals=[["r_common", "r_extra"]],
             structure=["block", "dense"],  # 2 tokens, 1 group
         )
-    with pytest.raises(ValueError, match="'block' or 'dense'"):
+    with pytest.raises(ValueError, match="'block', 'block_tridiagonal' or 'dense'"):
         ModelNonlinearSystem(
             m,
             unknowns=[["u_common", "u_extra"]],

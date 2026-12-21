@@ -328,7 +328,8 @@ struct Model::Impl
     /// Per-group metadata for the implicit-segment per-group I/O contract
     /// (v7+). The Newton inner loop runs entirely per-group; per-variable
     /// ↔ per-group conversion happens twice per solve, at the boundaries.
-    /// ``structure`` is "block" (preserve sub_batch axes) or "dense" (sub
+    /// ``structure`` is "block" or "block_tridiagonal" (preserve sub_batch
+    /// axes; see ``is_site_structure``) or "dense" (sub
     /// folded into base). ``per_var_info`` lists the variables in this
     /// group in their canonical order (matches the per-variable slot at
     /// the source ``unknowns``/``givens``/``residuals`` vector).

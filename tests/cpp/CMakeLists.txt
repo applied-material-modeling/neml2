@@ -293,6 +293,44 @@ set_tests_properties(test_jacobian_sub_batch PROPERTIES
       ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:${torch_LINK_DIR}"
 )
 
+# --- block_tridiagonal: cpp-aoti value + IFT derivatives against the dense
+# layout of the same equations, and chunked dispatch against the single shot. --
+foreach(_bt banded dense)
+      if(_bt STREQUAL "banded")
+            set(_bt_input ${NEML2_SOURCE_DIR}/tests/aoti/implicit_block_tridiagonal/model.i)
+      else()
+            set(_bt_input ${NEML2_SOURCE_DIR}/tests/aoti/implicit_two_group_sites_global/model.i)
+      endif()
+      set(_bt_dir_${_bt} ${CMAKE_CURRENT_BINARY_DIR}/block_tridiagonal_${_bt}_fixture)
+      add_test(
+            NAME block_tridiagonal_${_bt}_fixture_compile
+            COMMAND ${Python3_EXECUTABLE} -m neml2.cli.aoti_compile ${_bt_input}
+                    --model model --device cpu --dtype float64
+                    -d c:c~1 -d f:c~1 -d c:v_edge -d c:t -d f:t
+                    --output-dir ${_bt_dir_${_bt}}
+            WORKING_DIRECTORY ${NEML2_SOURCE_DIR}
+      )
+      neml2_inductor_cache_dir(_bt_cache block_tridiagonal_${_bt}_fixture ${_bt_dir_${_bt}})
+      set_tests_properties(block_tridiagonal_${_bt}_fixture_compile PROPERTIES
+            FIXTURES_SETUP block_tridiagonal_${_bt}_artifact
+            LABELS "dispatcher"
+            TIMEOUT 600
+            ENVIRONMENT "TORCHINDUCTOR_CACHE_DIR=${_bt_cache}"
+      )
+endforeach()
+add_executable(test_block_tridiagonal test_block_tridiagonal.cpp)
+target_link_libraries(test_block_tridiagonal PRIVATE aoti)
+neml2_add_test_warning_flags(test_block_tridiagonal)
+set_target_properties(test_block_tridiagonal PROPERTIES BUILD_RPATH "${NEML2_BINARY_DIR};${torch_LINK_DIR}")
+add_test(NAME test_block_tridiagonal
+         COMMAND test_block_tridiagonal ${_bt_dir_banded} ${_bt_dir_dense})
+set_tests_properties(test_block_tridiagonal PROPERTIES
+      FIXTURES_REQUIRED "block_tridiagonal_banded_artifact;block_tridiagonal_dense_artifact"
+      LABELS "dispatcher"
+      TIMEOUT 300
+      ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:${torch_LINK_DIR}"
+)
+
 # --- Eager embed test: links libneml2_eager, embeds a CPython interpreter, and
 # runs a model straight from the original .i (no compile fixture needed). New
 # "eager" label so it runs independently of the AOTI dispatcher tests.
@@ -336,6 +374,8 @@ set_target_properties(test_eager PROPERTIES
 # (no recoverable-promotion at construction).
 # argv[9]: a sub-batched implicit model whose [Settings] declares its extents,
 # exercising the sub-batch accessors, shapes and plain-input Jacobian columns.
+# argv[11]/argv[12]: the same equations with a block_tridiagonal and a dense
+# site group; eager value and input derivatives must agree.
 add_test(NAME test_eager
       COMMAND test_eager
             ${NEML2_SOURCE_DIR}/tests/aoti/forward_single/model.i
@@ -347,7 +387,9 @@ add_test(NAME test_eager
             ${NEML2_SOURCE_DIR}/tests/cpp/fixtures/linalg_error_ctor_model.i
             ${NEML2_SOURCE_DIR}/tests/cpp/fixtures/linalg_error_ctor_model.py
             ${NEML2_SOURCE_DIR}/tests/aoti/implicit_cross_group_sub_batch/model.i
-            ${NEML2_SOURCE_DIR}/tests/aoti/implicit_sub_batch_ift_reduce/model.i)
+            ${NEML2_SOURCE_DIR}/tests/aoti/implicit_sub_batch_ift_reduce/model.i
+            ${NEML2_SOURCE_DIR}/tests/aoti/implicit_block_tridiagonal/model.i
+            ${NEML2_SOURCE_DIR}/tests/aoti/implicit_two_group_sites_global/model.i)
 # The embedded interpreter must find the stdlib (PYTHONHOME) + the neml2 source
 # package (PYTHONPATH); torch/lib stays on LD_LIBRARY_PATH for the transitive
 # libtorch resolution the existing tests also rely on.

@@ -122,12 +122,13 @@ def _enumerate_group_infos(system) -> dict:
 
     - ``unknown_groups`` / ``given_groups`` / ``residual_groups``:
       ``list[list[str]]`` of variable names per group.
-    - ``group_structures``: per-side list of ``"block"`` / ``"dense"``.
+    - ``group_structures``: per-side list of ``"block"`` / ``"block_tridiagonal"`` /
+      ``"dense"``.
     - ``unknown_group_infos`` / ``given_group_infos`` /
       ``residual_group_infos``: per-group dicts with
-      ``structure``, ``sub_batch_shape``, ``var_names``, and
-      ``per_var_info`` (a list of per-variable
-      ``{name, var_size, base_shape, sub_batch_shape}`` dicts ordered
+      ``structure``, ``sub_batch_shape``, ``var_names``, ``half_bandwidth`` and
+      ``site_storage`` (``block_tridiagonal`` groups only), and ``per_var_info``
+      (a list of per-variable ``{name, var_size, base_shape, sub_batch_shape}`` dicts ordered
       as in the group).
 
     The per-(unknown, given) IFT Jacobian-pair metadata is built
@@ -154,14 +155,17 @@ def _enumerate_group_infos(system) -> dict:
         for gi, group in enumerate(layout.groups):
             structure = layout.structure[gi]
             sb = list(int(s) for s in layout.sub_batch_shape(group[0])) if group else []
-            infos.append(
-                {
-                    "structure": structure,
-                    "sub_batch_shape": sb,
-                    "var_names": list(group),
-                    "per_var_info": [_var_info(layout, n) for n in group],
-                }
-            )
+            info = {
+                "structure": structure,
+                "sub_batch_shape": sb,
+                "var_names": list(group),
+                "per_var_info": [_var_info(layout, n) for n in group],
+            }
+            if structure == "block_tridiagonal":
+                # informational: the runtime packs this group's vectors like "block"
+                info["half_bandwidth"] = int(layout.half_bandwidth[gi])
+                info["site_storage"] = int(layout.group_size(gi))
+            infos.append(info)
         return infos
 
     ulayout = system.ulayout
@@ -418,7 +422,7 @@ def _iterable_predictor_form(pred):
     return ComposedModel(leaves, additional_outputs=[iterable.feedback_output]), iterable
 
 
-def _feedback_var_info(pred, iterable, shapes, dyn_shape, device) -> dict:
+def _feedback_var_info(pred, iterable, shapes, dyn_shape, device, dtype) -> dict:
     """Metadata for the feedback pair: the input name plus the shape to seed it at.
 
     The runtime has to allocate the first iteration's input before it has ever
@@ -439,7 +443,7 @@ def _feedback_var_info(pred, iterable, shapes, dyn_shape, device) -> dict:
     )
     probe_shapes = _predictor_input_shapes(probe.input_spec, shapes, dyn_shape)
     with torch.no_grad():
-        out = probe(*_example_inputs_for(probe, device, shapes=probe_shapes))
+        out = probe(*_example_inputs_for(probe, device, dtype, shapes=probe_shapes))
     value = dict(zip(probe.output_spec, out, strict=True))[iterable.feedback_output]
     return {
         "input": iterable.feedback_input,
@@ -553,6 +557,7 @@ def _validate_baked_against_shapes(
 def _example_inputs_for(
     model,
     device: str,
+    dtype: torch.dtype,
     shapes: dict[str, tuple[tuple[int, ...], tuple[int, ...]]] | None = None,
 ) -> tuple:
     """Return an example input tuple matching ``model.input_spec``.
@@ -574,7 +579,7 @@ def _example_inputs_for(
     examples: list = []
     for name, type_cls in model.input_spec.items():
         dyn, sub = shapes[name]
-        raw = torch.zeros(*dyn, *sub, *type_cls.BASE_SHAPE, dtype=torch.float64, device=device)
+        raw = torch.zeros(*dyn, *sub, *type_cls.BASE_SHAPE, dtype=dtype, device=device)
         examples.append(type_cls(raw, sub_batch_ndim=len(sub)))
     return tuple(examples)
 
@@ -583,6 +588,7 @@ def _seed_implicit_subbatch(
     model,
     shapes: dict[str, tuple[tuple[int, ...], tuple[int, ...]]],
     device: str,
+    dtype: torch.dtype,
 ) -> None:
     """Call ``system.initialize(u=, g=)`` on every nested
     :class:`~neml2.models.common.ImplicitUpdate` using zero-tensor stand-ins
@@ -603,7 +609,7 @@ def _seed_implicit_subbatch(
         # Wrap at construction (rule 1): the raw zeros buffer becomes a typed
         # wrapper with the declared sub_batch_ndim right here, never handed
         # raw across an internal neml2 boundary.
-        raw = torch.zeros(*dyn, *sub, *type_cls.BASE_SHAPE, dtype=torch.float64, device=device)
+        raw = torch.zeros(*dyn, *sub, *type_cls.BASE_SHAPE, dtype=dtype, device=device)
         return type_cls(raw, sub_batch_ndim=len(sub))
 
     seen: set[int] = set()
@@ -1516,6 +1522,7 @@ def _build_example_inputs(
     promoted_qnames: set[str],
     promoted_snapshots: dict[str, torch.Tensor],
     device: str,
+    dtype: torch.dtype,
     shapes: dict[str, tuple[tuple[int, ...], tuple[int, ...]]] | None = None,
 ) -> tuple:
     """Build the ordered example-input tuple for a segment's trace.
@@ -1560,7 +1567,7 @@ def _build_example_inputs(
             # only a representative operating point; it lives on the artifact's target
             # ``device`` (matching the recorded parameter device in the metadata).
             base = tuple(int(s) for s in type_cls.BASE_SHAPE)
-            snap = promoted_snapshots[name].to(device=device, dtype=torch.float64)
+            snap = promoted_snapshots[name].to(device=device, dtype=dtype)
             examples.append(snap.broadcast_to((*fallback_dyn, *base)).contiguous())
         else:
             # Segments can have names that the outer input_spec doesn't
@@ -1586,7 +1593,7 @@ def _build_example_inputs(
                     shapes.get(f"{bare}~1", (fallback_dyn, ())),
                 ),
             )
-            raw = torch.zeros(*dyn, *sub, *type_cls.BASE_SHAPE, dtype=torch.float64, device=device)
+            raw = torch.zeros(*dyn, *sub, *type_cls.BASE_SHAPE, dtype=dtype, device=device)
             # Wrap with the declared ``sub_batch_ndim`` so the exported
             # graph sees a structurally-typed input -- the wrapper class
             # and per-input sub_batch_ndim flow into the .pt2's TreeSpec
@@ -1615,6 +1622,7 @@ def _compile_forward_segment(
     output_dir: Path,
     device: str,
     *,
+    dtype: torch.dtype,
     promoted_qnames: set[str] | None = None,
     promoted_snapshots: dict[str, torch.Tensor] | None = None,
     shapes: dict[str, tuple[tuple[int, ...], tuple[int, ...]]] | None = None,
@@ -1664,7 +1672,7 @@ def _compile_forward_segment(
     seg_spec = exportable.input_spec
     seg_param_inputs = _segment_param_inputs(seg_spec, promoted_qnames)
     example_inputs = _build_example_inputs(
-        seg_spec, promoted_qnames, promoted_snapshots, device, shapes=shapes
+        seg_spec, promoted_qnames, promoted_snapshots, device, dtype, shapes=shapes
     )
     dynamic_dim = 0 if dynamic_batch else None
 
@@ -1941,6 +1949,7 @@ def _compile_param_jacobian(
     output_dir: Path,
     device: str,
     *,
+    dtype: torch.dtype,
     promoted_qnames: set[str],
     promoted_snapshots: dict[str, torch.Tensor],
     selected_param_pairs: set[tuple[str, str]],
@@ -1983,14 +1992,14 @@ def _compile_param_jacobian(
             # parameter value (a random example yields a wrong derivative). Broadcasting
             # the snapshot also keeps the build deterministic / reproducible.
             base = tuple(int(s) for s in type_cls.BASE_SHAPE)
-            snap = promoted_snapshots[name].to(device=device, dtype=torch.float64)
+            snap = promoted_snapshots[name].to(device=device, dtype=dtype)
             examples.append(snap.broadcast_to((*fallback_dyn, *base)).contiguous())
         else:
             bare = name.split("~", 1)[0]
             dyn, sub = shapes.get(
                 name, shapes.get(bare, shapes.get(f"{bare}~1", (fallback_dyn, ())))
             )
-            raw = torch.zeros(*dyn, *sub, *type_cls.BASE_SHAPE, dtype=torch.float64, device=device)
+            raw = torch.zeros(*dyn, *sub, *type_cls.BASE_SHAPE, dtype=dtype, device=device)
             examples.append(type_cls(raw, sub_batch_ndim=len(sub)))
     example_inputs = tuple(examples)
 
@@ -2033,6 +2042,7 @@ def _compile_param_vjp(
     output_dir: Path,
     device: str,
     *,
+    dtype: torch.dtype,
     promoted_qnames: set[str],
     promoted_snapshots: dict[str, torch.Tensor],
     selected_params: set[str],
@@ -2076,21 +2086,21 @@ def _compile_param_vjp(
     for name, type_cls in seg_spec.items():
         if name in promoted_qnames:
             base = tuple(int(s) for s in type_cls.BASE_SHAPE)
-            snap = promoted_snapshots[name].to(device=device, dtype=torch.float64)
+            snap = promoted_snapshots[name].to(device=device, dtype=dtype)
             examples.append(snap.broadcast_to((*fallback_dyn, *base)).contiguous())
         else:
             bare = name.split("~", 1)[0]
             dyn, sub = shapes.get(
                 name, shapes.get(bare, shapes.get(f"{bare}~1", (fallback_dyn, ())))
             )
-            raw = torch.zeros(*dyn, *sub, *type_cls.BASE_SHAPE, dtype=torch.float64, device=device)
+            raw = torch.zeros(*dyn, *sub, *type_cls.BASE_SHAPE, dtype=dtype, device=device)
             examples.append(type_cls(raw, sub_batch_ndim=len(sub)))
     # Output cotangents must be TYPED wrappers (matching each output's class), not
     # raw tensors: a raw cotangent input makes Inductor mis-serialize a baked
     # constant ("size_bytes_is_heap_allocated_") at AOTI codegen; a typed
     # (pytree-registered) cotangent compiles cleanly.
     for o_type in out_spec.values():
-        cot = torch.ones(*fallback_dyn, *o_type.BASE_SHAPE, dtype=torch.float64, device=device)
+        cot = torch.ones(*fallback_dyn, *o_type.BASE_SHAPE, dtype=dtype, device=device)
         examples.append(o_type(cot))
     example_inputs = tuple(examples)
 
@@ -2150,6 +2160,7 @@ def _compile_implicit_segment(
     output_dir: Path,
     device: str,
     *,
+    dtype: torch.dtype,
     shapes: dict[str, tuple[tuple[int, ...], tuple[int, ...]]] | None = None,
     dynamic_batch: bool = True,
     batch_max: int = DEFAULT_BATCH_MAX,
@@ -2356,13 +2367,13 @@ def _compile_implicit_segment(
         history_name = f"{name}~1"
         dyn, sub = shapes.get(history_name, shapes.get(name, (dyn_shape, ())))
         type_cls = system.model.input_spec[name]
-        return torch.zeros(*dyn, *sub, *type_cls.BASE_SHAPE, dtype=torch.float64, device=device)
+        return torch.zeros(*dyn, *sub, *type_cls.BASE_SHAPE, dtype=dtype, device=device)
 
     def _example_for_given(name: str) -> torch.Tensor:
         bare = name.split("~", 1)[0]
         dyn, sub = shapes.get(name, shapes.get(bare, (dyn_shape, ())))
         type_cls = system.model.input_spec[name]
-        return torch.zeros(*dyn, *sub, *type_cls.BASE_SHAPE, dtype=torch.float64, device=device)
+        return torch.zeros(*dyn, *sub, *type_cls.BASE_SHAPE, dtype=dtype, device=device)
 
     def _per_group_examples(layout, example_for_var) -> list[torch.Tensor]:
         typed_values: dict = {}
@@ -2382,11 +2393,11 @@ def _compile_implicit_segment(
     # ((*dyn, *param_base)) so its reverse pass is per batch element (the same
     # scalar-vs-per-batch split the forward value vs param-Jacobian graphs use).
     scalar_param_examples = [
-        promoted_snapshots[n].to(device=device, dtype=torch.float64) for n in seg_param_inputs
+        promoted_snapshots[n].to(device=device, dtype=dtype) for n in seg_param_inputs
     ]
 
     def _per_batch_param(name: str) -> torch.Tensor:
-        snap = promoted_snapshots[name].to(device=device, dtype=torch.float64)
+        snap = promoted_snapshots[name].to(device=device, dtype=dtype)
         pbase = tuple(snap.shape)
         return snap.reshape((1,) * len(dyn_shape) + pbase).expand(*dyn_shape, *pbase).contiguous()
 
@@ -2756,7 +2767,7 @@ def _compile_implicit_segment(
         pred_shapes = _predictor_input_shapes(pred_exportable.input_spec, shapes, dyn_shape)
         feedback_info = None
         if iterable is not None:
-            feedback_info = _feedback_var_info(pred, iterable, shapes, dyn_shape, device)
+            feedback_info = _feedback_var_info(pred, iterable, shapes, dyn_shape, device, dtype)
             # The feedback input is a name no caller declares, so the shape
             # cascade above falls back to "no sub-batch". Override it with the
             # measured shape or the example input is silently the wrong rank.
@@ -2764,7 +2775,7 @@ def _compile_implicit_segment(
                 pred_shapes[iterable.feedback_input][0],
                 tuple(feedback_info["sub_batch_shape"]),
             )
-        pred_inputs = _example_inputs_for(pred_exportable, device, shapes=pred_shapes)
+        pred_inputs = _example_inputs_for(pred_exportable, device, dtype, shapes=pred_shapes)
         pred_name = f"{pkg_basename}_predictor.pt2"
         compile_model(
             pred_exportable,
@@ -3033,6 +3044,7 @@ class _PreparedExport:
     param_pairs: set[tuple[str, str]]
     boundary_aliases: dict[str, dict[str, str]]
     structural_input_names: list[str]
+    dtype: torch.dtype
 
 
 def _prepare_export(
@@ -3040,6 +3052,7 @@ def _prepare_export(
     model_name: str,
     *,
     device: str = "cpu",
+    dtype: str = "float64",
     promoted: set[str] | list[str] | tuple[str, ...] = (),
     example_batch_shape: dict[str, str] | str | None = None,
     dynamic_batch: bool | None = None,
@@ -3063,13 +3076,16 @@ def _prepare_export(
 
     ``device`` is threaded through because :func:`_seed_implicit_subbatch` builds
     device-resident stand-in tensors; the bundle is therefore device-specific and
-    must be rebuilt per device (never cached across devices).
+    must be rebuilt per device (never cached across devices). ``dtype`` is the
+    artifact's floating dtype: the model is cast to it and every example input is
+    built in it, so the traced graph computes in that dtype.
     """
     from ..factory import load_input
     from ..models.common import ComposedModel
 
     factory = load_input(hit_path, pre=pre, additional_args=additional_args)
-    model = factory.get_model(model_name)
+    torch_dtype = getattr(torch, dtype)
+    model = factory.get_model(model_name).to(dtype=torch_dtype)
 
     # Wrap a bare (non-composed) forward leaf up-front -- BEFORE promotion -- so
     # promoted parameter names live in the SAME namespace the eager runtime
@@ -3151,7 +3167,7 @@ def _prepare_export(
         _validate_baked_against_shapes(model, resolved_shapes, promoted_qnames)
 
     # Populate per-variable sub_batch_shape on every inner ModelNonlinearSystem.
-    _seed_implicit_subbatch(model, resolved_shapes, device)
+    _seed_implicit_subbatch(model, resolved_shapes, device, torch_dtype)
 
     return _PreparedExport(
         model=model,
@@ -3166,6 +3182,7 @@ def _prepare_export(
         param_pairs=param_pairs,
         boundary_aliases=boundary_aliases,
         structural_input_names=structural_input_names,
+        dtype=torch_dtype,
     )
 
 
@@ -3523,6 +3540,7 @@ def _execute_segment_plan(
             plan.basename,
             output_dir,
             device,
+            dtype=prepared.dtype,
             promoted_qnames=promoted_qnames,
             promoted_snapshots=promoted_snapshots,
             shapes=shapes,
@@ -3558,6 +3576,7 @@ def _execute_segment_plan(
                 plan.basename,
                 output_dir,
                 device,
+                dtype=prepared.dtype,
                 promoted_qnames=promoted_qnames,
                 promoted_snapshots=promoted_snapshots,
                 selected_param_pairs=plan.selected_param_pairs,
@@ -3577,6 +3596,7 @@ def _execute_segment_plan(
                     plan.basename,
                     output_dir,
                     device,
+                    dtype=prepared.dtype,
                     promoted_qnames=promoted_qnames,
                     promoted_snapshots=promoted_snapshots,
                     selected_params={p for (_, p) in plan.selected_param_pairs},
@@ -3596,6 +3616,7 @@ def _execute_segment_plan(
         plan.basename,
         output_dir,
         device,
+        dtype=prepared.dtype,
         shapes=shapes,
         dynamic_batch=dynamic_batch,
         batch_max=batch_max,
@@ -3917,7 +3938,7 @@ def plan_output_sub_batch_shapes(
         if plan.kind == "forward":
             exportable = cast("Model", plan.seg_model).to(device)
             example_inputs = _build_example_inputs(
-                exportable.input_spec, set(), {}, device, shapes=shapes
+                exportable.input_spec, set(), {}, device, prepared.dtype, shapes=shapes
             )
             seg_metas.append(
                 {
@@ -3958,7 +3979,7 @@ def plan_derivative_forms(
         if plan.kind == "forward":
             exportable = cast("Model", plan.seg_model).to(device)
             example_inputs = _build_example_inputs(
-                exportable.input_spec, set(), {}, device, shapes=shapes
+                exportable.input_spec, set(), {}, device, prepared.dtype, shapes=shapes
             )
             jvp_module = _ForwardJacobianModule(exportable).to(device)
             with torch.no_grad():
@@ -4355,6 +4376,7 @@ def export_model_for_aoti(
         hit_path,
         model_name,
         device=device,
+        dtype=dtype,
         promoted=promoted,
         example_batch_shape=example_batch_shape,
         dynamic_batch=dynamic_batch,
@@ -4385,6 +4407,7 @@ def export_model_for_aoti(
             "pre": tuple(pre),
             "additional_args": tuple(additional_args),
             "load": tuple(load),
+            "dtype": dtype,
         }
         seg_metas = _compile_segments_parallel(
             hit_path, model_name, leaf, device, export_opts, plans, jobs, progress_cb
@@ -4455,6 +4478,7 @@ def export_model_multidevice(
             hit_path,
             model_name,
             device=device,
+            dtype=dtype,
             promoted=promoted,
             example_batch_shape=example_batch_shape,
             dynamic_batch=dynamic_batch,
@@ -4486,6 +4510,7 @@ def export_model_multidevice(
             "pre": tuple(pre),
             "additional_args": tuple(additional_args),
             "load": tuple(load),
+            "dtype": dtype,
         }
         seg_by_dev = _run_grid_pool(
             hit_path, model_name, artifact_dir, devices, dtype, n, export_opts, jobs, progress_cb

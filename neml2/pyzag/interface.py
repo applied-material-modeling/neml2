@@ -144,6 +144,14 @@ class NEML2PyzagModel(torch.nn.Module, nonlinear.NonlinearFunctionOperatorFactor
                 "or load_input(path).get_equation_system(name) to obtain one."
             )
 
+        if "block_tridiagonal" in sys.ulayout.structure:
+            # The chunk assembly and its dense LU do not know the banded storage.
+            raise NotImplementedError(
+                "NEML2PyzagModel: equation systems with a 'block_tridiagonal' group are "
+                "not supported by the pyzag adapter yet; declare that group 'dense' to "
+                "use the system with pyzag."
+            )
+
         self.sys = sys
         object.__setattr__(self, "model", sys.model)
         self._lookback = 1

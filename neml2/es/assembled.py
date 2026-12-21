@@ -68,9 +68,14 @@ import torch
 
 from neml2.types import Tensor, TensorWrapper
 from neml2.types import cat as _cat
+from neml2.types.banded import (
+    banded_from_shared_tangent,
+    banded_matmul,
+    banded_zeros,
+)
 
 from ._helpers import _storage_size, _tangent_block_to_trailing_k
-from .axis_layout import AxisLayout
+from .axis_layout import AxisLayout, is_banded_pair, is_site_structure
 
 if TYPE_CHECKING:
     from neml2.models.chain_rule import ChainRuleDict
@@ -126,14 +131,14 @@ class AssembledVector:
         tensors: list[Tensor] = []
         for gi, group in enumerate(layout.groups):
             structure = layout.structure[gi]
-            nc = len(layout.group_common_sub_batch(gi)) if structure == "block" else 0
+            nc = len(layout.group_common_sub_batch(gi)) if is_site_structure(structure) else 0
             parts: list[Tensor] = []
             for name in group:
                 wrapped = values[name]
                 t = Tensor.from_typed(wrapped).flatten_base()
                 if structure == "dense" and t.sub_batch_ndim > 0:
                     t = t.flatten_sub_batch_into_first_base_axis()
-                elif structure == "block" and t.sub_batch_ndim > nc:
+                elif is_site_structure(structure) and t.sub_batch_ndim > nc:
                     # Preserve the common leading sub-batch as the block
                     # intermediate; fold the extra trailing axes into this
                     # variable's per-site base.
@@ -168,7 +173,7 @@ class AssembledVector:
         out: dict[str, TensorWrapper] = {}
         for gi, group in enumerate(self.layout.groups):
             structure = self.layout.structure[gi]
-            nc = len(self.layout.group_common_sub_batch(gi)) if structure == "block" else 0
+            nc = len(self.layout.group_common_sub_batch(gi)) if is_site_structure(structure) else 0
             t = self.tensors[gi]
             slices = self._split_group(gi, t, group, structure)
             for name, part in zip(group, slices, strict=True):
@@ -187,7 +192,7 @@ class AssembledVector:
                         sub_batch_ndim=len(sb),
                     )
                     out[name] = new_t.unflatten_base(*type_cls.BASE_SHAPE).as_typed(type_cls)
-                elif structure == "block" and len(sb) > nc:
+                elif is_site_structure(structure) and len(sb) > nc:
                     # Unfold the extra trailing sub-batch axes that were folded
                     # into this variable's per-site base at assembly.
                     extra = tuple(int(s) for s in sb[nc:])
@@ -211,7 +216,7 @@ class AssembledVector:
         group: tuple[str, ...],
         structure: str,
     ) -> list[Tensor]:
-        if structure == "block":
+        if is_site_structure(structure):
             # Common prefix via the validated helper (enforces the shared-prefix check).
             nc = len(self.layout.group_common_sub_batch(gi))
             per_var_sizes = [
@@ -278,7 +283,7 @@ class AssembledVector:
         group_flats = torch.split(flat, group_sizes, dim=-1)
         tensors: list[Tensor] = []
         for g, gflat in enumerate(group_flats):
-            if layout.structure[g] == "block":
+            if layout.is_site_group(g):
                 sub_shape = tuple(int(s) for s in layout.group_sub_batch_shape(g))
                 sub_numel = prod(sub_shape) or 1
                 base = gflat.shape[-1] // sub_numel
@@ -329,7 +334,7 @@ def wrap_group_raw(
     """
     if not group_names:
         return Tensor(raw, batch_ndim=raw.ndim, sub_batch_ndim=0)
-    if structure == "block":
+    if is_site_structure(structure):
         # (*dyn, *common_sub_batch, group_base_total), base_ndim=1. The intermediate
         # axes are the group's COMMON sub-batch prefix; extra per-variable sub-batch is
         # folded into the group base. Take the prefix from the layout so an explicit
@@ -364,17 +369,32 @@ def group_block_sub_batch_ndim(
     """
     rs = row_layout.structure[row_gi]
     cs = col_layout.structure[col_gi]
+    if is_banded_pair(rs, cs):
+        # banded: (*dyn, sites, band, row_storage, col_storage)
+        return 2
     r_sub = tuple(int(s) for s in row_layout.group_sub_batch_shape(row_gi))
     c_sub = tuple(int(s) for s in col_layout.group_sub_batch_shape(col_gi))
-    if rs == "block" and cs == "block":
+    if is_site_structure(rs) and is_site_structure(cs):
         common = _common_prefix(r_sub, c_sub)
         if len(common) > 0:
             # paired compact diagonal on the common prefix; each side's extra
             # trailing sub-batch is folded into its base.
             return len(common)
-    r_intmd = len(r_sub) if rs == "block" else 0
-    c_intmd = len(c_sub) if cs == "block" else 0
+    r_intmd = len(r_sub) if is_site_structure(rs) else 0
+    c_intmd = len(c_sub) if is_site_structure(cs) else 0
     return r_intmd + c_intmd
+
+
+def fold_site_rows(row_layout: AxisLayout, row_name: str, cell: Tensor) -> Tensor:
+    """Fold a ``block_tridiagonal`` row's site axis into its storage, as DENSE does.
+
+    ``(*dyn, N, m, K)`` -> ``(*dyn, N m, K)``, the form the derivative consumers
+    read; other structures are returned unchanged.
+    """
+    gi = next(i for i, group in enumerate(row_layout.groups) if row_name in group)
+    if row_layout.structure[gi] == "block_tridiagonal" and cell.sub_batch_ndim > 0:
+        return cell.flatten_sub_batch_into_first_base_axis()
+    return cell
 
 
 def wrap_block_raw(raw: torch.Tensor, sub_batch_ndim: int) -> Tensor:
@@ -617,9 +637,12 @@ class AssembledMatrix:
                 for k in range(self.col_layout.ngroup):
                     aik = self.tensors[i][k]
                     bk = other.tensors[k]
-                    r = aik @ bk
-                    if self.col_layout.structure[k] == "block":
-                        r = _intmd_sum_k(r, self.col_layout, k)
+                    if is_banded_pair(self.row_layout.structure[i], self.col_layout.structure[k]):
+                        r = banded_matmul(aik, bk)
+                    else:
+                        r = aik @ bk
+                        if self.col_layout.is_site_group(k):
+                            r = _intmd_sum_k(r, self.col_layout, k)
                     acc = r if acc is None else acc + r
                 assert acc is not None
                 out_tensors.append(acc)
@@ -640,9 +663,12 @@ class AssembledMatrix:
                 for k in range(self.col_layout.ngroup):
                     aik = self.tensors[i][k]
                     bkj = other.tensors[k][j]
-                    r = aik @ bkj
-                    if self.col_layout.structure[k] == "block":
-                        r = _intmd_sum_k(r, self.col_layout, k)
+                    if is_banded_pair(self.row_layout.structure[i], self.col_layout.structure[k]):
+                        r = banded_matmul(aik, bkj)
+                    else:
+                        r = aik @ bkj
+                        if self.col_layout.is_site_group(k):
+                            r = _intmd_sum_k(r, self.col_layout, k)
                     acc = r if acc is None else acc + r
                 assert acc is not None
                 row_blocks.append(acc)
@@ -678,9 +704,17 @@ class AssembledMatrix:
             )
         out_tensors: list[Tensor] = []
         for i in range(out_layout.ngroup):
-            out_is_block = out_layout.structure[i] == "block"
+            out_is_block = out_layout.is_site_group(i)
             acc: Tensor | None = None
             for j in range(in_layout.ngroup):
+                if is_banded_pair(out_layout.structure[i], in_layout.structure[j]):
+                    if transpose:
+                        raise NotImplementedError(
+                            "per_instance_matvec: the transpose of a banded block is not supported"
+                        )
+                    acc_r = banded_matmul(self.tensors[i][j], x.tensors[j])
+                    acc = acc_r if acc is None else acc + acc_r
+                    continue
                 blk = self.tensors[j][i].base.transpose() if transpose else self.tensors[i][j]
                 r = blk @ x.tensors[j]
                 # DENSE output consuming a BLOCK input: aggregate the per-site
@@ -764,7 +798,7 @@ def norm_sq(v: AssembledVector) -> torch.Tensor:
         squared = t.data * t.data
         # Always sum over base axis.
         squared = squared.sum(dim=-1)
-        if v.layout.structure[gi] == "block":
+        if v.layout.is_site_group(gi):
             # Sum over the sub_batch intmd axes (they live at positions
             # batch_ndim : batch_ndim + sub_batch_ndim).
             for _ in range(t.sub_batch_ndim):
@@ -1034,18 +1068,28 @@ def _zero_block(
     col_sb_total = prod(col_sb) or 1
     row_common = (
         tuple(int(s) for s in row_layout.group_common_sub_batch(row_gi))
-        if row_structure == "block"
+        if is_site_structure(row_structure)
         else ()
     )
     col_common = (
         tuple(int(s) for s in col_layout.group_common_sub_batch(col_gi))
-        if col_structure == "block"
+        if is_site_structure(col_structure)
         else ()
     )
+    if is_banded_pair(row_structure, col_structure):
+        return banded_zeros(
+            row_batch_dyn,
+            int(row_layout.group_common_sub_batch(row_gi)[0]),
+            col_layout.half_bandwidth[col_gi],
+            row_var_base,
+            col_var_base,
+            dtype=like.dtype,
+            device=like.device,
+        )
     # Paired BLOCK+BLOCK on the group common prefix: single per-site intmd axis;
     # each side's extra trailing sub-batch folds into its base.
     common = _common_prefix(row_common, col_common)
-    if row_structure == "block" and col_structure == "block" and len(common) > 0:
+    if is_site_structure(row_structure) and is_site_structure(col_structure) and len(common) > 0:
         row_storage = row_var_base * (prod(row_sb[len(common) :]) or 1)
         col_storage = col_var_base * (prod(col_sb[len(common) :]) or 1)
         full_shape = (*row_batch_dyn, *common, row_storage, col_storage)
@@ -1193,6 +1237,28 @@ def _convert_tangent_to_paired_block(
     )
 
 
+def _convert_tangent_to_banded_block(
+    t_block: TensorWrapper,
+    *,
+    n_site: int,
+    half_bandwidth: int,
+    col_var_base: int,
+) -> Tensor:
+    """Banded ``(*dyn, N, 2p+1, row_base, col_base)`` block from a shared-seed tangent.
+
+    A row without the site axis (constant over the sites) is broadcast to ``N``.
+    """
+    block = _tangent_block_to_trailing_k(t_block)
+    if block.sub_batch_ndim == 0:
+        block = block.sub_batch.unsqueeze(0).sub_batch.expand(n_site)
+    if block.sub_batch_ndim != 1:
+        raise ValueError(
+            "block_tridiagonal: a site residual's tangent must carry exactly the site "
+            f"axis, got sub_batch_ndim={block.sub_batch_ndim}"
+        )
+    return banded_from_shared_tangent(block, half_bandwidth, col_var_base)
+
+
 def _convert_tangent_to_block(
     t_block: TensorWrapper,
     row_name: str,
@@ -1240,7 +1306,14 @@ def _convert_tangent_to_block(
         row_layout.group_common_sub_batch(row_gi),
         col_layout.group_common_sub_batch(col_gi),
     )
-    if row_structure == "block" and col_structure == "block" and len(_common) > 0:
+    if is_banded_pair(row_structure, col_structure):
+        return _convert_tangent_to_banded_block(
+            t_block,
+            n_site=int(_row_sb_t[0]),
+            half_bandwidth=col_layout.half_bandwidth[col_gi],
+            col_var_base=col_var_base,
+        )
+    if is_site_structure(row_structure) and is_site_structure(col_structure) and len(_common) > 0:
         row_extra = _row_sb_t[len(_common) :]
         col_extra = _col_sb_t[len(_common) :]
         # Tangent K-fold verified for one extra axis only; >1 could silently transpose
@@ -1348,7 +1421,7 @@ def _convert_tangent_to_block(
     # Col sub_batch handling: if col_structure == "block", unflatten K into
     # (*sub_col, col_base) so col intmd dims appear between row and col
     # base. The K trailing axis equals col_sb_total * col_var_base.
-    if col_structure == "block" and col_sb:
+    if is_site_structure(col_structure) and col_sb:
         # block.data shape: (*dyn, [*sub_row,] row_storage, K=sub_col_total*col_base)
         # Reshape K -> (*sub_col, col_base) so the trailing 2+len(sub_col)
         # axes become (row_base, *sub_col, col_base). Then permute to swap
@@ -1406,7 +1479,7 @@ def _convert_tangent_to_block(
     # (against a DENSE col): fold the extra axis into the row storage so the block
     # carries only the common intermediate -- matching the block×block and vector
     # fold conventions.
-    if row_structure == "block":
+    if is_site_structure(row_structure):
         nc = len(row_layout.group_common_sub_batch(row_gi))
         if block.sub_batch_ndim > nc:
             d = block.data
