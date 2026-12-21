@@ -91,12 +91,12 @@ mark_as_advanced(
 # Project-level settings, options, and flags
 # ----------------------------------------------------------------------------
 list(APPEND CMAKE_MODULE_PATH ${NEML2_SOURCE_DIR}/cmake/Modules)
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # MSVC-wide build flags (apply to every target below):
 #  - /Zc:__cplusplus: MSVC otherwise reports __cplusplus == 199711L even under
-#    /std:c++17, which trips standards-conditional code in torch's headers.
+#    /std:c++20, which trips standards-conditional code in torch's headers.
 #  - /bigobj: the torch + typed-wrapper template instantiations blow past the
 #    default per-object section limit (fatal C1128) without it.
 #  - /external:W0: silence warnings from third-party headers (torch, nmhit,
@@ -390,11 +390,11 @@ target_compile_definitions(aoti PRIVATE
       $<$<PLATFORM_ID:Windows>:NOMINMAX;WIN32_LEAN_AND_MEAN>)
 target_link_libraries(aoti PUBLIC torch::core nlohmann_json::nlohmann_json)
 target_link_libraries(aoti PRIVATE nmhit::nmhit)
-# Propagate the C++17 requirement to consumers via the exported target. The
+# Propagate the C++20 requirement to consumers via the exported target. The
 # global CMAKE_CXX_STANDARD only governs THIS build; without an INTERFACE compile
 # feature a downstream find_package(neml2) consumer compiles at the compiler
 # default (C++14 on MSVC), which fails on the nested-namespace in Exception.h.
-target_compile_features(aoti PUBLIC cxx_std_17)
+target_compile_features(aoti PUBLIC cxx_std_20)
 # The async dispatch pool (StaticHybridScheduler path) spawns std::thread workers.
 find_package(Threads REQUIRED)
 target_link_libraries(aoti PRIVATE Threads::Threads)

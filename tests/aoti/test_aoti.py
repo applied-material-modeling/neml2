@@ -46,8 +46,6 @@ from pathlib import Path
 import pytest
 import torch
 
-from neml2.cli.aoti_export import _reverse_ad_aoti_unsupported_reason
-
 _SCENARIO_DIR = Path(__file__).parent
 
 # Best-effort AOTI on Windows: torch's ``AOTIModelPackageLoader`` re-extracts the
@@ -62,16 +60,6 @@ _skip_win_reextract = pytest.mark.skipif(
     "same-artifact double-load unsupported (best-effort).",
 )
 
-# Reverse-mode-AD AOTI graphs (parameter derivatives) can't be lowered on every
-# torch: < 2.11 lacks trace_autograd_ops, and 2.11.x rejects requires_grad_()
-# under strict export. Skip those cases on the exact predicate the exporter guards
-# on, so the test gate and the runtime guard can't drift. Forward / jvp / jacobian
-# are unaffected and still run on every torch.
-_PARAM_DERIV_UNSUPPORTED = _reverse_ad_aoti_unsupported_reason()
-_REQUIRES_PARAM_DERIV_TORCH = pytest.mark.skipif(
-    _PARAM_DERIV_UNSUPPORTED is not None,
-    reason=f"reverse-mode AD AOTI compilation {_PARAM_DERIV_UNSUPPORTED}",
-)
 # Scenarios with a dedicated test that need domain-specific inputs the generic
 # randn-driven value/stub tests here cannot supply. ``request_ad_forward`` is a
 # physically-sensitive ML surrogate (Arrhenius exp(-Q/RT) overflows for the
@@ -483,7 +471,6 @@ def test_aoti_batch_max_is_recorded_and_enforced(tmp_path: Path):
     assert PybindModel(str(tmp_path / "static")).batch_max is None
 
 
-@_REQUIRES_PARAM_DERIV_TORCH
 @_skip_win_reextract
 def test_aoti_param_jacobian_and_vjp_match_fd(tmp_path: Path):
     """The compiled cpp-aoti parameter-derivative path through the
@@ -560,7 +547,6 @@ def test_aoti_param_jacobian_and_vjp_match_fd(tmp_path: Path):
     assert float(shim.named_parameters()["model.E"]) == 2.0 * e0
 
 
-@_REQUIRES_PARAM_DERIV_TORCH
 def test_aoti_batched_param_matches_fd_and_eager(tmp_path: Path):
     """A per-batch-element promoted parameter (Scalar ``E`` set to ``(B,)`` via
     ``set_parameter``) flows through the compiled VALUE + param-Jacobian + param-VJP
@@ -635,7 +621,6 @@ def test_aoti_batched_param_matches_fd_and_eager(tmp_path: Path):
     assert torch.allclose(g, (block * w).sum(-1), atol=1e-8), "param_vjp != block-contraction"
 
 
-@_REQUIRES_PARAM_DERIV_TORCH
 def test_aoti_provider_param_jacobian_and_vjp_match_fd(tmp_path: Path):
     """Promote a ``ScalarConstantParameter`` PROVIDER and take its derivatives.
 
@@ -688,7 +673,6 @@ def test_aoti_provider_param_jacobian_and_vjp_match_fd(tmp_path: Path):
     assert torch.allclose(block.flatten(), PE["y"]["k.value"].flatten())
 
 
-@_REQUIRES_PARAM_DERIV_TORCH
 def test_aoti_implicit_param_jacobian_matches_fd(tmp_path: Path):
     """The compiled cpp-aoti parameter-derivative path through a single
     ``ImplicitUpdate``: ``param_jacobian`` returns ``du/dθ`` for a
@@ -768,7 +752,6 @@ def test_aoti_implicit_param_jacobian_matches_fd(tmp_path: Path):
     assert abs(g_vjp - contracted) < 1e-9, "implicit param_vjp != <w, dx/dθ>"
 
 
-@_REQUIRES_PARAM_DERIV_TORCH
 def test_aoti_composed_param_jacobian_matches_fd(tmp_path: Path):
     """The compiled cpp-aoti MULTI-SEGMENT parameter-Jacobian carrier:
     d(out)/d(param) for parameters promoted in EACH segment of a composed
@@ -916,7 +899,6 @@ _SAVED_OUTPUT_PARAM_CASES = [
     _SAVED_OUTPUT_PARAM_CASES,
     ids=[c[0] for c in _SAVED_OUTPUT_PARAM_CASES],
 )
-@_REQUIRES_PARAM_DERIV_TORCH
 def test_aoti_saved_output_param_derivative_matches_fd_and_eager(
     scenario, out_var, param, make_inputs, tmp_path: Path
 ):

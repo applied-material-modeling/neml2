@@ -8,7 +8,7 @@ inline annotations:
 
 ```python
 # dependencies: torch.version_min
-"torch>=2.10.0",
+"torch>=2.14.0",
 ```
 
 The annotation line above the version literal tells the

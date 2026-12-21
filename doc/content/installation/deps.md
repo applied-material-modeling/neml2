@@ -27,7 +27,7 @@ for the version range listed in [](torch-compat).
 Building NEML2 from source — for contributors, or for build flavors
 the wheels don't ship; see [](build-customization) — adds:
 
-- A C++17 compiler.
+- A C++20 compiler (torch's headers require it).
 <!-- dependencies: cmake.version_min -->
 - [CMake](https://cmake.org/download/) >= 3.26.1
 <!-- dependencies: python.version_min -->
