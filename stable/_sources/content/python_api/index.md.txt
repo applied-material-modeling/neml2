@@ -46,6 +46,13 @@ Reference → HIT syntax from the same docstrings; the entries here
 document the underlying Python classes.
 
 ```{toctree}
+:caption: Postprocessing
+:maxdepth: 1
+
+neml2.texture
+```
+
+```{toctree}
 :caption: Compilation and AOTI
 :maxdepth: 1
 

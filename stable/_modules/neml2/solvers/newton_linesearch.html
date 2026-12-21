@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../../../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>neml2.solvers.newton_linesearch - NEML2 3.1.0</title><link rel="index" title="Index" href="../../../genindex.html" /><link rel="search" title="Search" href="../../../search.html" /><script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>neml2.solvers.newton_linesearch - NEML2 3.2.0</title><link rel="index" title="Index" href="../../../genindex.html" /><link rel="search" title="Search" href="../../../search.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=e1a1ceaf" />
@@ -93,6 +93,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/optimization/deterministic/main.html">Deterministic material model calibration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/optimization/statistical/main.html">Statistical material model learning</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/optimization/crystal_plasticity_calibration/main.html">Calibrating a crystal-plasticity model with pyzag</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/tutorials/optimization/taylor_polycrystal/main.html">A Taylor polycrystal: calibrating slip anisotropy with reorientation</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../content/tensor_types/index.html">Tensor types</a><ul>
@@ -111,6 +112,10 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../../../content/modules/kwn/al_cu_ttp.html">Al–Cu TTP diagram</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/modules/pbm/index.html">Population balance (fragmentation)</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../content/modules/pbm/grinding.html">Grinding example</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="../../../content/modules/phase_field_fracture.html">Phase-field fracture</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../content/modules/porous_flow.html">Porous flow</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../content/modules/solid_mechanics/index.html">Solid mechanics</a><ul>
@@ -120,6 +125,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../../../content/modules/solid_mechanics/crystal_plasticity/index.html">Crystal plasticity</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../content/modules/solid_mechanics/crystal_plasticity/formulations.html">Crystal plasticity formulations</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../content/modules/solid_mechanics/crystal_plasticity/polefigures.html">Plotting pole figures</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../content/modules/solid_mechanics/crystal_plasticity/slip_anisotropy.html">Slip anisotropy: specifying the interaction matrix three ways</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../content/modules/solid_mechanics/crystal_plasticity/ipfcolors.html">Coloring inverse pole figure maps</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../content/modules/solid_mechanics/traction_separation_law.html">Traction–separation laws</a></li>
@@ -129,6 +136,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../content/migration/index.html">Migration guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/migration/310_320.html">Migrating from v3.1 to v3.2</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../content/migration/212_300.html">Migrating from v2.x to v3.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../content/migration/211_212.html">Migrating from v2.1.1 to v2.1.2</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../content/migration/200_210.html">Migrating from v2.0.0 to v2.1.0</a></li>
@@ -193,6 +201,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/FBComplementarity.html">FBComplementarity</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/HermiteSmoothStep.html">HermiteSmoothStep</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ImplicitUpdate.html">ImplicitUpdate</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/IntermediateLinearContraction.html">IntermediateLinearContraction</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/IrreversibleScalar.html">IrreversibleScalar</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/LinearExtrapolationPredictor.html">LinearExtrapolationPredictor</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/MRPConstantParameter.html">MRPConstantParameter</a></li>
@@ -209,6 +218,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/R2Determinant.html">R2Determinant</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/R2ForwardEulerTimeIntegration.html">R2ForwardEulerTimeIntegration</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/R2InputParameter.html">R2InputParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/R2LinearCombination.html">R2LinearCombination</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/R2Multiplication.html">R2Multiplication</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/R2ParameterToVariable.html">R2ParameterToVariable</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/R2ToSR2.html">R2ToSR2</a></li>
@@ -240,6 +250,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarConstantParameter.html">ScalarConstantParameter</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarForwardEulerTimeIntegration.html">ScalarForwardEulerTimeIntegration</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarInputParameter.html">ScalarInputParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarIntermediateMean.html">ScalarIntermediateMean</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarIntermediateSum.html">ScalarIntermediateSum</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarLinearCombination.html">ScalarLinearCombination</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarLinearInterpolation.html">ScalarLinearInterpolation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarMultiplication.html">ScalarMultiplication</a></li>
@@ -247,11 +259,13 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarParameterToVariable.html">ScalarParameterToVariable</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarToDiagonalSR2.html">ScalarToDiagonalSR2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/ScalarVariableRate.html">ScalarVariableRate</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SmoothCap.html">SmoothCap</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/SymmetricHermiteInterpolation.html">SymmetricHermiteInterpolation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecBackwardEulerTimeIntegration.html">VecBackwardEulerTimeIntegration</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecBilinearInterpolation.html">VecBilinearInterpolation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecComponents.html">VecComponents</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecConstantParameter.html">VecConstantParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecFromComponents.html">VecFromComponents</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecInputParameter.html">VecInputParameter</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecParameterToVariable.html">VecParameterToVariable</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/common/VecVariableRate.html">VecVariableRate</a></li>
@@ -265,6 +279,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Models/finite_volume/index.html">finite_volume</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/finite_volume/DumpInSmallestBin.html">DumpInSmallestBin</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/finite_volume/FiniteVolumeAppendBoundaryCondition.html">FiniteVolumeAppendBoundaryCondition</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/finite_volume/FiniteVolumeFragmentationFlux.html">FiniteVolumeFragmentationFlux</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/finite_volume/FiniteVolumeGradient.html">FiniteVolumeGradient</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/finite_volume/FiniteVolumeUpwindedAdvectiveFlux.html">FiniteVolumeUpwindedAdvectiveFlux</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../generated/syntax/Models/finite_volume/LinearlyInterpolateToCellEdges.html">LinearlyInterpolateToCellEdges</a></li>
@@ -324,6 +339,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Tensors/CSVVec.html">CSVVec</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Tensors/CSVWR2.html">CSVWR2</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Tensors/Python.html">Python</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../generated/syntax/Tensors/SquareMatrix.html">SquareMatrix</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../../../generated/syntax/Solvers/index.html">Solvers</a><ul>
@@ -368,6 +384,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.drivers.html">neml2.drivers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.data.html">neml2.data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.user_tensors.html">neml2.user_tensors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.texture.html">neml2.texture</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.models.export.html">neml2.models.export</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.aoti.html">neml2.aoti</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../content/python_api/neml2.pyzag.html">neml2.pyzag</a></li>
@@ -517,79 +534,83 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="92">        <span class="n">rtol</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">param_optional_float</span><span class="p">(</span><span class="s2">"rel_tol"</span><span class="p">,</span> <span class="mf">1.0e-8</span><span class="p">)</span>
 </span><span data-line="93">        <span class="n">miters</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">param_optional_int</span><span class="p">(</span><span class="s2">"max_its"</span><span class="p">,</span> <span class="mi">25</span><span class="p">))</span>
 </span><span data-line="94">        <span class="n">substep_del_tol</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">param_optional_float</span><span class="p">(</span><span class="s2">"substep_del_tol"</span><span class="p">,</span> <span class="mf">1.0e-6</span><span class="p">)</span>
-</span><span data-line="95">        <span class="n">ls_type</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">param_optional_str</span><span class="p">(</span><span class="s2">"linesearch_type"</span><span class="p">,</span> <span class="s2">"BACKTRACKING"</span><span class="p">)</span>
-</span><span data-line="96">        <span class="n">ls_miter</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">param_optional_int</span><span class="p">(</span><span class="s2">"max_linesearch_iterations"</span><span class="p">,</span> <span class="mi">10</span><span class="p">))</span>
-</span><span data-line="97">        <span class="n">ls_sigma</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">param_optional_float</span><span class="p">(</span><span class="s2">"linesearch_cutback"</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">)</span>
-</span><span data-line="98">        <span class="n">ls_c</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">param_optional_float</span><span class="p">(</span><span class="s2">"linesearch_stopping_criteria"</span><span class="p">,</span> <span class="mf">1.0e-3</span><span class="p">)</span>
-</span><span data-line="99">        <span class="n">check_crit</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">param_optional_int</span><span class="p">(</span><span class="s2">"check_negative_criterion"</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
-</span><span data-line="100">        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
-</span><span data-line="101">            <span class="n">linear_solver</span><span class="o">=</span><span class="n">linear_solver</span><span class="p">,</span>
-</span><span data-line="102">            <span class="n">atol</span><span class="o">=</span><span class="n">atol</span><span class="p">,</span>
-</span><span data-line="103">            <span class="n">rtol</span><span class="o">=</span><span class="n">rtol</span><span class="p">,</span>
-</span><span data-line="104">            <span class="n">miters</span><span class="o">=</span><span class="n">miters</span><span class="p">,</span>
-</span><span data-line="105">            <span class="n">substep_del_tol</span><span class="o">=</span><span class="n">substep_del_tol</span><span class="p">,</span>
-</span><span data-line="106">            <span class="n">linesearch_type</span><span class="o">=</span><span class="n">ls_type</span><span class="p">,</span>
-</span><span data-line="107">            <span class="n">max_linesearch_iterations</span><span class="o">=</span><span class="n">ls_miter</span><span class="p">,</span>
-</span><span data-line="108">            <span class="n">linesearch_cutback</span><span class="o">=</span><span class="n">ls_sigma</span><span class="p">,</span>
-</span><span data-line="109">            <span class="n">linesearch_stopping_criteria</span><span class="o">=</span><span class="n">ls_c</span><span class="p">,</span>
-</span><span data-line="110">            <span class="n">check_negative_criterion</span><span class="o">=</span><span class="n">check_crit</span><span class="p">,</span>
-</span><span data-line="111">        <span class="p">)</span></div>
+</span><span data-line="95">        <span class="n">step_tol</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">param_optional_float</span><span class="p">(</span><span class="s2">"step_tol"</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+</span><span data-line="96">        <span class="n">ls_type</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">param_optional_str</span><span class="p">(</span><span class="s2">"linesearch_type"</span><span class="p">,</span> <span class="s2">"BACKTRACKING"</span><span class="p">)</span>
+</span><span data-line="97">        <span class="n">ls_miter</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">param_optional_int</span><span class="p">(</span><span class="s2">"max_linesearch_iterations"</span><span class="p">,</span> <span class="mi">10</span><span class="p">))</span>
+</span><span data-line="98">        <span class="n">ls_sigma</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">param_optional_float</span><span class="p">(</span><span class="s2">"linesearch_cutback"</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">)</span>
+</span><span data-line="99">        <span class="n">ls_c</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">param_optional_float</span><span class="p">(</span><span class="s2">"linesearch_stopping_criteria"</span><span class="p">,</span> <span class="mf">1.0e-3</span><span class="p">)</span>
+</span><span data-line="100">        <span class="n">check_crit</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">param_optional_int</span><span class="p">(</span><span class="s2">"check_negative_criterion"</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+</span><span data-line="101">        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
+</span><span data-line="102">            <span class="n">linear_solver</span><span class="o">=</span><span class="n">linear_solver</span><span class="p">,</span>
+</span><span data-line="103">            <span class="n">atol</span><span class="o">=</span><span class="n">atol</span><span class="p">,</span>
+</span><span data-line="104">            <span class="n">rtol</span><span class="o">=</span><span class="n">rtol</span><span class="p">,</span>
+</span><span data-line="105">            <span class="n">miters</span><span class="o">=</span><span class="n">miters</span><span class="p">,</span>
+</span><span data-line="106">            <span class="n">substep_del_tol</span><span class="o">=</span><span class="n">substep_del_tol</span><span class="p">,</span>
+</span><span data-line="107">            <span class="n">step_tol</span><span class="o">=</span><span class="n">step_tol</span><span class="p">,</span>
+</span><span data-line="108">            <span class="n">linesearch_type</span><span class="o">=</span><span class="n">ls_type</span><span class="p">,</span>
+</span><span data-line="109">            <span class="n">max_linesearch_iterations</span><span class="o">=</span><span class="n">ls_miter</span><span class="p">,</span>
+</span><span data-line="110">            <span class="n">linesearch_cutback</span><span class="o">=</span><span class="n">ls_sigma</span><span class="p">,</span>
+</span><span data-line="111">            <span class="n">linesearch_stopping_criteria</span><span class="o">=</span><span class="n">ls_c</span><span class="p">,</span>
+</span><span data-line="112">            <span class="n">check_negative_criterion</span><span class="o">=</span><span class="n">check_crit</span><span class="p">,</span>
+</span><span data-line="113">        <span class="p">)</span></div>
 
-</span><span data-line="112">
-</span><span data-line="113">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span data-line="114">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="115">        <span class="o">*</span><span class="p">,</span>
-</span><span data-line="116">        <span class="n">linear_solver</span><span class="p">:</span> <span class="n">DenseLU</span> <span class="o">|</span> <span class="n">SchurComplement</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="117">        <span class="n">atol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0e-10</span><span class="p">,</span>
-</span><span data-line="118">        <span class="n">rtol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0e-8</span><span class="p">,</span>
-</span><span data-line="119">        <span class="n">miters</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">25</span><span class="p">,</span>
-</span><span data-line="120">        <span class="n">substep_del_tol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0e-6</span><span class="p">,</span>
-</span><span data-line="121">        <span class="n">linesearch_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"BACKTRACKING"</span><span class="p">,</span>
-</span><span data-line="122">        <span class="n">max_linesearch_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>
-</span><span data-line="123">        <span class="n">linesearch_cutback</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.0</span><span class="p">,</span>
-</span><span data-line="124">        <span class="n">linesearch_stopping_criteria</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0e-3</span><span class="p">,</span>
-</span><span data-line="125">        <span class="n">check_negative_criterion</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span data-line="126">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="127">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
-</span><span data-line="128">            <span class="n">linear_solver</span><span class="o">=</span><span class="n">linear_solver</span><span class="p">,</span>
-</span><span data-line="129">            <span class="n">atol</span><span class="o">=</span><span class="n">atol</span><span class="p">,</span>
-</span><span data-line="130">            <span class="n">rtol</span><span class="o">=</span><span class="n">rtol</span><span class="p">,</span>
-</span><span data-line="131">            <span class="n">miters</span><span class="o">=</span><span class="n">miters</span><span class="p">,</span>
-</span><span data-line="132">            <span class="n">substep_del_tol</span><span class="o">=</span><span class="n">substep_del_tol</span><span class="p">,</span>
-</span><span data-line="133">        <span class="p">)</span>
-</span><span data-line="134">        <span class="k">if</span> <span class="n">linesearch_type</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"BACKTRACKING"</span><span class="p">,</span> <span class="s2">"STRONG_WOLFE"</span><span class="p">):</span>
-</span><span data-line="135">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="136">                <span class="sa">f</span><span class="s2">"NewtonWithLineSearch: linesearch_type=</span><span class="si">{</span><span class="n">linesearch_type</span><span class="si">!r}</span><span class="s2"> must be "</span>
-</span><span data-line="137">                <span class="s2">"'BACKTRACKING' or 'STRONG_WOLFE'."</span>
-</span><span data-line="138">            <span class="p">)</span>
-</span><span data-line="139">        <span class="bp">self</span><span class="o">.</span><span class="n">_ls_type</span> <span class="o">=</span> <span class="n">linesearch_type</span>
-</span><span data-line="140">        <span class="bp">self</span><span class="o">.</span><span class="n">_ls_miter</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">max_linesearch_iterations</span><span class="p">)</span>
-</span><span data-line="141">        <span class="bp">self</span><span class="o">.</span><span class="n">_ls_sigma</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">linesearch_cutback</span><span class="p">)</span>
-</span><span data-line="142">        <span class="bp">self</span><span class="o">.</span><span class="n">_ls_c</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">linesearch_stopping_criteria</span><span class="p">)</span>
-</span><span data-line="143">        <span class="bp">self</span><span class="o">.</span><span class="n">_check_crit</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">check_negative_criterion</span><span class="p">)</span>
-</span><span data-line="144">
-</span><span data-line="145">    <span class="k">def</span><span class="w"> </span><span class="nf">_solver_config</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="146"><span class="w">        </span><span class="sd">"""Forward the line-search options to the shared C++ Newton solver.</span>
-</span><span data-line="147">
-</span><span data-line="148"><span class="sd">        The iteration + backtracking loop itself lives in C++ (shared with the</span>
-</span><span data-line="149"><span class="sd">        AOTI runtime); this only differs from the base ``Newton`` by the</span>
-</span><span data-line="150"><span class="sd">        line-search config it sends. Note: ``check_negative_criterion`` is a</span>
-</span><span data-line="151"><span class="sd">        diagnostic-only option and is currently not honored by the C++ loop.</span>
-</span><span data-line="152"><span class="sd">        """</span>
-</span><span data-line="153">        <span class="n">cfg</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_solver_config</span><span class="p">()</span>
-</span><span data-line="154">        <span class="n">cfg</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
-</span><span data-line="155">            <span class="p">{</span>
-</span><span data-line="156">                <span class="s2">"ls_type"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ls_type</span><span class="p">,</span>
-</span><span data-line="157">                <span class="s2">"ls_max_iters"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ls_miter</span><span class="p">,</span>
-</span><span data-line="158">                <span class="s2">"ls_cutback"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ls_sigma</span><span class="p">,</span>
-</span><span data-line="159">                <span class="s2">"ls_c"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ls_c</span><span class="p">,</span>
-</span><span data-line="160">            <span class="p">}</span>
-</span><span data-line="161">        <span class="p">)</span>
-</span><span data-line="162">        <span class="k">return</span> <span class="n">cfg</span></div>
+</span><span data-line="114">
+</span><span data-line="115">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span data-line="116">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="117">        <span class="o">*</span><span class="p">,</span>
+</span><span data-line="118">        <span class="n">linear_solver</span><span class="p">:</span> <span class="n">DenseLU</span> <span class="o">|</span> <span class="n">SchurComplement</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="119">        <span class="n">atol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0e-10</span><span class="p">,</span>
+</span><span data-line="120">        <span class="n">rtol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0e-8</span><span class="p">,</span>
+</span><span data-line="121">        <span class="n">miters</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">25</span><span class="p">,</span>
+</span><span data-line="122">        <span class="n">substep_del_tol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0e-6</span><span class="p">,</span>
+</span><span data-line="123">        <span class="n">step_tol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+</span><span data-line="124">        <span class="n">linesearch_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"BACKTRACKING"</span><span class="p">,</span>
+</span><span data-line="125">        <span class="n">max_linesearch_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span>
+</span><span data-line="126">        <span class="n">linesearch_cutback</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.0</span><span class="p">,</span>
+</span><span data-line="127">        <span class="n">linesearch_stopping_criteria</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0e-3</span><span class="p">,</span>
+</span><span data-line="128">        <span class="n">check_negative_criterion</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span data-line="129">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="130">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+</span><span data-line="131">            <span class="n">linear_solver</span><span class="o">=</span><span class="n">linear_solver</span><span class="p">,</span>
+</span><span data-line="132">            <span class="n">atol</span><span class="o">=</span><span class="n">atol</span><span class="p">,</span>
+</span><span data-line="133">            <span class="n">rtol</span><span class="o">=</span><span class="n">rtol</span><span class="p">,</span>
+</span><span data-line="134">            <span class="n">miters</span><span class="o">=</span><span class="n">miters</span><span class="p">,</span>
+</span><span data-line="135">            <span class="n">substep_del_tol</span><span class="o">=</span><span class="n">substep_del_tol</span><span class="p">,</span>
+</span><span data-line="136">            <span class="n">step_tol</span><span class="o">=</span><span class="n">step_tol</span><span class="p">,</span>
+</span><span data-line="137">        <span class="p">)</span>
+</span><span data-line="138">        <span class="k">if</span> <span class="n">linesearch_type</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"BACKTRACKING"</span><span class="p">,</span> <span class="s2">"STRONG_WOLFE"</span><span class="p">):</span>
+</span><span data-line="139">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="140">                <span class="sa">f</span><span class="s2">"NewtonWithLineSearch: linesearch_type=</span><span class="si">{</span><span class="n">linesearch_type</span><span class="si">!r}</span><span class="s2"> must be "</span>
+</span><span data-line="141">                <span class="s2">"'BACKTRACKING' or 'STRONG_WOLFE'."</span>
+</span><span data-line="142">            <span class="p">)</span>
+</span><span data-line="143">        <span class="bp">self</span><span class="o">.</span><span class="n">_ls_type</span> <span class="o">=</span> <span class="n">linesearch_type</span>
+</span><span data-line="144">        <span class="bp">self</span><span class="o">.</span><span class="n">_ls_miter</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">max_linesearch_iterations</span><span class="p">)</span>
+</span><span data-line="145">        <span class="bp">self</span><span class="o">.</span><span class="n">_ls_sigma</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">linesearch_cutback</span><span class="p">)</span>
+</span><span data-line="146">        <span class="bp">self</span><span class="o">.</span><span class="n">_ls_c</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">linesearch_stopping_criteria</span><span class="p">)</span>
+</span><span data-line="147">        <span class="bp">self</span><span class="o">.</span><span class="n">_check_crit</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">check_negative_criterion</span><span class="p">)</span>
+</span><span data-line="148">
+</span><span data-line="149">    <span class="k">def</span><span class="w"> </span><span class="nf">_solver_config</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="150"><span class="w">        </span><span class="sd">"""Forward the line-search options to the shared C++ Newton solver.</span>
+</span><span data-line="151">
+</span><span data-line="152"><span class="sd">        The iteration + backtracking loop itself lives in C++ (shared with the</span>
+</span><span data-line="153"><span class="sd">        AOTI runtime); this only differs from the base ``Newton`` by the</span>
+</span><span data-line="154"><span class="sd">        line-search config it sends. Note: ``check_negative_criterion`` is a</span>
+</span><span data-line="155"><span class="sd">        diagnostic-only option and is currently not honored by the C++ loop.</span>
+</span><span data-line="156"><span class="sd">        """</span>
+</span><span data-line="157">        <span class="n">cfg</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_solver_config</span><span class="p">()</span>
+</span><span data-line="158">        <span class="n">cfg</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+</span><span data-line="159">            <span class="p">{</span>
+</span><span data-line="160">                <span class="s2">"ls_type"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ls_type</span><span class="p">,</span>
+</span><span data-line="161">                <span class="s2">"ls_max_iters"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ls_miter</span><span class="p">,</span>
+</span><span data-line="162">                <span class="s2">"ls_cutback"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ls_sigma</span><span class="p">,</span>
+</span><span data-line="163">                <span class="s2">"ls_c"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ls_c</span><span class="p">,</span>
+</span><span data-line="164">            <span class="p">}</span>
+</span><span data-line="165">        <span class="p">)</span>
+</span><span data-line="166">        <span class="k">return</span> <span class="n">cfg</span></div>
 
-</span><span data-line="163">
-</span><span data-line="164">
-</span><span data-line="165"><span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"NewtonWithLineSearch"</span><span class="p">]</span>
+</span><span data-line="167">
+</span><span data-line="168">
+</span><span data-line="169"><span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"NewtonWithLineSearch"</span><span class="p">]</span>
 </span></pre></div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -620,7 +641,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../../_static/documentation_options.js?v=dd1205ac"></script>
+      <script src="../../../_static/documentation_options.js?v=4f6ddb47"></script>
       <script src="../../../_static/doctools.js?v=9bcbadda"></script>
       <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>

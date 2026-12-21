@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../../../../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Calibrating a crystal-plasticity model with pyzag - NEML2 3.1.0</title><link rel="index" title="Index" href="../../../../genindex.html" /><link rel="search" title="Search" href="../../../../search.html" /><link rel="next" title="Tensor types" href="../../../tensor_types/index.html" /><link rel="prev" title="Statistical material model learning" href="../statistical/main.html" /><script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Calibrating a crystal-plasticity model with pyzag - NEML2 3.2.0</title><link rel="index" title="Index" href="../../../../genindex.html" /><link rel="search" title="Search" href="../../../../search.html" /><link rel="next" title="A Taylor polycrystal: calibrating slip anisotropy with reorientation" href="../taylor_polycrystal/main.html" /><link rel="prev" title="Statistical material model learning" href="../statistical/main.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=e1a1ceaf" />
@@ -93,6 +93,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../deterministic/main.html">Deterministic material model calibration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../statistical/main.html">Statistical material model learning</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Calibrating a crystal-plasticity model with pyzag</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../taylor_polycrystal/main.html">A Taylor polycrystal: calibrating slip anisotropy with reorientation</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../tensor_types/index.html">Tensor types</a><ul>
@@ -111,6 +112,10 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../../../modules/kwn/al_cu_ttp.html">Al–Cu TTP diagram</a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="../../../modules/pbm/index.html">Population balance (fragmentation)</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../modules/pbm/grinding.html">Grinding example</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="../../../modules/phase_field_fracture.html">Phase-field fracture</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../modules/porous_flow.html">Porous flow</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../modules/solid_mechanics/index.html">Solid mechanics</a><ul>
@@ -120,6 +125,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../../../modules/solid_mechanics/crystal_plasticity/index.html">Crystal plasticity</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../modules/solid_mechanics/crystal_plasticity/formulations.html">Crystal plasticity formulations</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../modules/solid_mechanics/crystal_plasticity/polefigures.html">Plotting pole figures</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../modules/solid_mechanics/crystal_plasticity/slip_anisotropy.html">Slip anisotropy: specifying the interaction matrix three ways</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../modules/solid_mechanics/crystal_plasticity/ipfcolors.html">Coloring inverse pole figure maps</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../modules/solid_mechanics/traction_separation_law.html">Traction–separation laws</a></li>
@@ -129,6 +136,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../../migration/index.html">Migration guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../migration/310_320.html">Migrating from v3.1 to v3.2</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../migration/212_300.html">Migrating from v2.x to v3.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../migration/211_212.html">Migrating from v2.1.1 to v2.1.2</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../migration/200_210.html">Migrating from v2.0.0 to v2.1.0</a></li>
@@ -193,6 +201,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/FBComplementarity.html">FBComplementarity</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/HermiteSmoothStep.html">HermiteSmoothStep</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/ImplicitUpdate.html">ImplicitUpdate</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/IntermediateLinearContraction.html">IntermediateLinearContraction</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/IrreversibleScalar.html">IrreversibleScalar</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/LinearExtrapolationPredictor.html">LinearExtrapolationPredictor</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/MRPConstantParameter.html">MRPConstantParameter</a></li>
@@ -209,6 +218,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/R2Determinant.html">R2Determinant</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/R2ForwardEulerTimeIntegration.html">R2ForwardEulerTimeIntegration</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/R2InputParameter.html">R2InputParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/R2LinearCombination.html">R2LinearCombination</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/R2Multiplication.html">R2Multiplication</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/R2ParameterToVariable.html">R2ParameterToVariable</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/R2ToSR2.html">R2ToSR2</a></li>
@@ -240,6 +250,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/ScalarConstantParameter.html">ScalarConstantParameter</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/ScalarForwardEulerTimeIntegration.html">ScalarForwardEulerTimeIntegration</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/ScalarInputParameter.html">ScalarInputParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/ScalarIntermediateMean.html">ScalarIntermediateMean</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/ScalarIntermediateSum.html">ScalarIntermediateSum</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/ScalarLinearCombination.html">ScalarLinearCombination</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/ScalarLinearInterpolation.html">ScalarLinearInterpolation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/ScalarMultiplication.html">ScalarMultiplication</a></li>
@@ -247,11 +259,13 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/ScalarParameterToVariable.html">ScalarParameterToVariable</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/ScalarToDiagonalSR2.html">ScalarToDiagonalSR2</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/ScalarVariableRate.html">ScalarVariableRate</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/SmoothCap.html">SmoothCap</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/SymmetricHermiteInterpolation.html">SymmetricHermiteInterpolation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/VecBackwardEulerTimeIntegration.html">VecBackwardEulerTimeIntegration</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/VecBilinearInterpolation.html">VecBilinearInterpolation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/VecComponents.html">VecComponents</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/VecConstantParameter.html">VecConstantParameter</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/VecFromComponents.html">VecFromComponents</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/VecInputParameter.html">VecInputParameter</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/VecParameterToVariable.html">VecParameterToVariable</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/common/VecVariableRate.html">VecVariableRate</a></li>
@@ -265,6 +279,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../../../../generated/syntax/Models/finite_volume/index.html">finite_volume</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/finite_volume/DumpInSmallestBin.html">DumpInSmallestBin</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/finite_volume/FiniteVolumeAppendBoundaryCondition.html">FiniteVolumeAppendBoundaryCondition</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/finite_volume/FiniteVolumeFragmentationFlux.html">FiniteVolumeFragmentationFlux</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/finite_volume/FiniteVolumeGradient.html">FiniteVolumeGradient</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/finite_volume/FiniteVolumeUpwindedAdvectiveFlux.html">FiniteVolumeUpwindedAdvectiveFlux</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/syntax/Models/finite_volume/LinearlyInterpolateToCellEdges.html">LinearlyInterpolateToCellEdges</a></li>
@@ -324,6 +339,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../../../../generated/syntax/Tensors/CSVVec.html">CSVVec</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../generated/syntax/Tensors/CSVWR2.html">CSVWR2</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../generated/syntax/Tensors/Python.html">Python</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../generated/syntax/Tensors/SquareMatrix.html">SquareMatrix</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../generated/syntax/Solvers/index.html">Solvers</a><ul>
@@ -368,6 +384,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.drivers.html">neml2.drivers</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.data.html">neml2.data</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.user_tensors.html">neml2.user_tensors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.texture.html">neml2.texture</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.models.export.html">neml2.models.export</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.aoti.html">neml2.aoti</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../python_api/neml2.pyzag.html">neml2.pyzag</a></li>
@@ -431,7 +448,7 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section class="tex2jax_ignore mathjax_ignore" id="calibrating-a-crystal-plasticity-model-with-pyzag">
 <span id="tutorials-optimization-crystal-plasticity-calibration"></span><h1>Calibrating a crystal-plasticity model with pyzag<a class="headerlink" href="#calibrating-a-crystal-plasticity-model-with-pyzag" title="Link to this heading">#</a></h1>
-<a class="colab-badge" href="https://colab.research.google.com/github/applied-material-modeling/neml2/blob/v3.1.0/doc/content/tutorials/optimization/crystal_plasticity_calibration/main.ipynb" target="_blank" rel="noopener" title="Run this tutorial in Google Colab"><img alt="Open in Colab" src="https://colab.research.google.com/assets/colab-badge.svg"></a><p>The <a class="reference internal" href="../pyzag.html#tutorials-optimization-pyzag"><span class="std std-ref">pyzag tutorial</span></a> and the <a class="reference internal" href="../deterministic/main.html"><span class="doc std std-doc">deterministic</span></a> / <a class="reference internal" href="../statistical/main.html"><span class="doc std std-doc">statistical</span></a> notebooks calibrate a
+<a class="colab-badge" href="https://colab.research.google.com/github/applied-material-modeling/neml2/blob/v3.2.0/doc/content/tutorials/optimization/crystal_plasticity_calibration/main.ipynb" target="_blank" rel="noopener" title="Run this tutorial in Google Colab"><img alt="Open in Colab" src="https://colab.research.google.com/assets/colab-badge.svg"></a><p>The <a class="reference internal" href="../pyzag.html#tutorials-optimization-pyzag"><span class="std std-ref">pyzag tutorial</span></a> and the <a class="reference internal" href="../deterministic/main.html"><span class="doc std std-doc">deterministic</span></a> / <a class="reference internal" href="../statistical/main.html"><span class="doc std std-doc">statistical</span></a> notebooks calibrate a
 <em>scalar</em> viscoplastic model. Here we take the same chunked-adjoint machinery to a
 much stiffer problem: a <strong>Taylor polycrystal</strong>, where every grain integrates its
 own elastic strain, orientation, and slip hardening, and all grains share one
@@ -582,79 +599,78 @@ integration of each grain’s elastic strain, orientation, and slip hardening. T
 </span><span data-line="122">    <span class="nb">type</span> <span class="o">=</span> <span class="n">SR2IntermediateMean</span>
 </span><span data-line="123">    <span class="kn">from</span><span class="w"> </span><span class="o">=</span> <span class="s1">'cauchy_stress'</span>
 </span><span data-line="124">    <span class="n">to</span> <span class="o">=</span> <span class="s1">'mean_cauchy_stress'</span>
-</span><span data-line="125">    <span class="n">reduces</span> <span class="o">=</span> <span class="s1">'grain'</span>
-</span><span data-line="126">  <span class="p">[]</span>
-</span><span data-line="127">  <span class="p">[</span><span class="n">match_mean_cauchy_stress</span><span class="p">]</span>
-</span><span data-line="128">    <span class="nb">type</span> <span class="o">=</span> <span class="n">SR2LinearCombination</span>
-</span><span data-line="129">    <span class="kn">from</span><span class="w"> </span><span class="o">=</span> <span class="s1">'target_cauchy_stress mean_cauchy_stress'</span>
-</span><span data-line="130">    <span class="n">to</span> <span class="o">=</span> <span class="s1">'target_cauchy_stress_residual'</span>
-</span><span data-line="131">    <span class="n">weights</span> <span class="o">=</span> <span class="s1">'1 -1'</span>
-</span><span data-line="132">  <span class="p">[]</span>
-</span><span data-line="133">  <span class="p">[</span><span class="n">global_constraint</span><span class="p">]</span>
-</span><span data-line="134">    <span class="nb">type</span> <span class="o">=</span> <span class="n">ComposedModel</span>
-</span><span data-line="135">    <span class="n">models</span> <span class="o">=</span> <span class="s1">'mean_stress match_mean_cauchy_stress'</span>
-</span><span data-line="136">  <span class="p">[]</span>
-</span><span data-line="137">
-</span><span data-line="138">  <span class="c1"># Full implicit model</span>
-</span><span data-line="139">  <span class="p">[</span><span class="n">implicit_model</span><span class="p">]</span>
-</span><span data-line="140">    <span class="nb">type</span> <span class="o">=</span> <span class="n">ComposedModel</span>
-</span><span data-line="141">    <span class="n">models</span> <span class="o">=</span> <span class="s1">'mixed_control y_constraint per_crystal_update global_constraint'</span>
-</span><span data-line="142">  <span class="p">[]</span>
-</span><span data-line="143"><span class="p">[]</span>
-</span><span data-line="144">
-</span><span data-line="145"><span class="p">[</span><span class="n">EquationSystems</span><span class="p">]</span>
-</span><span data-line="146">  <span class="p">[</span><span class="n">eq_sys</span><span class="p">]</span>
-</span><span data-line="147">    <span class="nb">type</span> <span class="o">=</span> <span class="n">NonlinearSystem</span>
-</span><span data-line="148">    <span class="n">model</span> <span class="o">=</span> <span class="s1">'implicit_model'</span>
-</span><span data-line="149">    <span class="n">unknowns</span> <span class="o">=</span> <span class="s1">'elastic_strain orientation slip_hardening; deformation_rate target_cauchy_stress'</span>
-</span><span data-line="150">    <span class="n">residuals</span> <span class="o">=</span> <span class="s1">'elastic_strain_residual orientation_residual slip_hardening_residual; y_residual target_cauchy_stress_residual'</span>
-</span><span data-line="151">    <span class="n">structure</span> <span class="o">=</span> <span class="s1">'block dense'</span>
-</span><span data-line="152">  <span class="p">[]</span>
-</span><span data-line="153"><span class="p">[]</span>
-</span><span data-line="154">
-</span><span data-line="155"><span class="p">[</span><span class="n">Solvers</span><span class="p">]</span>
-</span><span data-line="156">  <span class="p">[</span><span class="n">newton</span><span class="p">]</span>
-</span><span data-line="157">    <span class="nb">type</span> <span class="o">=</span> <span class="n">NewtonWithLineSearch</span>
-</span><span data-line="158">    <span class="n">max_linesearch_iterations</span> <span class="o">=</span> <span class="mi">5</span>
-</span><span data-line="159">    <span class="n">linear_solver</span> <span class="o">=</span> <span class="s1">'schur'</span>
-</span><span data-line="160">  <span class="p">[]</span>
-</span><span data-line="161">  <span class="p">[</span><span class="n">lu</span><span class="p">]</span>
-</span><span data-line="162">    <span class="nb">type</span> <span class="o">=</span> <span class="n">DenseLU</span>
-</span><span data-line="163">  <span class="p">[]</span>
-</span><span data-line="164">  <span class="p">[</span><span class="n">schur</span><span class="p">]</span>
-</span><span data-line="165">    <span class="nb">type</span> <span class="o">=</span> <span class="n">SchurComplement</span>
-</span><span data-line="166">    <span class="n">residual_primary_group</span> <span class="o">=</span> <span class="s1">'0'</span>
-</span><span data-line="167">    <span class="n">unknown_primary_group</span> <span class="o">=</span> <span class="s1">'0'</span>
-</span><span data-line="168">    <span class="n">primary_solver</span> <span class="o">=</span> <span class="s1">'lu'</span>
-</span><span data-line="169">    <span class="n">schur_solver</span> <span class="o">=</span> <span class="s1">'lu'</span>
-</span><span data-line="170">  <span class="p">[]</span>
-</span><span data-line="171"><span class="p">[]</span>
-</span><span data-line="172">
-</span><span data-line="173"><span class="p">[</span><span class="n">Models</span><span class="p">]</span>
-</span><span data-line="174">  <span class="p">[</span><span class="n">predictor</span><span class="p">]</span>
-</span><span data-line="175">    <span class="nb">type</span> <span class="o">=</span> <span class="n">ConstantExtrapolationPredictor</span>
-</span><span data-line="176">    <span class="n">unknowns_SR2</span> <span class="o">=</span> <span class="s1">'elastic_strain deformation_rate target_cauchy_stress'</span>
-</span><span data-line="177">    <span class="n">unknowns_MRP</span> <span class="o">=</span> <span class="s1">'orientation'</span>
-</span><span data-line="178">    <span class="n">unknowns_Scalar</span> <span class="o">=</span> <span class="s1">'slip_hardening'</span>
-</span><span data-line="179">  <span class="p">[]</span>
-</span><span data-line="180">  <span class="p">[</span><span class="n">model_bare</span><span class="p">]</span>
-</span><span data-line="181">    <span class="nb">type</span> <span class="o">=</span> <span class="n">ImplicitUpdate</span>
-</span><span data-line="182">    <span class="n">equation_system</span> <span class="o">=</span> <span class="s1">'eq_sys'</span>
-</span><span data-line="183">    <span class="n">solver</span> <span class="o">=</span> <span class="s1">'newton'</span>
-</span><span data-line="184">    <span class="n">predictor</span> <span class="o">=</span> <span class="s1">'predictor'</span>
-</span><span data-line="185">  <span class="p">[]</span>
-</span><span data-line="186">  <span class="p">[</span><span class="n">compute_mixed_state</span><span class="p">]</span>
-</span><span data-line="187">    <span class="nb">type</span> <span class="o">=</span> <span class="n">MixedControlSetup</span>
-</span><span data-line="188">    <span class="n">x_above</span> <span class="o">=</span> <span class="s1">'deformation_rate'</span>
-</span><span data-line="189">    <span class="n">x_below</span> <span class="o">=</span> <span class="s1">'target_cauchy_stress'</span>
-</span><span data-line="190">    <span class="n">y</span> <span class="o">=</span> <span class="s1">'mixed_state'</span>
-</span><span data-line="191">  <span class="p">[]</span>
-</span><span data-line="192">  <span class="p">[</span><span class="n">model</span><span class="p">]</span>
-</span><span data-line="193">    <span class="nb">type</span> <span class="o">=</span> <span class="n">ComposedModel</span>
-</span><span data-line="194">    <span class="n">models</span> <span class="o">=</span> <span class="s1">'model_bare compute_mixed_state'</span>
-</span><span data-line="195">    <span class="n">additional_outputs</span> <span class="o">=</span> <span class="s1">'mixed_state'</span>
-</span><span data-line="196">  <span class="p">[]</span>
-</span><span data-line="197"><span class="p">[]</span>
+</span><span data-line="125">  <span class="p">[]</span>
+</span><span data-line="126">  <span class="p">[</span><span class="n">match_mean_cauchy_stress</span><span class="p">]</span>
+</span><span data-line="127">    <span class="nb">type</span> <span class="o">=</span> <span class="n">SR2LinearCombination</span>
+</span><span data-line="128">    <span class="kn">from</span><span class="w"> </span><span class="o">=</span> <span class="s1">'target_cauchy_stress mean_cauchy_stress'</span>
+</span><span data-line="129">    <span class="n">to</span> <span class="o">=</span> <span class="s1">'target_cauchy_stress_residual'</span>
+</span><span data-line="130">    <span class="n">weights</span> <span class="o">=</span> <span class="s1">'1 -1'</span>
+</span><span data-line="131">  <span class="p">[]</span>
+</span><span data-line="132">  <span class="p">[</span><span class="n">global_constraint</span><span class="p">]</span>
+</span><span data-line="133">    <span class="nb">type</span> <span class="o">=</span> <span class="n">ComposedModel</span>
+</span><span data-line="134">    <span class="n">models</span> <span class="o">=</span> <span class="s1">'mean_stress match_mean_cauchy_stress'</span>
+</span><span data-line="135">  <span class="p">[]</span>
+</span><span data-line="136">
+</span><span data-line="137">  <span class="c1"># Full implicit model</span>
+</span><span data-line="138">  <span class="p">[</span><span class="n">implicit_model</span><span class="p">]</span>
+</span><span data-line="139">    <span class="nb">type</span> <span class="o">=</span> <span class="n">ComposedModel</span>
+</span><span data-line="140">    <span class="n">models</span> <span class="o">=</span> <span class="s1">'mixed_control y_constraint per_crystal_update global_constraint'</span>
+</span><span data-line="141">  <span class="p">[]</span>
+</span><span data-line="142"><span class="p">[]</span>
+</span><span data-line="143">
+</span><span data-line="144"><span class="p">[</span><span class="n">EquationSystems</span><span class="p">]</span>
+</span><span data-line="145">  <span class="p">[</span><span class="n">eq_sys</span><span class="p">]</span>
+</span><span data-line="146">    <span class="nb">type</span> <span class="o">=</span> <span class="n">NonlinearSystem</span>
+</span><span data-line="147">    <span class="n">model</span> <span class="o">=</span> <span class="s1">'implicit_model'</span>
+</span><span data-line="148">    <span class="n">unknowns</span> <span class="o">=</span> <span class="s1">'elastic_strain orientation slip_hardening; deformation_rate target_cauchy_stress'</span>
+</span><span data-line="149">    <span class="n">residuals</span> <span class="o">=</span> <span class="s1">'elastic_strain_residual orientation_residual slip_hardening_residual; y_residual target_cauchy_stress_residual'</span>
+</span><span data-line="150">    <span class="n">structure</span> <span class="o">=</span> <span class="s1">'block dense'</span>
+</span><span data-line="151">  <span class="p">[]</span>
+</span><span data-line="152"><span class="p">[]</span>
+</span><span data-line="153">
+</span><span data-line="154"><span class="p">[</span><span class="n">Solvers</span><span class="p">]</span>
+</span><span data-line="155">  <span class="p">[</span><span class="n">newton</span><span class="p">]</span>
+</span><span data-line="156">    <span class="nb">type</span> <span class="o">=</span> <span class="n">NewtonWithLineSearch</span>
+</span><span data-line="157">    <span class="n">max_linesearch_iterations</span> <span class="o">=</span> <span class="mi">5</span>
+</span><span data-line="158">    <span class="n">linear_solver</span> <span class="o">=</span> <span class="s1">'schur'</span>
+</span><span data-line="159">  <span class="p">[]</span>
+</span><span data-line="160">  <span class="p">[</span><span class="n">lu</span><span class="p">]</span>
+</span><span data-line="161">    <span class="nb">type</span> <span class="o">=</span> <span class="n">DenseLU</span>
+</span><span data-line="162">  <span class="p">[]</span>
+</span><span data-line="163">  <span class="p">[</span><span class="n">schur</span><span class="p">]</span>
+</span><span data-line="164">    <span class="nb">type</span> <span class="o">=</span> <span class="n">SchurComplement</span>
+</span><span data-line="165">    <span class="n">residual_primary_group</span> <span class="o">=</span> <span class="s1">'0'</span>
+</span><span data-line="166">    <span class="n">unknown_primary_group</span> <span class="o">=</span> <span class="s1">'0'</span>
+</span><span data-line="167">    <span class="n">primary_solver</span> <span class="o">=</span> <span class="s1">'lu'</span>
+</span><span data-line="168">    <span class="n">schur_solver</span> <span class="o">=</span> <span class="s1">'lu'</span>
+</span><span data-line="169">  <span class="p">[]</span>
+</span><span data-line="170"><span class="p">[]</span>
+</span><span data-line="171">
+</span><span data-line="172"><span class="p">[</span><span class="n">Models</span><span class="p">]</span>
+</span><span data-line="173">  <span class="p">[</span><span class="n">predictor</span><span class="p">]</span>
+</span><span data-line="174">    <span class="nb">type</span> <span class="o">=</span> <span class="n">ConstantExtrapolationPredictor</span>
+</span><span data-line="175">    <span class="n">unknowns_SR2</span> <span class="o">=</span> <span class="s1">'elastic_strain deformation_rate target_cauchy_stress'</span>
+</span><span data-line="176">    <span class="n">unknowns_MRP</span> <span class="o">=</span> <span class="s1">'orientation'</span>
+</span><span data-line="177">    <span class="n">unknowns_Scalar</span> <span class="o">=</span> <span class="s1">'slip_hardening'</span>
+</span><span data-line="178">  <span class="p">[]</span>
+</span><span data-line="179">  <span class="p">[</span><span class="n">model_bare</span><span class="p">]</span>
+</span><span data-line="180">    <span class="nb">type</span> <span class="o">=</span> <span class="n">ImplicitUpdate</span>
+</span><span data-line="181">    <span class="n">equation_system</span> <span class="o">=</span> <span class="s1">'eq_sys'</span>
+</span><span data-line="182">    <span class="n">solver</span> <span class="o">=</span> <span class="s1">'newton'</span>
+</span><span data-line="183">    <span class="n">predictor</span> <span class="o">=</span> <span class="s1">'predictor'</span>
+</span><span data-line="184">  <span class="p">[]</span>
+</span><span data-line="185">  <span class="p">[</span><span class="n">compute_mixed_state</span><span class="p">]</span>
+</span><span data-line="186">    <span class="nb">type</span> <span class="o">=</span> <span class="n">MixedControlSetup</span>
+</span><span data-line="187">    <span class="n">x_above</span> <span class="o">=</span> <span class="s1">'deformation_rate'</span>
+</span><span data-line="188">    <span class="n">x_below</span> <span class="o">=</span> <span class="s1">'target_cauchy_stress'</span>
+</span><span data-line="189">    <span class="n">y</span> <span class="o">=</span> <span class="s1">'mixed_state'</span>
+</span><span data-line="190">  <span class="p">[]</span>
+</span><span data-line="191">  <span class="p">[</span><span class="n">model</span><span class="p">]</span>
+</span><span data-line="192">    <span class="nb">type</span> <span class="o">=</span> <span class="n">ComposedModel</span>
+</span><span data-line="193">    <span class="n">models</span> <span class="o">=</span> <span class="s1">'model_bare compute_mixed_state'</span>
+</span><span data-line="194">    <span class="n">additional_outputs</span> <span class="o">=</span> <span class="s1">'mixed_state'</span>
+</span><span data-line="195">  <span class="p">[]</span>
+</span><span data-line="196"><span class="p">[]</span>
 </span></pre></div>
 </div>
 </div>
@@ -1012,10 +1028,10 @@ trade-offs), see the
         <span>Previous</span><div class="title">Statistical material model learning</div></div>
     </a>
   </div><div class="navigation-next">
-    <a href="../../../tensor_types/index.html">
+    <a href="../taylor_polycrystal/main.html">
       <div class="page-info">
         <span>Next</span>
-        <div class="title">Tensor types</div>
+        <div class="title">A Taylor polycrystal: calibrating slip anisotropy with reorientation</div>
       </div>
       <i class="i-lucide chevron-right"></i>
     </a>
@@ -1043,7 +1059,7 @@ trade-offs), see the
     </div>
   </div>
 </footer>
-      <script src="../../../../_static/documentation_options.js?v=dd1205ac"></script>
+      <script src="../../../../_static/documentation_options.js?v=4f6ddb47"></script>
       <script src="../../../../_static/doctools.js?v=9bcbadda"></script>
       <script src="../../../../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>

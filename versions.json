@@ -1,6 +1,7 @@
 {
-  "stable": "v3.1",
+  "stable": "v3.2",
   "versions": [
+    "v3.2",
     "v3.1",
     "v3.0"
   ]

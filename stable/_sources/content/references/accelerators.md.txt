@@ -37,9 +37,8 @@ because it sets `torch.set_default_device` and a specific index is meaningful.
 :::{note}
 **ROCm-built PyTorch aliases `torch.cuda` to HIP.** If you installed
 PyTorch from the ROCm wheel index, your AMD GPU is addressed as `"cuda"` (not
-`"hip"`) and works under the existing CUDA path with no changes. `"hip"` in
-the accepted list is for the newer, distinct `torch.hip` / `at::kHIP`
-surface.
+`"hip"`), and `--device cuda` targets it. `"hip"` in the accepted list is for
+the newer, distinct `torch.hip` / `at::kHIP` surface.
 :::
 
 ## Per-family requirements
@@ -54,6 +53,25 @@ torch wheel ships the CUDA runtime but not the compiler). Install
 `nvidia-cuda-nvcc` (pip) or the system CUDA toolkit; the error message includes
 the exact recipe.
 
+**CUDA on a ROCm build (AMD GPUs).** Inductor needs the ROCm installation torch
+was built against: it builds the artifact against its HIP headers and runtime.
+It finds the installation through `ROCM_HOME` or `ROCM_PATH`, else through the
+`hipcc` on `PATH`; on a cluster, loading the ROCm module is usually enough.
+`nvcc` is not needed.
+
+**Batch range on AMD and Apple GPUs.** HIP refuses a kernel launch with
+$2^{32}$ or more threads in a grid dimension. Metal allows at most $2^{32} - 1$
+threads per grid axis: newer PyTorch rejects a larger grid, and older releases
+let Metal truncate it silently. Inductor does not check either limit against the
+batch a kernel is run on, so on HIP a large enough batch fails with "CUDA driver
+error: invalid configuration argument". NVIDIA CUDA and XPU cap work-groups
+rather than threads, which no batch that fits in memory reaches. `neml2-compile`
+therefore bounds the dynamic batch of an AMD or Apple GPU artifact more tightly
+by default (`--batch-max`; see `neml2._accelerator.default_batch_max` for the
+measurements). The runtimes reject a larger batch, and `DispatchedModel` splits
+it into chunks. Raise the bound with `--batch-max` once you have checked the
+largest batch your artifact runs.
+
 **XPU.** Install the XPU-enabled torch build:
 
 ```console
@@ -66,7 +84,7 @@ compiler error inside Inductor's XPU codegen, please open an issue with the
 message so we can tighten the preflight.
 
 **HIP.** Requires a torch build with native `torch.hip`. If you have ROCm
-PyTorch (which routes `torch.cuda` to HIP), just use `--device cuda`.
+PyTorch (which routes `torch.cuda` to HIP), use `--device cuda` (see above).
 
 **MPS.** Available on Apple Silicon with a stock torch build. No separate
 compiler is needed.

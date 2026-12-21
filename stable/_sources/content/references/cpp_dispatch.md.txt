@@ -95,6 +95,12 @@ When the scheduler's device equals the input device and the whole batch fits in
 one chunk, `DispatchedModel` short-circuits to a direct `Model` call — so the
 no-dispatch case carries no slicing or transfer cost.
 
+Every chunk is also capped at the artifact's `batch_max()`, the largest dynamic
+batch the graphs were compiled for (`neml2-compile --batch-max`, recorded in
+`metadata.json`). A plain `Model` rejects a larger batch with a `FatalError`;
+`DispatchedModel` splits it instead, whatever batch size the scheduler asks for
+(including `0`, "no chunking").
+
 ## Schedulers
 
 A scheduler decides which device(s) a workload runs on and how large each
