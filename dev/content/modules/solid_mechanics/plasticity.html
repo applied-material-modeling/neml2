@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../../../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Plasticity - NEML2 3.1.0</title><link rel="index" title="Index" href="../../../genindex.html" /><link rel="search" title="Search" href="../../../search.html" /><link rel="next" title="Crystal plasticity" href="crystal_plasticity/index.html" /><link rel="prev" title="Viscoelasticity" href="viscoelasticity.html" /><script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Plasticity - NEML2 3.2.0</title><link rel="index" title="Index" href="../../../genindex.html" /><link rel="search" title="Search" href="../../../search.html" /><link rel="next" title="Crystal plasticity" href="crystal_plasticity/index.html" /><link rel="prev" title="Viscoelasticity" href="viscoelasticity.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=e1a1ceaf" />
@@ -136,6 +136,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../migration/index.html">Migration guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../migration/310_320.html">Migrating from v3.1 to v3.2</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../migration/212_300.html">Migrating from v2.x to v3.0</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../migration/211_212.html">Migrating from v2.1.1 to v2.1.2</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../migration/200_210.html">Migrating from v2.0.0 to v2.1.0</a></li>
@@ -567,9 +568,9 @@ power-law overstress relation,</p>
 <h3>Effective stress and yield function<a class="headerlink" href="#effective-stress-and-yield-function" title="Link to this heading">#</a></h3>
 <p>For classical <span class="math notranslate nohighlight">\(J_2\)</span> plasticity the effective stress is the von Mises norm of
 the deviatoric (over-)stress,</p>
-<div class="math-wrapper amsmath docutils container" id="equation-8c483e81-1155-444a-b99a-e4be6c1842a0">
-<div class="amsmath math notranslate nohighlight" id="equation-8c483e81-1155-444a-b99a-e4be6c1842a0">
-<span class="eqno">(16)<a class="headerlink" href="#equation-8c483e81-1155-444a-b99a-e4be6c1842a0" title="Permalink to this equation">#</a></span>\[\begin{align}
+<div class="math-wrapper amsmath docutils container" id="equation-95a2c5d8-c5ae-46f2-b1b8-f9e9f172ddd3">
+<div class="amsmath math notranslate nohighlight" id="equation-95a2c5d8-c5ae-46f2-b1b8-f9e9f172ddd3">
+<span class="eqno">(16)<a class="headerlink" href="#equation-95a2c5d8-c5ae-46f2-b1b8-f9e9f172ddd3" title="Permalink to this equation">#</a></span>\[\begin{align}
   \bar{\sigma} &amp;= \sqrt{3 J_2},                                                \\
   J_2          &amp;= \tfrac{1}{2}\,\mathrm{dev}\,\boldsymbol{\Xi}\,:\,
                   \mathrm{dev}\,\boldsymbol{\Xi},                              \\
@@ -590,9 +591,9 @@ f^p = \bar{\sigma} - \sigma_y - k(\bar{\varepsilon}^p).
 <h3>Associative flow<a class="headerlink" href="#associative-flow" title="Link to this heading">#</a></h3>
 <p>Associative flow rules derive the rates of the plastic strain and internal
 variables from the maximum-dissipation principle,</p>
-<div class="math-wrapper amsmath docutils container" id="equation-54b647bc-757d-4564-bf4b-09fa6cfba0c1">
-<div class="amsmath math notranslate nohighlight" id="equation-54b647bc-757d-4564-bf4b-09fa6cfba0c1">
-<span class="eqno">(17)<a class="headerlink" href="#equation-54b647bc-757d-4564-bf4b-09fa6cfba0c1" title="Permalink to this equation">#</a></span>\[\begin{align}
+<div class="math-wrapper amsmath docutils container" id="equation-9b7b8221-a1cd-44bb-8a03-451c6172d38f">
+<div class="amsmath math notranslate nohighlight" id="equation-9b7b8221-a1cd-44bb-8a03-451c6172d38f">
+<span class="eqno">(17)<a class="headerlink" href="#equation-9b7b8221-a1cd-44bb-8a03-451c6172d38f" title="Permalink to this equation">#</a></span>\[\begin{align}
   \dot{\boldsymbol{\varepsilon}}^p &amp;= \dot{\gamma}\,
         \frac{\partial f^p}{\partial \boldsymbol{\sigma}},                     \\
   \dot{\bar{\varepsilon}}^p        &amp;= -\dot{\gamma}\,
@@ -919,7 +920,7 @@ above.</p></li>
     </div>
   </div>
 </footer>
-      <script src="../../../_static/documentation_options.js?v=dd1205ac"></script>
+      <script src="../../../_static/documentation_options.js?v=4f6ddb47"></script>
       <script src="../../../_static/doctools.js?v=9bcbadda"></script>
       <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
       <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
