@@ -185,5 +185,5 @@ def _reverse_blocks(
             i_base = tuple(int(s) for s in model.input_spec[i].BASE_SHAPE)
             # (*batch, n_out, *in_base) -> (*batch, *out_base, *in_base)
             stacked = torch.stack(cols[i], dim=len(batch))
-            blocks[(o_name, i)] = stacked.reshape(*batch, *o_base, *i_base).contiguous()
+            blocks[(o_name, i)] = stacked.reshape(odata.shape + i_base).contiguous()
     return tuple(detached), blocks

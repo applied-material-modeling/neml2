@@ -258,7 +258,7 @@ def param_jacobian(
                 pbase = tuple(param_base_shapes.get(q, ()))  # natural base, not stored shape
                 # (*batch, n_out, *param_base) -> (*batch, *out_base, *param_base)
                 stacked = torch.stack(cols[q], dim=len(batch))
-                row[q] = stacked.reshape(*batch, *o_base, *pbase).contiguous()
+                row[q] = stacked.reshape(odata.shape + pbase).contiguous()
             jac[o_name] = row
     return jac
 

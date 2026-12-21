@@ -43,7 +43,8 @@ from torch import nn
 import neml2
 from neml2.cli.aoti_export import _var_infos
 from neml2.eager import _EagerModel, _infer_device_dtype
-from neml2.types import SR2
+from neml2.models.solid_mechanics.plasticity import LinearIsotropicHardening
+from neml2.types import SR2, Scalar
 from neml2.types._boundary import broadcast_to_common_batch, check_tensor
 
 _REPO = Path(__file__).resolve().parents[2]
@@ -579,6 +580,16 @@ def test_native_model_param_methods_subset_selection():
         {"strain": x}, {"stress": torch.ones(4, 6, dtype=torch.float64)}, params=["nu"]
     )
     assert set(g) == {"nu"}
+
+
+def test_native_model_param_jacobian_zero_dim():
+    """A 0-D Scalar output and Scalar parameter give a 0-D block (every shape empty)."""
+    native = LinearIsotropicHardening(K=Scalar(torch.tensor(100.0, dtype=torch.float64)))
+    ep = torch.tensor(0.1, dtype=torch.float64)
+    _, P = native.param_jacobian({"equivalent_plastic_strain": ep})
+    block = P["isotropic_hardening"]["K"]
+    assert block.shape == ()
+    assert torch.allclose(block, ep)  # d(K * ep)/dK
 
 
 # --- implicit-model Jacobian vs finite differences ----------------------------

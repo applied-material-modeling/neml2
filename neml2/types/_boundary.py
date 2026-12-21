@@ -227,7 +227,7 @@ def contract_jacobian_block(
     v_flat = vd.reshape(*v_batch, n_in)
     # (*Bblk, n_out, n_in) @ (*Bv, n_in, 1) -> (*B, n_out, 1) -> (*B, n_out)
     res = (block_flat @ v_flat.unsqueeze(-1)).squeeze(-1)
-    res = res.reshape(*res.shape[:-1], *out_base)
+    res = res.reshape(res.shape[:-1] + out_base)
     return out_type(res)
 
 
